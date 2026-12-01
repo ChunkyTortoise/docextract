@@ -1,11 +1,11 @@
-"""Portfolio benchmark: real F1 / latency / cost / straight-through over the 72-case corpus.
+"""Portfolio benchmark: real accuracy / latency / cost / straight-through over the 72-case corpus.
 
 Every headline number in the README must trace to a reproducible measurement, not a
 design-doc estimate. This driver runs the real two-pass extractor over the committed
 corpus and reports:
 
-  - extraction F1 (combined / golden / adversarial / per-doc-type) via the SAME
-    weighted field scorer used by the 28-case baseline (`autoresearch.eval.score_extraction`)
+  - weighted field-level accuracy (combined / golden / adversarial / per-doc-type) via
+    the SAME weighted field scorer used by the 28-case baseline (`autoresearch.eval.score_extraction`)
   - end-to-end latency p50/p95 — wall-clock per document, measured sequentially so the
     numbers reflect a single user's request, not contended throughput
   - average cost/document — MEASURED: real input/output token counts captured per LLM
@@ -72,7 +72,7 @@ STAMP = datetime.now().strftime("%Y%m%d")
 RUN_OUT = REPO / "autoresearch" / f"benchmark_{STAMP}.json"
 
 
-def _weighted_f1(rows: list[dict]) -> float:
+def _weighted_acc(rows: list[dict]) -> float:
     tw = sum(r["weight"] for r in rows)
     return sum(r["score"] * r["weight"] for r in rows) / tw if tw else 0.0
 
@@ -167,7 +167,7 @@ async def main(limit: int | None) -> None:
     for i, case in enumerate(dataset, 1):
         r = await _run_case(case)
         rows.append(r)
-        flag = r["error"] or f"F1={r['score']:.3f} {r['latency_ms']:.0f}ms ${r['cost_usd']:.4f}"
+        flag = r["error"] or f"acc={r['score']:.3f} {r['latency_ms']:.0f}ms ${r['cost_usd']:.4f}"
         print(f"[{i:>2}/{len(dataset)}] {r['id']:<28} {flag}")
 
     ok = [r for r in rows if not r["error"]]
@@ -190,9 +190,9 @@ async def main(limit: int | None) -> None:
         "case_count": len(rows),
         "scored_ok": len(ok),
         "errors": [r["id"] for r in rows if r["error"]],
-        "field_acc_combined": round(_weighted_f1(ok), 4),
-        "field_acc_golden": round(_weighted_f1(golden), 4),
-        "field_acc_adversarial": round(_weighted_f1(adv), 4),
+        "field_acc_combined": round(_weighted_acc(ok), 4),
+        "field_acc_golden": round(_weighted_acc(golden), 4),
+        "field_acc_adversarial": round(_weighted_acc(adv), 4),
         "n_golden": len(golden),
         "n_adversarial": len(adv),
         "latency_ms_p50": _pct(lat, 0.50),
@@ -205,7 +205,7 @@ async def main(limit: int | None) -> None:
         if ok
         else 0.0,
         "per_doc_type": {
-            dt: {"f1": round(_weighted_f1(rs), 4), "count": len(rs)}
+            dt: {"field_acc": round(_weighted_acc(rs), 4), "count": len(rs)}
             for dt, rs in sorted(per_doc.items())
         },
         "per_case": [
