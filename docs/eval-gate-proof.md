@@ -47,7 +47,7 @@ That is fixture corruption, which is the correct way to trip a **replay** gate. 
 
 CI log (Offline replay job on head `21d4e802`): FAIL: replayed score `0.8432 < floor 0.85` (the check-run printed the scorer's old metric label, renamed to field accuracy in 2026-09; the check-run text itself predates the rename). That line reports a public check-run, not a new README metric.
 
-Job: https://github.com/ChunkyTortoise/docextract/actions/runs/29670515963/job/88148512559
+Run: https://github.com/ChunkyTortoise/docextract/actions/runs/29670515963
 
 Preserved log excerpt (Offline replay step, 2026-07-19T02:40:11Z; copied 2026-10-03 because Actions logs and the 30-day artifact expire):
 

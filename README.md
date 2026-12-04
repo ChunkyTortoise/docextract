@@ -118,7 +118,7 @@ Deployment artifacts: [AWS ECS Terraform](deploy/aws-ecs/), [Kubernetes manifest
 | **In-app judge** | Gemini 2.5 Flash, with Claude Haiku fallback, grades a sample of extractions to reduce self-grading bias ([ADR-0018](docs/adr/0018-independent-judge-and-multi-provider-router.md)) | Runtime, about 1 in 10 jobs when enabled; off by default |
 | **Held-out live protocol** | Public or synthetic docs, untouched test partition, `score_extraction` | [Protocol](docs/held-out-live-eval-protocol.md) ready for a funded run |
 
-To see the gate catch a regression, read [docs/eval-gate-proof.md](docs/eval-gate-proof.md): a demo branch corrupted eight fixtures, and the [recorded Offline replay job](https://github.com/ChunkyTortoise/docextract/actions/runs/29670515963) failed below the floor. The proof note keeps the log excerpt and the commands to reproduce it.
+To see the gate catch a regression, read [docs/eval-gate-proof.md](docs/eval-gate-proof.md): a demo branch corrupted eight fixtures, and the [recorded Offline replay run](https://github.com/ChunkyTortoise/docextract/actions/runs/29670515963) failed below the floor. The proof note keeps the log excerpt and the commands to reproduce it.
 
 <p align="center">
   <picture>
