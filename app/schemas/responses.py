@@ -243,12 +243,12 @@ class BusinessMetricsResponse(BaseModel):
     p50_ms: float
     p95_ms: float
     docs_30d: int
-    hitl_escalation_rate: float
+    hitl_escalation_rate: float | None = None  # None until a real HITL escalation source exists
 
 
 class QualityTrendResponse(BaseModel):
     days: int
     ewma_composite: list[dict]  # [{date: str, score: float}]
     per_dimension: dict[str, list[dict]]  # {dim: [{date, score}]}
-    escalation_rate: float
+    escalation_rate: float | None = None  # None until a real HITL escalation source exists
     sample_count: int

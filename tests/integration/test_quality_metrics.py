@@ -56,7 +56,7 @@ async def test_quality_trend_empty_db(client: AsyncClient):
     for dim in ("completeness", "field_accuracy", "hallucination_absence", "format_compliance"):
         assert dim in data["per_dimension"]
         assert data["per_dimension"][dim] == []
-    assert data["escalation_rate"] == 0.0
+    assert data["escalation_rate"] is None
     assert data["sample_count"] == 0
 
 
@@ -72,6 +72,7 @@ async def test_quality_trend_response_shape(client: AsyncClient, db_session: Asy
 
     assert data["days"] == 30
     assert data["sample_count"] >= 2
+    assert data["escalation_rate"] is None
     assert len(data["ewma_composite"]) >= 1
     assert len(data["per_dimension"]) == 4
 
