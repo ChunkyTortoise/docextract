@@ -2,7 +2,7 @@
 
 DocExtract is a FastAPI service that turns invoices, receipts, statements and other PDFs or scans into validated structured records, using a two-pass Claude extraction pipeline, pgvector, and agentic RAG for questions over stored documents.
 
-On a deterministic replay of 28 committed extraction outputs it scores 0.9555 weighted field-level accuracy, and 474 of 482 extracted values (98.3%) are found in the source text. CI fails any pull request that touches prompts or the extractor if the replay drops below 0.85 or more than 0.03 under baseline ([recorded failing run](https://github.com/ChunkyTortoise/docextract/actions/runs/29670515963/job/88148512559)). The replay scores frozen predictions, so a prompt or model change still needs the paid live eval.
+On a deterministic replay of 28 committed extraction outputs it scores 0.9555 weighted field-level accuracy, and 474 of 482 extracted values (98.3%) are found in the source text. CI fails any pull request that touches prompts or the extractor if the replay drops below 0.85 or more than 0.03 under baseline ([recorded failing run](https://github.com/ChunkyTortoise/docextract/actions/runs/29670515963)). The replay scores frozen predictions, so a prompt or model change still needs the paid live eval.
 
 Reproduce the headline number with no install and no API key (Python 3.12, standard library only):
 
@@ -118,7 +118,7 @@ Deployment artifacts: [AWS ECS Terraform](deploy/aws-ecs/), [Kubernetes manifest
 | **In-app judge** | Gemini 2.5 Flash, with Claude Haiku fallback, grades a sample of extractions to reduce self-grading bias ([ADR-0018](docs/adr/0018-independent-judge-and-multi-provider-router.md)) | Runtime, about 1 in 10 jobs when enabled; off by default |
 | **Held-out live protocol** | Public or synthetic docs, untouched test partition, `score_extraction` | [Protocol](docs/held-out-live-eval-protocol.md) ready for a funded run |
 
-To see the gate catch a regression, read [docs/eval-gate-proof.md](docs/eval-gate-proof.md): a demo branch corrupted eight fixtures, and the [recorded Offline replay job](https://github.com/ChunkyTortoise/docextract/actions/runs/29670515963/job/88148512559) failed below the floor. The proof note keeps the log excerpt and the commands to reproduce it.
+To see the gate catch a regression, read [docs/eval-gate-proof.md](docs/eval-gate-proof.md): a demo branch corrupted eight fixtures, and the [recorded Offline replay job](https://github.com/ChunkyTortoise/docextract/actions/runs/29670515963) failed below the floor. The proof note keeps the log excerpt and the commands to reproduce it.
 
 <p align="center">
   <picture>
