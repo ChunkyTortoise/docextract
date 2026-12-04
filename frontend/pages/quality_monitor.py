@@ -64,11 +64,16 @@ def _demo_trend(days: int = 30) -> dict:
         "days": days,
         "ewma_composite": ewma_composite,
         "per_dimension": per_dimension,
-        "escalation_rate": 0.12,
+        "escalation_rate": None,
         "sample_count": days * random.randint(8, 15),
         "_last_score": last_score,
         "_avg_7d": avg_7d,
     }
+
+
+def format_escalation_rate(rate: float | None) -> str:
+    """Render the HITL escalation rate, or 'not measured' when the API has no source for it."""
+    return "not measured" if rate is None else f"{rate:.1%}"
 
 
 def _fetch_trend(days: int) -> dict | None:
@@ -121,7 +126,7 @@ def render() -> None:
     with col3:
         st.metric("Sample Count", f"{data['sample_count']:,}")
     with col4:
-        st.metric("HITL Escalation Rate", f"{data['escalation_rate']:.1%}")
+        st.metric("HITL Escalation Rate", format_escalation_rate(data.get("escalation_rate")))
 
     st.divider()
     st.subheader("Composite Quality Trend (EWMA α=0.3)")

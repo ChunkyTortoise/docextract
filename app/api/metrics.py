@@ -173,7 +173,7 @@ async def get_business_metrics(
         p50_ms=round(p50_ms, 1),
         p95_ms=round(p95_ms, 1),
         docs_30d=docs_30d,
-        hitl_escalation_rate=0.12,
+        hitl_escalation_rate=None,  # not measured: no HITL escalation source exists yet
     )
 
 
@@ -207,7 +207,7 @@ async def get_quality_trend(
                     "format_compliance",
                 )
             },
-            escalation_rate=0.0,
+            escalation_rate=None,
             sample_count=0,
         )
 
@@ -247,6 +247,6 @@ async def get_quality_trend(
         days=days,
         ewma_composite=ewma_composite,
         per_dimension=per_dimension,
-        escalation_rate=0.12,  # placeholder until HITL escalation table exists
+        escalation_rate=None,  # not measured: no HITL escalation source exists yet
         sample_count=len(logs),
     )

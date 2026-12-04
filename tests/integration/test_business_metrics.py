@@ -91,7 +91,7 @@ async def test_business_metrics_empty_db(client: AsyncClient):
     assert isinstance(data["p50_ms"], float)
     assert isinstance(data["p95_ms"], float)
     assert isinstance(data["docs_30d"], int)
-    assert isinstance(data["hitl_escalation_rate"], float)
+    assert data["hitl_escalation_rate"] is None
 
 
 @pytest.mark.asyncio
@@ -113,8 +113,8 @@ async def test_business_metrics_with_jobs(client: AsyncClient, db_session: Async
     # straight_through_rate: at least 2 completed out of 3+
     assert 0.0 <= data["straight_through_rate"] <= 1.0
 
-    # hitl_escalation_rate is a fixed placeholder
-    assert data["hitl_escalation_rate"] == 0.12
+    # hitl_escalation_rate is not measured (no escalation source yet)
+    assert data["hitl_escalation_rate"] is None
 
     # avg_cost_usd defaults to 0.03 (no cost_usd on LLMTrace model yet)
     assert data["avg_cost_usd"] == pytest.approx(0.03, rel=1e-3)
