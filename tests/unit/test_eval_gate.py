@@ -10,6 +10,7 @@ import pytest
 from scripts.eval_gate import (
     ABSOLUTE_FLOORS,
     RELATIVE_DROP_TOLERANCE,
+    REQUIRED_METRICS,
     build_html_report,
     build_pr_comment,
     check_thresholds,
@@ -17,6 +18,7 @@ from scripts.eval_gate import (
     extract_judge_metrics,
     extract_promptfoo_metrics,
     extract_ragas_metrics,
+    extract_replay_metrics,
     load_json,
 )
 
@@ -156,11 +158,84 @@ def test_check_thresholds_drop_within_tolerance() -> None:
     assert all(f["metric"] != "faithfulness" for f in failures)
 
 
-def test_check_thresholds_skips_missing_metrics() -> None:
-    # combined has no floats matching any ABSOLUTE_FLOORS key
-    combined = {"promptfoo_total": 50}
-    failures = check_thresholds(combined, {})
+def test_check_thresholds_without_required_ignores_absent_metrics() -> None:
+    # Library default: only metrics present are checked. The CLI always passes REQUIRED_METRICS.
+    failures = check_thresholds({"promptfoo_total": 50}, {})
     assert failures == []
+
+
+def _full_run() -> dict:
+    return {
+        "faithfulness": 0.91,
+        "answer_relevancy": 0.86,
+        "context_precision": 0.81,
+        "extraction_f1": 0.95,
+        "judge_pass_rate": 0.9,
+        "promptfoo_pass_rate": 0.95,
+    }
+
+
+def test_required_metrics_cover_every_absolute_floor() -> None:
+    assert set(REQUIRED_METRICS) == set(ABSOLUTE_FLOORS)
+    assert "promptfoo_pass_rate" in ABSOLUTE_FLOORS
+
+
+def test_required_metrics_complete_run_passes() -> None:
+    assert check_thresholds(_full_run(), {}, required=REQUIRED_METRICS) == []
+
+
+@pytest.mark.parametrize("missing", sorted(ABSOLUTE_FLOORS))
+def test_required_metric_missing_fails_closed(missing: str) -> None:
+    combined = _full_run()
+    del combined[missing]
+    failures = check_thresholds(combined, {}, required=REQUIRED_METRICS)
+    assert [f["metric"] for f in failures] == [missing]
+    assert "missing" in failures[0]["reason"]
+
+
+@pytest.mark.parametrize("bad", [None, float("nan"), float("inf"), "0.9", True])
+def test_required_metric_non_finite_or_wrong_type_fails_closed(bad: object) -> None:
+    combined = _full_run()
+    combined["faithfulness"] = bad
+    failures = check_thresholds(combined, {}, required=REQUIRED_METRICS)
+    assert any(f["metric"] == "faithfulness" for f in failures)
+
+
+def test_promptfoo_pass_rate_has_a_floor() -> None:
+    combined = _full_run()
+    combined["promptfoo_pass_rate"] = ABSOLUTE_FLOORS["promptfoo_pass_rate"] - 0.1
+    failures = check_thresholds(combined, {}, required=REQUIRED_METRICS)
+    assert [f["metric"] for f in failures] == ["promptfoo_pass_rate"]
+
+
+def test_hundred_failed_promptfoo_cases_fail_the_gate() -> None:
+    data = {"results": {"stats": {"successes": 0, "failures": 100}}}
+    combined = {**_full_run(), **extract_promptfoo_metrics(data)}
+    failures = check_thresholds(combined, {}, required=REQUIRED_METRICS)
+    assert any(f["metric"] == "promptfoo_pass_rate" for f in failures)
+
+
+def test_extract_ragas_metrics_absent_values_stay_absent() -> None:
+    # An empty or partial Ragas artifact must not become 0.0 scores or a pass.
+    assert extract_ragas_metrics({"metrics": {}}) == {}
+    assert extract_ragas_metrics({"metrics": {"faithfulness": 0.9}}) == {"faithfulness": 0.9}
+
+
+def test_extract_judge_metrics_absent_values_stay_absent() -> None:
+    assert extract_judge_metrics({}) == {}
+
+
+def test_replay_metrics_supply_the_current_extraction_score() -> None:
+    assert extract_replay_metrics({"field_acc_combined": 0.9555}) == {"extraction_f1": 0.9555}
+    assert extract_replay_metrics(None) == {}
+    assert extract_replay_metrics({"field_acc_combined": float("nan")}) == {}
+
+
+def test_stored_baseline_is_not_a_current_score() -> None:
+    # Only the replay artifact can supply extraction_f1 for the current run.
+    combined = {k: v for k, v in _full_run().items() if k != "extraction_f1"}
+    failures = check_thresholds(combined, {"extraction_f1": 0.95}, required=REQUIRED_METRICS)
+    assert [f["metric"] for f in failures] == ["extraction_f1"]
 
 
 # ---------------------------------------------------------------------------

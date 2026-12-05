@@ -31,8 +31,10 @@ from __future__ import annotations
 import argparse
 import datetime
 import json
+import math
 import os
 import sys
+from collections.abc import Iterable
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -44,7 +46,12 @@ ABSOLUTE_FLOORS: dict[str, float] = {
     "context_precision": 0.75,
     "extraction_f1": 0.90,  # mapped from run_eval_ci overall_score
     "judge_pass_rate": 0.80,
+    "promptfoo_pass_rate": 0.85,
 }
+
+# Metrics the live job must produce on every gated run. A missing, null or non-finite
+# value for any of these fails the gate: a skipped stage must never read as a pass.
+REQUIRED_METRICS: tuple[str, ...] = tuple(ABSOLUTE_FLOORS)
 
 # ── Relative drop tolerance (fraction) ────────────────────────────────────────
 RELATIVE_DROP_TOLERANCE: float = 0.03
@@ -89,50 +96,85 @@ def extract_promptfoo_metrics(data: dict | None) -> dict:
     }
 
 
+def _finite(value: object) -> bool:
+    """True for a real, finite number (bool is not a metric)."""
+    return (
+        isinstance(value, int | float)
+        and not isinstance(value, bool)
+        and math.isfinite(float(value))
+    )
+
+
+def _present(**candidates: object) -> dict:
+    """Keep only finite numeric values, so an absent metric stays absent (never 0.0)."""
+    return {k: v for k, v in candidates.items() if _finite(v)}
+
+
 def extract_ragas_metrics(data: dict | None) -> dict:
     if not data:
         return {}
     metrics = data.get("metrics", {})
-    return {
-        "faithfulness": metrics.get("faithfulness", 0.0),
-        "answer_relevancy": metrics.get("answer_relevancy", 0.0),
-        "context_precision": metrics.get("context_precision", 0.0),
-    }
+    return _present(
+        faithfulness=metrics.get("faithfulness"),
+        answer_relevancy=metrics.get("answer_relevancy"),
+        context_precision=metrics.get("context_precision"),
+    )
 
 
 def extract_judge_metrics(data: dict | None) -> dict:
     if not data:
         return {}
-    return {
-        "judge_pass_rate": data.get("pass_rate", 0.0),
-        "judge_avg_faithfulness": data.get("avg_scores", {}).get("faithfulness", 0.0),
-        "judge_case_count": data.get("case_count", 0),
-    }
+    return _present(
+        judge_pass_rate=data.get("pass_rate"),
+        judge_avg_faithfulness=data.get("avg_scores", {}).get("faithfulness"),
+        judge_case_count=data.get("case_count"),
+    )
 
 
 def extract_baseline_metrics(data: dict | None) -> dict:
+    """Stored baseline values, for relative-drop comparison only (never a current score)."""
     if not data:
         return {}
-    return {
-        "extraction_f1": data.get("overall_score", 0.0),
-    }
+    return _present(extraction_f1=data.get("overall_score"))
+
+
+def extract_replay_metrics(data: dict | None) -> dict:
+    """Current-run extraction score from an offline replay artifact (field_acc_combined)."""
+    if not data:
+        return {}
+    return _present(extraction_f1=data.get("field_acc_combined"))
 
 
 def check_thresholds(
     combined: dict,
     baseline_combined: dict,
     relative_drop_tolerance: float | None = None,
+    required: Iterable[str] = (),
 ) -> list[dict]:
-    """Return list of failures: [{metric, value, floor/baseline, reason}]."""
+    """Return list of failures: [{metric, value, floor/baseline, reason}].
+
+    Every metric named in `required` must be present and finite in `combined`; a missing
+    one is a failure (fail closed), not a skip.
+    """
     failures = []
     tolerance = (
         RELATIVE_DROP_TOLERANCE if relative_drop_tolerance is None else relative_drop_tolerance
     )
 
     # Absolute floors
+    required_set = set(required)
     for metric, floor in ABSOLUTE_FLOORS.items():
         val = combined.get(metric)
-        if val is None:
+        if not _finite(val):
+            if metric in required_set:
+                failures.append(
+                    {
+                        "metric": metric,
+                        "value": float("nan"),
+                        "threshold": floor,
+                        "reason": "missing or non-finite in the current run (required metric)",
+                    }
+                )
             continue
         if val < floor:
             failures.append(
@@ -254,6 +296,12 @@ def main() -> None:
     parser.add_argument(
         "--promptfoo", type=Path, default=REPO_ROOT / "eval_artifacts" / "promptfoo.json"
     )
+    parser.add_argument(
+        "--replay",
+        type=Path,
+        default=REPO_ROOT / "eval_artifacts" / "offline_replay.json",
+        help="Offline replay artifact: the current-run extraction score (field_acc_combined)",
+    )
     parser.add_argument("--ragas", type=Path, default=REPO_ROOT / "eval_artifacts" / "ragas.json")
     parser.add_argument(
         "--judge", type=Path, default=REPO_ROOT / "eval_artifacts" / "llm_judge.json"
@@ -280,13 +328,16 @@ def main() -> None:
     ragas_data = load_json(args.ragas)
     judge_data = load_json(args.judge)
     baseline_data = load_json(args.baseline)
+    replay_data = load_json(args.replay)
 
     # Combine metrics from all sources
     combined: dict = {}
     combined.update(extract_ragas_metrics(ragas_data))
     combined.update(extract_judge_metrics(judge_data))
     combined.update(extract_promptfoo_metrics(promptfoo_data))
-    combined.update(extract_baseline_metrics(baseline_data))  # extraction_f1 from existing baseline
+    # extraction_f1 is the current replay score. The stored baseline is only a comparison
+    # point (below) and is never used as a stand-in for a missing current score.
+    combined.update(extract_replay_metrics(replay_data))
 
     combined["timestamp"] = datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds")
     combined["mode"] = args.mode
@@ -301,6 +352,8 @@ def main() -> None:
                 if k not in ("timestamp", "mode") and isinstance(v, int | float)
             }
         )
+        if _finite(combined.get("extraction_f1")):
+            new_baseline["overall_score"] = combined["extraction_f1"]
         new_baseline["timestamp"] = combined["timestamp"]
         args.baseline.write_text(json.dumps(new_baseline, indent=2))
         print(f"Baseline updated from current scores at {args.baseline}")
@@ -317,7 +370,12 @@ def main() -> None:
     tolerance = load_relative_tolerance()
     if tolerance != RELATIVE_DROP_TOLERANCE:
         print(f"Using variance-calibrated relative-drop tolerance: {tolerance:.4f}")
-    failures = check_thresholds(combined, baseline_combined, relative_drop_tolerance=tolerance)
+    failures = check_thresholds(
+        combined,
+        baseline_combined,
+        relative_drop_tolerance=tolerance,
+        required=REQUIRED_METRICS,
+    )
 
     # Write outputs
     args.out.parent.mkdir(parents=True, exist_ok=True)
@@ -345,6 +403,8 @@ def main() -> None:
     print(f"\nWritten: {args.out}, {args.report}")
 
     if failures:
+        for f in failures:
+            print(f"  FAIL {f['metric']}: {f['reason']}", file=sys.stderr)
         print(f"\n{len(failures)} threshold failure(s). CI blocked.", file=sys.stderr)
         sys.exit(1)
 

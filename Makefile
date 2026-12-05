@@ -7,12 +7,15 @@ EVAL_OUT ?= eval_artifacts
 eval: eval-clean
 	@mkdir -p $(EVAL_OUT)
 	npx promptfoo eval -c promptfooconfig.yaml -o $(EVAL_OUT)/promptfoo.json
-	python scripts/eval_ragas.py --golden evals/golden_set.jsonl --out $(EVAL_OUT)/ragas.json
-	python scripts/eval_llm_judge.py --golden evals/golden_set.jsonl --adv --out $(EVAL_OUT)/llm_judge.json
+	python scripts/eval_predictions.py generate --golden evals/golden_set.jsonl --adv --out $(EVAL_OUT)/predictions.json
+	python scripts/eval_ragas.py --golden evals/golden_set.jsonl --predictions $(EVAL_OUT)/predictions.json --out $(EVAL_OUT)/ragas.json
+	python scripts/eval_llm_judge.py --golden evals/golden_set.jsonl --adv --predictions $(EVAL_OUT)/predictions.json --out $(EVAL_OUT)/llm_judge.json
+	python scripts/eval_offline_replay.py --out $(EVAL_OUT)/offline_replay.json
 	python scripts/eval_gate.py \
 	  --promptfoo $(EVAL_OUT)/promptfoo.json \
 	  --ragas     $(EVAL_OUT)/ragas.json \
 	  --judge     $(EVAL_OUT)/llm_judge.json \
+	  --replay    $(EVAL_OUT)/offline_replay.json \
 	  --baseline  autoresearch/baseline.json \
 	  --out       $(EVAL_OUT)/scores.json \
 	  --report    $(EVAL_OUT)/eval_report.html \
@@ -24,7 +27,7 @@ eval-fast:
 
 # Re-run LLM judge against last run's golden set (no API calls for Promptfoo).
 eval-judge:
-	python scripts/eval_llm_judge.py --golden evals/golden_set.jsonl --adv --out $(EVAL_OUT)/llm_judge.json
+	python scripts/eval_llm_judge.py --golden evals/golden_set.jsonl --adv --predictions $(EVAL_OUT)/predictions.json --out $(EVAL_OUT)/llm_judge.json
 
 # Accept current scores as new baseline (requires a green eval run first).
 eval-baseline:
@@ -71,7 +74,7 @@ aws-deploy:
 	cd deploy/aws && terraform init && terraform apply -auto-approve
 
 test:
-	pytest tests/ -m "not e2e and not pg" --cov=. --cov-report=xml --cov-fail-under=80 -v --tb=short
+	pytest tests/ -m "not e2e and not pg" --cov=app --cov=worker --cov-report=xml --cov-fail-under=83 -v --tb=short
 
 lint:
 	ruff check app/ worker/ tests/ scripts/ frontend/

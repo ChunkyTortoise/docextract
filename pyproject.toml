@@ -104,7 +104,6 @@ ignore = ["E501"]
 "tests/unit/test_feedback.py" = ["E402"]
 "tests/integration/*" = ["N806"]
 "tests/unit/test_llm_tracer.py" = ["F841"]
-"scripts/eval_ragas.py" = ["F821"]
 
 [tool.mypy]
 python_version = "3.12"
@@ -143,9 +142,16 @@ disable_error_code = ["arg-type", "assignment"]
 
 [[tool.mypy.overrides]]
 module = [
-    "app.api.metrics",
     "app.services.email_extractor",
     "app.services.structured_extractor",
+]
+disable_error_code = ["arg-type"]
+
+# LLMTrace has no cost_usd column, so the average-cost query in this module reads an
+# attribute that does not exist (it falls back to a default). Fix with the data model.
+[[tool.mypy.overrides]]
+module = [
+    "app.api.metrics",
 ]
 disable_error_code = ["arg-type", "attr-defined"]
 
@@ -228,7 +234,7 @@ disable_error_code = ["unused-ignore"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "session"
 testpaths = ["tests"]
-addopts = "--cov=. --cov-report=term-missing"
+addopts = "--cov=app --cov=worker --cov-report=term-missing"
 markers = [
     "e2e: end-to-end tests that hit real external services (deselect with '-m not e2e')",
     "pg: needs a PostgreSQL/pgvector DATABASE_URL (run 'pytest -m pg' against the CI pgvector service)",

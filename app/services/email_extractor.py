@@ -5,8 +5,10 @@ from __future__ import annotations
 import email
 import email.policy
 import logging
+from email.message import EmailMessage
 from html.parser import HTMLParser
 from io import StringIO
+from typing import cast
 
 from app.config import settings
 from app.services.pdf_extractor import ExtractedContent
@@ -69,7 +71,7 @@ def extract_eml(data: bytes, deadline: float | None = None) -> ExtractedContent:
     Returns:
         ExtractedContent with email body, attachment text, and metadata
     """
-    msg = email.message_from_bytes(data, policy=email.policy.default)
+    msg = cast(EmailMessage, email.message_from_bytes(data, policy=email.policy.default))
 
     # Extract headers
     from_addr = str(msg.get("From", ""))

@@ -30,7 +30,7 @@ Every number below comes from a committed artifact and a command that needs no A
 | Extracted values found in the source text (faithfulness) | **0.9834** (8 unsupported) | 482 values, 28 cases | same 28 fixtures | rerun 2026-11-17 | claude-sonnet-4-6 (frozen) | gate: hallucination rate at most 0.05 | `python3 scripts/eval_hallucination.py` |
 | Planted hallucinations caught by the grounding scorer | **46/46** | 46 planted values | self-test inside the same script | rerun 2026-11-17 | none (synthetic) | none | `python3 scripts/eval_hallucination.py` |
 | Prompt-injection cases flagged by the regex scan (detection only, no model call) | **6/11** (0 of 189 other cases flagged) | 200 corpus cases | [`evals/adversarial_set.jsonl`](evals/adversarial_set.jsonl), [`evals/golden_set.jsonl`](evals/golden_set.jsonl); per case in [injection-scan-results.md](docs/injection-scan-results.md) | 2026-11-17 | none | none | `python3 scripts/eval_injection_scan.py` |
-| Test suite, no API key | **must exit 0 in CI** | `tests/` tree, `e2e` and `pg` markers deselected | repository tests | every push and pull request | none | CI coverage floor 80% ([`ci.yml`](.github/workflows/ci.yml)) | `make test`, see [Run the tests](#run-the-tests) |
+| Test suite, no API key | **must exit 0 in CI** | `tests/` tree, `e2e` and `pg` markers deselected | repository tests | every push and pull request | none | CI coverage floor 83% (app and worker only) ([`ci.yml`](.github/workflows/ci.yml)) | `make test`, see [Run the tests](#run-the-tests) |
 
 Per-document-type replay scores, the eval corpus inventory (200 authoring cases, 20 ADRs) and what each number does not cover are in [How it's evaluated](#how-its-evaluated) and [Methodology & limits](#methodology--limits).
 
@@ -211,7 +211,7 @@ The ADRs live in [docs/adr/](docs/adr/). The key ones:
 - The live-eval threshold gate and paid live eval run only when `ANTHROPIC_API_KEY` is configured in CI and are skipped otherwise. Drift recording and drift-issue creation sit inside the paid live job; the daily 13:23 UTC schedule reruns the offline replay.
 
 **Tests, cost and latency**
-- The test count in Results is from one local run on the date shown and changes as tests are added ([portfolio-metrics.yaml](docs/portfolio-metrics.yaml)). The 80% coverage figure is the CI floor, not a measured coverage figure.
+- The test count in Results is from one local run on the date shown and changes as tests are added ([portfolio-metrics.yaml](docs/portfolio-metrics.yaml)). The 83% coverage figure is the CI floor over `app` and `worker`; the measured value and date are in [portfolio-metrics.yaml](docs/portfolio-metrics.yaml).
 - Cost and latency are modeled only until a funded `scripts/benchmark.py` run is committed ([cost-model.md](docs/cost-model.md)).
 
 **Demo and screenshots**

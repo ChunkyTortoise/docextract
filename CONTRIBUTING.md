@@ -115,7 +115,7 @@ See `docs/eval-methodology.md` for the full design rationale and runbooks.
 All PRs must pass:
 - ruff (lint)
 - mypy (type check)
-- pytest with 80% coverage gate
+- pytest with an 83% coverage gate (app and worker only)
 - Eval gate: 92%+ accuracy on golden dataset
 - Docker build (3 images)
 
