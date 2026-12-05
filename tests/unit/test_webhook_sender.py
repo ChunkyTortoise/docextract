@@ -247,5 +247,10 @@ class TestPushToDlq:
         mock_redis = AsyncMock()
         mock_redis.rpush.side_effect = Exception("Redis down")
 
-        # Should NOT raise
-        await _push_to_dlq(mock_redis, "https://x.com/h", {}, "err", None)
+        with patch("app.services.webhook_sender.logger") as log:
+            result = await _push_to_dlq(mock_redis, "https://x.com/h", {}, "err", None)
+
+        assert result is None
+        mock_redis.rpush.assert_awaited_once()
+        log.error.assert_called_once()
+        assert "Redis down" in str(log.error.call_args)

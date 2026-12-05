@@ -44,4 +44,5 @@ def test_rejects_unresolvable_hostname(monkeypatch):
 
 def test_accepts_public_hostname(monkeypatch):
     monkeypatch.setattr(socket, "getaddrinfo", lambda *a, **k: _addrinfo("93.184.216.34"))
-    validate_webhook_url("https://hooks.example.com/hook")
+    # Accepting returns None; a rejection would raise ValueError and fail this test.
+    assert validate_webhook_url("https://hooks.example.com/hook") is None

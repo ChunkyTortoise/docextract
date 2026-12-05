@@ -295,8 +295,12 @@ class TestRenderTraceEdgeCases:
             "tools_used": [],
             "question": "Q?",
         }
-        # Should not raise
+        st = sys.modules["streamlit"]
         _render_trace(result)
+
+        # No trace steps: the KPI row renders, the step section does not.
+        st.columns.assert_called()
+        assert not any("Reasoning Trace" in str(c) for c in st.subheader.call_args_list)
 
     def test_single_step_no_trajectory_chart(self):
         """With only 1 step, the confidence trajectory chart should NOT be rendered."""
@@ -349,7 +353,11 @@ class TestRenderTraceEdgeCases:
         """A result dict with minimal fields must not raise KeyError."""
         from frontend.pages.agent_trace import _render_trace
 
+        st = sys.modules["streamlit"]
         _render_trace({})  # completely empty
+
+        st.columns.assert_called_once_with(4)
+        assert not any("Reasoning Trace" in str(c) for c in st.subheader.call_args_list)
 
     def test_empty_answer_shows_warning(self):
         st = sys.modules["streamlit"]

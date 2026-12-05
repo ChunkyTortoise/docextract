@@ -112,4 +112,5 @@ def test_non_https_blocked(url):
 )
 def test_public_allowed(url, resolved):
     with _resolves_to(*resolved):
-        mcp_server._validate_fetch_url(url)
+        # Returns None on accept; any rejection raises ValueError, which fails this test.
+        assert mcp_server._validate_fetch_url(url) is None

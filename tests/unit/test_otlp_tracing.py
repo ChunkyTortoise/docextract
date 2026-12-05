@@ -52,8 +52,11 @@ class TestOTLPConfig:
 
     def test_emit_circuit_breaker_state_noop_when_disabled(self):
         """emit_circuit_breaker_state() is a no-op when OTel is not set up."""
-        # Should not raise even with no instruments initialized
-        observability.emit_circuit_breaker_state("claude-sonnet-4-6", "open")
+        gauge = MagicMock()
+        with patch.dict(observability._instruments, {}, clear=True):
+            assert observability.emit_circuit_breaker_state("claude-sonnet-4-6", "open") is None
+        gauge.set.assert_not_called()
+        assert observability._instruments == {}
 
     def test_circuit_breaker_state_values_coverage(self):
         """All three circuit breaker states have numeric mappings."""
@@ -64,8 +67,13 @@ class TestOTLPConfig:
 
     def test_emit_circuit_breaker_unknown_state_defaults_to_zero(self):
         """Unknown state values default to 0 (CLOSED) without raising."""
-        # No instruments — just verify no exception
-        observability.emit_circuit_breaker_state("some-model", "unknown_state")
+        gauge = MagicMock()
+        with (
+            patch.object(observability.settings, "otel_enabled", True),
+            patch.dict(observability._instruments, {"circuit_breaker": gauge}, clear=True),
+        ):
+            observability.emit_circuit_breaker_state("some-model", "unknown_state")
+        gauge.set.assert_called_once_with(0, attributes={"model": "some-model"})
 
 
 class TestOTLPSettings:

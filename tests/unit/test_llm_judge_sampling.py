@@ -149,8 +149,14 @@ async def test_judge_sample_skips_when_job_not_found() -> None:
     mock_db.add.assert_not_called()
 
 
-async def test_judge_sample_swallows_exception() -> None:
-    """Exceptions inside the task are caught and not re-raised."""
-    with patch("worker.judge_tasks.AsyncSessionLocal", side_effect=RuntimeError("DB gone")):
-        # Should not raise
-        await judge_extraction_sample({}, "job-error")
+async def test_judge_sample_swallows_exception(caplog) -> None:
+    """Exceptions inside the task are caught, logged with the job id, and not re-raised."""
+    with (
+        caplog.at_level("WARNING", logger="worker.judge_tasks"),
+        patch("worker.judge_tasks.AsyncSessionLocal", side_effect=RuntimeError("DB gone")),
+    ):
+        result = await judge_extraction_sample({}, "job-error")
+
+    assert result is None
+    assert "job-error" in caplog.text
+    assert "DB gone" in caplog.text

@@ -93,15 +93,20 @@ def _count_non_empty_string_fields(data: dict) -> int:
 
 
 # ---------------------------------------------------------------------------
-# Shared e2e client fixture (real app, in-memory SQLite, no worker)
+# Shared e2e client fixture (real app, in-memory SQLite, pipeline run inline)
 # ---------------------------------------------------------------------------
 
 @pytest.fixture
-async def e2e_client(db_session, test_redis, fake_storage, fake_arq_pool):
+async def e2e_client(db_session, test_redis, fake_storage, inline_worker):
     """
     AsyncClient wired to the real FastAPI app with the same overrides used in
     integration tests, plus an e2e-specific API key seeded into the DB.
+
+    `inline_worker` runs worker.tasks._process when the API enqueues a job, so the job
+    can reach a terminal state without a separate ARQ process. Provider calls are real
+    (these tests are paid and marked e2e).
     """
+    fake_arq_pool = inline_worker
     from sqlalchemy import select
 
     from app.main import create_app

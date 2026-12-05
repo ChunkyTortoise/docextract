@@ -65,6 +65,10 @@ jobs:
         run: python scripts/eval_offline_replay.py --floor 0.85 --out eval_artifacts/offline_replay.json
       - name: Hallucination scoring (claim-level faithfulness + planted-hallucination self-test)
         run: python scripts/eval_hallucination.py --max-rate 0.05 --verbose --out eval_artifacts/hallucination.json
+      - name: Offline agent checks (frozen traces, iteration cap, spend ceiling, injection misses)
+        run: |
+          pip install aiosqlite==0.20.0 pytest-cov==5.0.0
+          pytest tests/unit/test_agent_traces_offline.py tests/unit/test_injection_scan_known_misses.py -q --no-cov
       - name: Upload offline replay artifact
         if: always()
         uses: actions/upload-artifact@v7

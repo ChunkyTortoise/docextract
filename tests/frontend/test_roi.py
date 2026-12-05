@@ -221,5 +221,11 @@ class TestRoiPageRender:
         mock_api.get_roi_trends.return_value = {"items": []}
         mock_api.list_reports.return_value = {"items": []}
 
-        # Should not raise
         self._render(demo_mode=False, mock_api=mock_api, st_stub=st)
+
+        st.title.assert_called_with("ROI Dashboard")
+        mock_api.get_roi_summary.assert_called_once()
+        # Empty summary falls back to zero counts instead of failing the page
+        metric_calls = {c.args[0]: c.args[1] for c in st.metric.call_args_list}
+        assert metric_calls["Jobs Completed"] == 0
+        st.error.assert_not_called()

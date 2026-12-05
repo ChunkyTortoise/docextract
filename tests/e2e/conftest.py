@@ -213,3 +213,26 @@ def synthetic_bank_statement_pdf() -> bytes:
     )
 
     return bytes(pdf.output())
+
+
+@pytest.fixture
+def inline_worker(db_session, test_redis, fake_storage, fake_arq_pool):
+    """Run the real worker pipeline in-process when the API enqueues a job.
+
+    Without this the API's enqueue goes to a mock pool and nothing ever processes the
+    job, so a test that polls for completion can only time out. This calls the same
+    `worker.tasks._process` the ARQ worker runs, on the test database, with the test
+    storage backend. Only external providers (Anthropic, Gemini) remain to be mocked
+    or paid for by the caller.
+    """
+    from unittest.mock import AsyncMock, patch
+
+    async def _enqueue(function: str, job_id: str, **_kwargs):
+        from worker.tasks import _process
+
+        assert function == "process_document", function
+        return await _process(db_session, test_redis, job_id)
+
+    fake_arq_pool.enqueue_job = AsyncMock(side_effect=_enqueue)
+    with patch("app.dependencies.get_storage", AsyncMock(return_value=fake_storage)):
+        yield fake_arq_pool
