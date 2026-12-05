@@ -18,8 +18,8 @@ DOC_PATHS = [
 EXCLUDED_DOC_PARTS: set[str] = set()
 
 STALE_PATTERNS = {
-    "1,155": "Test counts are not a public claim; cite the 80% coverage gate only.",
-    "1,185": "Test counts are not a public claim; cite the 80% coverage gate only.",
+    "1,155": "Test counts are not a public claim; cite the 83% coverage gate only.",
+    "1,185": "Test counts are not a public claim; cite the 83% coverage gate only.",
     "94.6%": "Use 95.5% (0.9555) case-weighted field-level replay score.",
     "74-case": "The replay lookup set is 72 cases (28 replayed, 44 pending).",
     "74 cases": "The replay lookup set is 72 cases (28 replayed, 44 pending).",
@@ -27,7 +27,7 @@ STALE_PATTERNS = {
     "22 adversarial": "The authoring corpus is 150 golden + 50 adversarial (200 cases in 202 lines).",
     "151 golden": "The authoring corpus is 150 golden + 50 adversarial (200 cases in 202 lines).",
     "51 adversarial": "The authoring corpus is 150 golden + 50 adversarial (200 cases in 202 lines).",
-    "90%+": "Use the 80% coverage gate.",
+    "90%+": "Use the 83% coverage gate.",
 }
 
 

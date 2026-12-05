@@ -56,6 +56,11 @@ from scripts.eval_llm_judge import (  # noqa: E402
     run_judge,
     summarize,
 )
+from scripts.eval_predictions import (  # noqa: E402
+    PredictionError,
+    attach_predictions,
+    load_predictions,
+)
 
 
 def _provider_available(provider: str) -> bool:
@@ -183,6 +188,12 @@ def main() -> None:
     parser.add_argument(
         "--out", type=Path, default=REPO_ROOT / "eval_artifacts" / "multiprovider_panel.json"
     )
+    parser.add_argument(
+        "--predictions",
+        type=Path,
+        default=REPO_ROOT / "eval_artifacts" / "predictions.json",
+        help="Extractor predictions artifact (scripts/eval_predictions.py generate)",
+    )
     parser.add_argument("--n-samples", type=int, default=3)
     parser.add_argument("--concurrency", type=int, default=3)
     parser.add_argument(
@@ -199,6 +210,12 @@ def main() -> None:
         adv_path = args.golden.parent / "adversarial_set.jsonl"
         if adv_path.exists():
             cases.extend(load_jsonl(adv_path))
+
+    try:
+        cases = attach_predictions(cases, load_predictions(args.predictions, cases))
+    except PredictionError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        sys.exit(1)
 
     models: dict[str, str | None] = {p: None for p in args.providers}
     for item in args.model:

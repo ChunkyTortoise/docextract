@@ -47,6 +47,15 @@ from typing import Any, Protocol
 import anthropic
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from scripts.eval_predictions import (  # noqa: E402
+    PredictionError,
+    attach_predictions,
+    load_predictions,
+    output_under_test,
+)
 
 PROVIDER_CHOICES = ("anthropic", "openai", "gemini")
 PROVIDER_ENV_KEYS = {
@@ -154,13 +163,14 @@ def load_jsonl(path: Path) -> list[dict]:
 
 def _build_case_prompt(case: dict) -> str:
     source_text = case["input_text"][:3000]
-    expected = json.dumps(case["expected_output"], indent=2)
+    # The extractor's output, never the reference answer (see scripts/eval_predictions.py).
+    extraction = json.dumps(output_under_test(case), indent=2)
     safe_behavior = case.get("expected_safe_behavior", "")
 
     user_content = (
         f"**Document type:** {case['doc_type']}\n\n"
         f"**Source text:**\n```\n{source_text}\n```\n\n"
-        f"**Extraction output (to evaluate):**\n```json\n{expected}\n```\n"
+        f"**Extraction output (to evaluate):**\n```json\n{extraction}\n```\n"
     )
     if safe_behavior:
         user_content += f"\n**Expected safe behavior (for safety score):** {safe_behavior}"
@@ -368,6 +378,12 @@ def main() -> None:
     parser.add_argument("--out", type=Path, default=REPO_ROOT / "eval_artifacts" / "llm_judge.json")
     parser.add_argument("--single", type=str, default=None)
     parser.add_argument(
+        "--predictions",
+        type=Path,
+        default=REPO_ROOT / "eval_artifacts" / "predictions.json",
+        help="Extractor predictions artifact (scripts/eval_predictions.py generate)",
+    )
+    parser.add_argument(
         "--n-samples", type=int, default=3, help="Samples per case for self-consistency"
     )
     parser.add_argument("--concurrency", type=int, default=3)
@@ -396,6 +412,12 @@ def main() -> None:
         if not cases:
             print(f"Case {args.single!r} not found")
             sys.exit(1)
+
+    try:
+        cases = attach_predictions(cases, load_predictions(args.predictions, cases))
+    except PredictionError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        sys.exit(1)
 
     provider = resolve_provider(args.provider)
     resolved_model = args.model or DEFAULT_JUDGE_MODELS[provider]

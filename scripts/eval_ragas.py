@@ -34,9 +34,20 @@ import json
 import os
 import sys
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    import datasets
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT))
+
+from scripts.eval_predictions import (  # noqa: E402
+    PredictionError,
+    attach_predictions,
+    load_predictions,
+    output_under_test,
+)
 
 
 def load_jsonl(path: Path) -> list[dict]:
@@ -59,9 +70,9 @@ def build_ragas_dataset(cases: list[dict]) -> datasets.Dataset:
     Ragas expects columns: question, answer, contexts (list[str]), ground_truth.
     We map:
       question  → "Extract all fields from this {doc_type} document"
-      answer    → expected_output serialized as JSON string
+      answer    → the extractor's prediction serialized as JSON (never the reference answer)
       contexts  → ground_truth_contexts (verbatim spans from input_text)
-      ground_truth → expected_output as JSON string (same as answer for extraction)
+      ground_truth → expected_output as JSON string (the reference, used only as ground truth)
     """
     import datasets
 
@@ -76,7 +87,7 @@ def build_ragas_dataset(cases: list[dict]) -> datasets.Dataset:
         rows["question"].append(
             f"Extract all structured data from this {case['doc_type']} document."
         )
-        rows["answer"].append(json.dumps(case["expected_output"]))
+        rows["answer"].append(json.dumps(output_under_test(case)))
         # ground_truth_contexts are short spans — Ragas faithfulness scores against them
         ctx = case.get("ground_truth_contexts") or [case["input_text"][:200]]
         rows["contexts"].append(ctx)
@@ -155,6 +166,12 @@ def main() -> None:
     parser.add_argument("--golden", type=Path, default=REPO_ROOT / "evals" / "golden_set.jsonl")
     parser.add_argument("--out", type=Path, default=REPO_ROOT / "eval_artifacts" / "ragas.json")
     parser.add_argument("--single", type=str, default=None, help="Run only this case ID")
+    parser.add_argument(
+        "--predictions",
+        type=Path,
+        default=REPO_ROOT / "eval_artifacts" / "predictions.json",
+        help="Extractor predictions artifact (scripts/eval_predictions.py generate)",
+    )
     parser.add_argument("--dry-run", action="store_true", help="Validate dataset, no API calls")
     args = parser.parse_args()
 
@@ -164,6 +181,12 @@ def main() -> None:
         if not cases:
             print(f"Case {args.single!r} not found in {args.golden}")
             sys.exit(1)
+
+    try:
+        cases = attach_predictions(cases, load_predictions(args.predictions, cases))
+    except PredictionError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        sys.exit(1)
 
     print(f"Running Ragas eval on {len(cases)} cases...", file=sys.stderr)
 

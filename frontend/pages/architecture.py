@@ -50,7 +50,7 @@ graph TD
         st.metric("Agentic RAG", "ReAct loop", "Think → Act → Observe")
         st.caption("Primary search path; streams reasoning over SSE")
     with cols[2]:
-        st.metric("Test suite", "1,354 collected", "80% coverage gate")
+        st.metric("Test suite", "1,354 collected", "83% coverage gate")
         st.caption("Langfuse primary for live trace debugging")
 
     st.caption(

@@ -3,7 +3,7 @@ updated: "2026-09-23"
 testing:
   command: "pytest tests/ --collect-only -q"
   latest_coverage_percent: 81.55
-  coverage_gate_percent: 80
+  coverage_gate_percent: 83
   count_status: "omitted pending a clean default-main collection"
   source: "Coverage from main CI 29566414192; collected-test count is not a public claim. Historical collect-only 1,366 (feat/evalgate-w1 2026-07-18) is superseded / not a public claim — do not cite on README, resume, or site."
 eval_corpus:
@@ -24,12 +24,12 @@ metrics:
     date: "2026-07-17"
     context: "28-case deterministic golden baseline; weighted field-level accuracy 0.9555 (artifact keys may still say f1 for legacy reasons). Not a live Gemini grade."
   - id: coverage_gate
-    value: "80%"
+    value: "83%"
     status: measured
-    source_command: "grep cov-fail-under pyproject.toml"
-    artifact_path: "pyproject.toml"
+    source_command: "grep cov-fail-under Makefile"
+    artifact_path: "Makefile"
     date: "2026-07-17"
-    context: "CI coverage gate enforced via --cov-fail-under=80; latest measured 81.55% on main CI"
+    context: "CI coverage gate enforced via --cov-fail-under=83 over app and worker only; measured 84.05% locally on 2026-12-04 (5071 of 6033 statements)"
   - id: hallucination_grounded_rate
     value: "98.3%"
     value_percent: 98.3

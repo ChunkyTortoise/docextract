@@ -39,7 +39,7 @@ jobs:
       - name: Dependency check
         run: python -m pip check
       - name: Ruff check
-        run: ruff check app/ worker/ scripts/ frontend/
+        run: ruff check app/ worker/ tests/ scripts/ frontend/
       - name: Ruff format check
         run: ruff format --check app/ worker/ scripts/ frontend/
       - name: mypy (strict on ratchet modules, then full project)
@@ -86,7 +86,7 @@ jobs:
           REDIS_URL: redis://localhost:6379/0
           ANTHROPIC_API_KEY: test-key
           API_KEY_SECRET: test-secret-32-chars-minimum-here
-        run: pytest tests/ -m "not e2e and not pg" --cov=. --cov-report=xml --cov-fail-under=80 -v --tb=short
+        run: pytest tests/ -m "not e2e and not pg" --cov=app --cov=worker --cov-report=xml --cov-fail-under=83 -v --tb=short
       - name: pg-marked tests (pgvector service)
         env:
           DATABASE_URL: postgresql+asyncpg://test:test@localhost:5432/docextract_test
@@ -118,6 +118,23 @@ jobs:
         run: python scripts/run_eval_ci.py --ci
       - name: SROIE benchmark dry-run
         run: python scripts/benchmark_sroie.py --dry-run
+  deploy-validate:
+    name: Deploy manifests (terraform validate, kustomize build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v3
+      - name: terraform validate (deploy/aws and deploy/aws-ecs)
+        run: |
+          for dir in deploy/aws deploy/aws-ecs; do
+            terraform -chdir="$dir" init -backend=false -input=false
+            terraform -chdir="$dir" validate
+          done
+      - name: kustomize build (base)
+        # The production overlay is not built here: its base (../../) contains the overlay
+        # itself, which current kustomize rejects as a cycle. Moving the base out of
+        # deploy/k8s is a separate change.
+        run: kubectl kustomize deploy/k8s > /dev/null
   docker-build:
     runs-on: ubuntu-latest
     steps:

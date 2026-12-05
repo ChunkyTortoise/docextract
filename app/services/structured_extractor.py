@@ -11,10 +11,10 @@ import json
 import logging
 import re
 import time
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any, Protocol
 
 from anthropic import AsyncAnthropic
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 
 from app.config import settings
 from app.schemas.extraction_models import (
@@ -29,13 +29,19 @@ from app.schemas.extraction_models import (
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
 
-    from app.services.classifier import Classifier
     from app.services.model_router import ModelRouter
 
 logger = logging.getLogger(__name__)
 
+
+class Classifies(Protocol):
+    """Anything with an async `classify(text, db=...)` returning an object with `doc_type`."""
+
+    async def classify(self, text: str, db: Any = None) -> Any: ...
+
+
 # Map doc_type strings to the appropriate Pydantic extraction model class.
-_SCHEMA_MAP: dict[str, type] = {
+_SCHEMA_MAP: dict[str, type[BaseModel]] = {
     "invoice": InvoiceExtraction,
     "contract": ContractExtraction,
     "receipt": ReceiptExtraction,
@@ -60,7 +66,7 @@ class StructuredExtractor:
     def __init__(
         self,
         model_router: ModelRouter,
-        classifier: Classifier | None = None,
+        classifier: Classifies | None = None,
     ) -> None:
         self._router = model_router
         self._classifier = classifier
@@ -187,7 +193,7 @@ class StructuredExtractor:
     ) -> tuple[str, str]:
         """Call Claude via the model router and return (raw_text, model_used)."""
 
-        async def _call_fn(model: str) -> object:
+        async def _call_fn(model: str) -> Any:
             return await client.messages.create(
                 model=model,
                 max_tokens=4096,
@@ -271,7 +277,7 @@ def _parse_json_from_text(text: str) -> dict:
 
 
 def _try_parse(
-    schema_cls: type,
+    schema_cls: type[BaseModel],
     raw_text: str,
 ) -> tuple[object | None, str | None]:
     """Parse raw Claude text into a Pydantic model instance.

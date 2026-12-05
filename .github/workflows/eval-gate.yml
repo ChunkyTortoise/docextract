@@ -7,6 +7,13 @@ on:
       - "app/services/claude_extractor.py"
       - "app/services/classifier.py"
       - "app/services/structured_extractor.py"
+      - "app/services/vision_extractor.py"
+      - "app/services/agentic_rag.py"
+      - "app/services/prompt_config.py"
+      - "app/config.py"
+      - "app/schemas/**"
+      - "worker/**"
+      - "requirements_ci.txt"
       - "evals/**"
       - "autoresearch/**"
       - "promptfooconfig.yaml"
@@ -93,9 +100,11 @@ jobs:
           pip install -r requirements_ci.txt
           pip install "langfuse==4.2.0" "ragas>=0.4.3,<0.5" "langchain-anthropic>=0.3.0,<0.4" "langchain-core>=0.3.0,<0.4"
       - name: Install Promptfoo
-        run: npm install -g promptfoo@latest
+        run: npm install -g promptfoo@0.127.0
       - name: Create eval_artifacts dir
         run: mkdir -p eval_artifacts
+      - name: Offline replay (current-run extraction score for the gate)
+        run: python scripts/eval_offline_replay.py --floor 0.85 --out eval_artifacts/offline_replay.json
       - name: Generate Promptfoo test cases from golden set
         run: python scripts/generate_promptfoo_tests.py
       - name: Cache golden fixtures
@@ -115,6 +124,19 @@ jobs:
             --output eval_artifacts/promptfoo.json \
             --output-format json || status=$?
           if [ "$status" -ne 0 ]; then echo "::warning::promptfoo exited $status; eval_gate.py decides pass or fail"; fi
+      # ── Extractor predictions: Ragas and the judge grade these, not the reference answers ──
+      - name: Generate extractor predictions
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          python scripts/eval_predictions.py generate \
+            --golden evals/golden_set.jsonl --adv \
+            --out eval_artifacts/predictions.json
+      - name: Check predictions against expected output (no model call)
+        run: |
+          python scripts/eval_predictions.py check \
+            --golden evals/golden_set.jsonl \
+            --predictions eval_artifacts/predictions.json --floor 0.85
       # ── Ragas: RAG-specific metrics (faithfulness, relevancy, precision) ──
       - name: Run Ragas eval
         env:
@@ -125,6 +147,7 @@ jobs:
         run: |
           python scripts/eval_ragas.py \
             --golden evals/golden_set.jsonl \
+            --predictions eval_artifacts/predictions.json \
             --out eval_artifacts/ragas.json
       # ── LLM-as-judge: open-ended quality rubric ──
       - name: Run LLM-judge
@@ -134,6 +157,7 @@ jobs:
           python scripts/eval_llm_judge.py \
             --golden evals/golden_set.jsonl \
             --adv \
+            --predictions eval_artifacts/predictions.json \
             --out eval_artifacts/llm_judge.json
       # ── Gate: enforce floors + relative drop vs baseline ──
       - name: Compare to baseline and enforce thresholds
@@ -145,6 +169,7 @@ jobs:
             --promptfoo eval_artifacts/promptfoo.json \
             --ragas     eval_artifacts/ragas.json \
             --judge     eval_artifacts/llm_judge.json \
+            --replay    eval_artifacts/offline_replay.json \
             --baseline  autoresearch/baseline.json \
             --out       eval_artifacts/scores.json \
             --report    eval_artifacts/eval_report.html \
@@ -161,17 +186,34 @@ jobs:
         uses: marocchino/sticky-pull-request-comment@v3
         with:
           path: eval_artifacts/pr_comment.md
-      # ── Auto-bump baseline on main if metrics improved > 1% ──
-      - name: Update baseline on main
+      # ── Propose a baseline bump as a pull request (never a direct push to main) ──
+      - name: Propose baseline bump (pull request)
         if: >
           github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.gate.outputs.improved == 'true'
-
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          python scripts/eval_gate.py --accept-baseline \
+            --promptfoo eval_artifacts/promptfoo.json \
+            --ragas     eval_artifacts/ragas.json \
+            --judge     eval_artifacts/llm_judge.json \
+            --replay    eval_artifacts/offline_replay.json \
+            --baseline  autoresearch/baseline.json \
+            --out       eval_artifacts/scores_accepted.json
+          if git diff --quiet autoresearch/baseline.json; then
+            echo "baseline unchanged, nothing to propose"
+            exit 0
+          fi
+          branch="chore/eval-baseline-${{ github.run_id }}"
           git config user.name  "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
           git add autoresearch/baseline.json
-          git commit -m "chore(eval): bump baseline to ${{ steps.gate.outputs.overall_score }} [skip ci]"
-          git push
+          git commit -m "chore: propose eval baseline ${{ steps.gate.outputs.overall_score }}"
+          git push origin "$branch"
+          gh pr create --base main --head "$branch" \
+            --title "chore: eval baseline bump ${{ steps.gate.outputs.overall_score }}" \
+            --body "Proposed by the live eval job on run ${{ github.run_id }}. Review the metric diff before merging."
       # ── Drift detection (cron only) ──
       - name: Append drift sample
         if: github.event_name == 'schedule'
