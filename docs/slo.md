@@ -2,11 +2,11 @@
 
 ## Overview
 
-These SLOs define the reliability targets for DocExtract AI in a production environment. They inform alerting thresholds, capacity planning, and incident response priorities.
+These are targets, not measurements. No committed load test, metered run or production monitoring export shows the service meeting them; only the replay accuracy figure in the README is reproduced from a committed artifact. They define the reliability targets for DocExtract AI in a production environment. They inform alerting thresholds, capacity planning, and incident response priorities.
 
 ## Extraction Quality
 
-| Metric | Target | Measurement | Rationale |
+| Metric | Target (not measured) | Measurement | Rationale |
 |--------|--------|-------------|-----------|
 | Field-level accuracy | >= 92% | Golden eval suite (28 of 72 cases scored in CI replay) | Baseline tracked in `autoresearch/baseline.json`; regression tolerance enforced in CI |
 | Pass 2 correction rate | 15-20% of extractions | Two-pass pipeline metrics | Below 10% suggests thresholds too lenient; above 30% suggests prompt degradation |

@@ -43,7 +43,7 @@ eval-clean:
 eval-braintrust:
 	python scripts/eval_braintrust.py
 
-# Score the corpus locally with the same field-F1 scorer, no upload / no API key.
+# Score the corpus locally with the same weighted field-accuracy scorer, no upload / no API key.
 eval-braintrust-dry:
 	python scripts/eval_braintrust.py --dry-run
 
@@ -52,7 +52,7 @@ eval-braintrust-dry:
 # Usage:
 #   make aws-build                    # build images locally
 #   AWS_REGION=us-east-1 make aws-push ECR_API=<uri> ECR_WORKER=<uri>
-#   cd deploy/aws && terraform apply  # provision EC2 + S3 + ECR
+#   cd deploy/aws && terraform apply  # provision EC2 + S3 + ECR (single-host stack; ECS variant is in deploy/aws-ecs)
 
 AWS_REGION   ?= us-east-1
 ECR_API      ?= $(shell cd deploy/aws && terraform output -raw ecr_api_uri 2>/dev/null)
