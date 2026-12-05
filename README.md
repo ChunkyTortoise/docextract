@@ -63,12 +63,18 @@ The explorer reads committed JSON samples from `frontend/demo_data/` and makes n
 ### Run the full stack (needs API keys)
 
 ```bash
-cp .env.example .env  # add ANTHROPIC_API_KEY and GEMINI_API_KEY
-docker compose up -d
-open http://localhost:8501  # Streamlit UI
+cp .env.example .env
+# edit .env: ANTHROPIC_API_KEY, GEMINI_API_KEY, API_KEY_SECRET (32+ random characters),
+# and a value for FRONTEND_LOGIN (the Streamlit login gate refuses an empty one).
+# AES_KEY is optional (webhook secrets); generate one with:
+#   python3 -c "import base64, os; print(base64.b64encode(os.urandom(32)).decode())"
+docker compose up -d --build        # runs the alembic migration, then api, worker, frontend
+docker compose run --rm api python -m scripts.seed_api_key   # prints an API key once
+# put that key in .env as DOCEXTRACT_API_KEY, then: docker compose up -d frontend
+open http://localhost:8501          # Streamlit UI
 ```
 
-Services: API `:8000` (`/docs` for Swagger) · Frontend `:8501` · PostgreSQL `:5432` · Redis `:6379`.
+Services: API `:8000` (`/docs` for Swagger) · Frontend `:8501` · PostgreSQL `:5432` · Redis `:6379`, all published on 127.0.0.1 only. The containers reach Postgres and Redis by service name; `docker-compose.yml` overrides `DATABASE_URL` and `REDIS_URL` from `.env`, which target a host-run API. The compose file was checked with `docker compose config`; the full upload-to-stored-record path has not been run end to end from a fresh clone.
 
 ## How it works
 

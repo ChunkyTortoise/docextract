@@ -6,8 +6,12 @@ Falls back to hardcoded defaults if the file is missing or unreadable.
 
 from __future__ import annotations
 
+import hashlib
+import logging
 from dataclasses import dataclass, field
 from pathlib import Path
+
+logger = logging.getLogger(__name__)
 
 _YAML_PATH = Path(__file__).parent.parent.parent / "autoresearch" / "prompts.yaml"
 
@@ -71,10 +75,26 @@ class PromptConfig:
     params: PromptParams = field(default_factory=PromptParams)
 
 
-def load_prompt_config(path: Path | None = None) -> PromptConfig:
-    """Load prompt config from YAML, falling back to hardcoded defaults."""
+def prompt_fingerprint(path: Path | None = None) -> str:
+    """Short content hash of the runtime prompt file, or "builtin-defaults" when absent.
+
+    Eval artifacts record this so a score can be tied to the prompt that produced it.
+    """
     yaml_path = path or _YAML_PATH
     if not yaml_path.exists():
+        return "builtin-defaults"
+    return hashlib.sha256(yaml_path.read_bytes()).hexdigest()[:12]
+
+
+def load_prompt_config(path: Path | None = None) -> PromptConfig:
+    """Load prompt config from YAML, falling back to hardcoded defaults.
+
+    The YAML at autoresearch/prompts.yaml is the single runtime prompt source and is
+    copied into the container images. A fallback is logged, never silent.
+    """
+    yaml_path = path or _YAML_PATH
+    if not yaml_path.exists():
+        logger.warning("prompt config %s not found; using built-in default prompts", yaml_path)
         return PromptConfig()
 
     try:
@@ -103,6 +123,7 @@ def load_prompt_config(path: Path | None = None) -> PromptConfig:
             params=params,
         )
     except Exception:
+        logger.exception("prompt config %s unreadable; using built-in default prompts", yaml_path)
         return PromptConfig()
 
 

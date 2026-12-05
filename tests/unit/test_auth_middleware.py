@@ -139,3 +139,61 @@ class TestAPIKeyModel:
 
         col = APIKey.__table__.columns["rate_limit_per_minute"]
         assert col.default.arg == 60
+
+
+class TestRateLimiterSameTick:
+    @pytest.mark.asyncio
+    async def test_requests_in_the_same_clock_tick_are_each_counted(
+        self, fake_redis, mock_db, valid_api_key, mock_request
+    ):
+        """Two requests with an identical timestamp used to share one ZSET member."""
+        from app.auth.middleware import get_api_key
+
+        valid_api_key.rate_limit_per_minute = 2
+
+        with (
+            patch("app.auth.middleware.hash_api_key", return_value="hashed"),
+            patch("app.auth.middleware.time.time", return_value=1_700_000_000.0),
+        ):
+            for _ in range(2):
+                await get_api_key(request=mock_request, api_key="good-key", db=mock_db, redis=fake_redis)
+            with pytest.raises(Exception) as exc_info:
+                await get_api_key(request=mock_request, api_key="good-key", db=mock_db, redis=fake_redis)
+
+        assert exc_info.value.status_code == 429
+
+
+class TestDemoKeyComparison:
+    @pytest.mark.asyncio
+    async def test_demo_key_match_is_constant_time_and_read_only(self, mock_request):
+        from fastapi import HTTPException
+
+        from app.auth import middleware
+        from app.config import settings
+
+        mock_request.method = "GET"
+        with patch.object(settings, "demo_mode", True):
+            result = await middleware.get_api_key(
+                request=mock_request,
+                api_key=settings.demo_api_key.get_secret_value(),
+                db=None,
+                redis=None,
+            )
+            assert result is middleware._DEMO_KEY
+
+            mock_request.method = "POST"
+            with pytest.raises(HTTPException) as exc_info:
+                await middleware.get_api_key(
+                    request=mock_request,
+                    api_key=settings.demo_api_key.get_secret_value(),
+                    db=None,
+                    redis=None,
+                )
+            assert exc_info.value.status_code == 403
+
+    def test_middleware_uses_hmac_compare_digest(self):
+        import inspect
+
+        from app.auth import middleware
+
+        assert "hmac.compare_digest" in inspect.getsource(middleware.get_api_key)

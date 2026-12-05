@@ -29,7 +29,11 @@ def _secret(name: str, default: str) -> str:
 def get_client() -> httpx.Client:
     """Create configured httpx client with API key auth."""
     api_url = _secret("api_url", "") or os.environ.get("API_URL") or "http://localhost:8000"
-    api_key = st.session_state.get("api_key") or _secret("api_key", "")
+    api_key = (
+        st.session_state.get("api_key")
+        or _secret("api_key", "")
+        or os.environ.get("DOCEXTRACT_API_KEY", "")
+    )
     return httpx.Client(
         base_url=f"{api_url}/api/v1",
         headers={"X-API-Key": api_key},

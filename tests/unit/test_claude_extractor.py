@@ -768,3 +768,53 @@ class TestMalformedOutputLogRedaction:
 
         logged = str(mock_logger.warning.call_args)
         assert "123-45-6789" in logged
+
+
+class TestTypedConfidence:
+    """Confidence travels as a typed field through the Instructor response model."""
+
+    def test_wrapper_requires_a_bounded_confidence(self):
+        from pydantic import ValidationError
+
+        from app.schemas.document_types import InvoiceSchema
+        from app.services.claude_extractor import CONFIDENCE_FIELD, with_confidence
+
+        model = with_confidence(InvoiceSchema)
+        assert issubclass(model, InvoiceSchema)
+        assert model.model_fields[CONFIDENCE_FIELD].is_required()
+        with pytest.raises(ValidationError):
+            model(invoice_number="X")
+        with pytest.raises(ValidationError):
+            model(invoice_number="X", **{CONFIDENCE_FIELD: 1.5})
+
+    def test_wrapper_is_cached_per_schema(self):
+        from app.schemas.document_types import InvoiceSchema
+        from app.services.claude_extractor import with_confidence
+
+        assert with_confidence(InvoiceSchema) is with_confidence(InvoiceSchema)
+
+    @pytest.mark.parametrize("confidence", [0.4, 0.97])
+    @patch("app.services.claude_extractor.AsyncAnthropic")
+    @pytest.mark.asyncio
+    async def test_typed_path_reports_the_models_confidence(self, mock_cls, confidence):
+        from app.schemas.document_types import InvoiceSchema
+        from app.services.claude_extractor import CONFIDENCE_FIELD, with_confidence
+
+        typed = with_confidence(InvoiceSchema)(
+            invoice_number="INV-7", **{CONFIDENCE_FIELD: confidence}
+        )
+        client = MagicMock()
+        client.messages.create = AsyncMock(return_value=typed)
+        mock_cls.return_value = client
+
+        with patch(
+            "app.services.claude_extractor._apply_corrections_pass",
+            new=AsyncMock(side_effect=lambda c, t, d, ex, conf, **kw: (ex, True)),
+        ) as corrections:
+            result = await extract("Invoice INV-7", "invoice")
+
+        assert result.confidence == pytest.approx(confidence)
+        assert CONFIDENCE_FIELD not in result.data
+        assert result.data["invoice_number"] == "INV-7"
+        # 0.4 is under the invoice threshold (0.80), so pass 2 must run; 0.97 must not.
+        assert corrections.called is (confidence < 0.80)

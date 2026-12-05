@@ -9,7 +9,7 @@ services:
       POSTGRES_PASSWORD: docextract
       POSTGRES_DB: docextract
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -21,21 +21,40 @@ services:
   redis:
     image: redis:7-alpine
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
       timeout: 3s
       retries: 5
 
+  # One-shot schema migration. api and worker start only after it exits 0.
+  migrate:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["alembic", "upgrade", "head"]
+    env_file: .env
+    environment: &container-urls
+      # Inside the compose network the services are reachable by name, not localhost.
+      # These override DATABASE_URL and REDIS_URL from .env (which target a host-run API).
+      DATABASE_URL: postgresql+asyncpg://docextract:docextract@postgres:5432/docextract
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   api:
     build:
       context: .
       dockerfile: Dockerfile
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     env_file: .env
+    environment: *container-urls
     depends_on:
+      migrate:
+        condition: service_completed_successfully
       postgres:
         condition: service_healthy
       redis:
@@ -48,7 +67,10 @@ services:
       context: .
       dockerfile: Dockerfile.worker
     env_file: .env
+    environment: *container-urls
     depends_on:
+      migrate:
+        condition: service_completed_successfully
       postgres:
         condition: service_healthy
       redis:
@@ -63,9 +85,12 @@ services:
       context: .
       dockerfile: Dockerfile.frontend
     ports:
-      - "8501:8501"
+      - "127.0.0.1:8501:8501"
     environment:
       - API_URL=http://api:8000
+      # Set both in .env (see README quickstart); the login gate refuses an empty value.
+      - FRONTEND_LOGIN=${FRONTEND_LOGIN:-}
+      - DOCEXTRACT_API_KEY=${DOCEXTRACT_API_KEY:-}
     depends_on:
       - api
 
