@@ -2,7 +2,7 @@
 
 Unverified planning estimates for the DocExtract extraction pipeline, in a document originally dated 2026-03-24. Tables below are design assumptions, not committed live benchmark results. The reproducible extraction replay and its separate denominators are documented in [retrieval-extraction evidence](retrieval-extraction-evidence.md).
 
-## Token Usage by Document Type
+## Token Usage by Document Type (planning targets)
 
 Assumed tokens per extraction for planning (Sonnet primary model, single-page documents); not measured averages:
 
@@ -17,7 +17,7 @@ Assumed tokens per extraction for planning (Sonnet primary model, single-page do
 
 **Two-pass planning assumption**: Assume correction on ~15-20% of extractions with ~800 additional input and ~300 output tokens. Neither trigger rate nor token overhead is established by a committed live run.
 
-## Latency Distribution
+## Latency Distribution (planning targets)
 
 Illustrative latency design estimates, not empirical percentiles. No committed load run reproduces this distribution; a pricing table cannot establish wall time:
 
@@ -31,7 +31,7 @@ Illustrative latency design estimates, not empirical percentiles. No committed l
 
 **Circuit breaker planning assumption**: Allow ~2-4s additional latency during provider failover. This is not an observed p99 change.
 
-## Cost per Extraction
+## Cost per Extraction (planning targets)
 
 Unverified planning assumptions for prices, model-price mappings and workload. Neither prices nor mappings are established provider quotes, historical or current, and these are not observed billing:
 

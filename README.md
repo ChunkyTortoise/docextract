@@ -2,7 +2,7 @@
 
 DocExtract is a FastAPI service that turns invoices, receipts, statements and other PDFs or scans into validated structured records, using a two-pass Claude extraction pipeline, pgvector, and agentic RAG for questions over stored documents.
 
-On a deterministic replay of 28 committed extraction outputs it scores 0.9555 weighted field-level accuracy, and 474 of 482 extracted values (98.3%) are found in the source text. CI fails any pull request that touches prompts or the extractor if the replay drops below 0.85 or more than 0.03 under baseline ([recorded failing run](https://github.com/ChunkyTortoise/docextract/actions/runs/29670515963)). The replay scores frozen predictions, so a prompt or model change still needs the paid live eval.
+On a deterministic replay of 28 committed extraction outputs it scores 0.9555 weighted field-level accuracy, and 474 of 482 extracted values (98.3%) are found in the source text. The `Offline replay` job in [`eval-gate.yml`](.github/workflows/eval-gate.yml) fails if the replay drops below 0.85 or more than 0.03 under baseline ([recorded failing run](https://github.com/ChunkyTortoise/docextract/actions/runs/29670515963)). It runs on pull requests that touch the paths listed in that workflow (prompts, the extractor and classifier, evals, the replay fixtures and eval scripts), on every push to `main` and daily, and it is not a required status check on `main`. The replay covers 28 of the 72 lookup cases and scores frozen predictions, so a prompt or model change still needs the paid live eval.
 
 Reproduce the headline number with no install and no API key (Python 3.12, standard library only):
 
@@ -20,13 +20,24 @@ python3 scripts/eval_offline_replay.py --floor 0.85
 </p>
 <p align="center"><sub>Fixture explorer, runnable with no API key (<a href="#explore-stored-extractions-in-the-ui">UI explorer</a>). <a href="docs/screenshots/fixture-walkthrough.gif">9-second walkthrough</a> · <a href="docs/screenshots/demo-mobile.png">mobile view</a> · <a href="docs/screenshots/PROVENANCE.md">capture provenance</a></sub></p>
 
+## Where to look first
+
+Four files show the work, in this order:
+
+1. [`scripts/eval_offline_replay.py`](scripts/eval_offline_replay.py): the no-key replay behind the headline score, with its floor and baseline-drop checks.
+2. [`app/services/claude_extractor.py`](app/services/claude_extractor.py) and [ADR-0003](docs/adr/0003-two-pass-extraction.md): the two-pass extraction and the confidence gate.
+3. [`app/services/agentic_rag.py`](app/services/agentic_rag.py): the ReAct retrieval loop, its iteration bound and spend ceiling.
+4. [`docs/injection-scan-results.md`](docs/injection-scan-results.md): per-case results of the prompt-injection scan, including the cases it misses.
+
+To see the UI with no API key, use the [fixture explorer](#explore-stored-extractions-in-the-ui).
+
 ## Results
 
 Every number below comes from a committed artifact and a command that needs no API key. "Model" is the model that produced the frozen predictions; the scorers themselves are deterministic and call no model.
 
 | Metric | Value | n | Dataset | Date | Model | Baseline | Reproduce |
 |---|---|---|---|---|---|---|---|
-| Weighted field-level extraction score (critical fields 2x, partial credit for near matches; not F1) | **0.9555** | 28 fixtures (of 72 lookup cases) | [`autoresearch/golden_responses/`](autoresearch/golden_responses/) scored against [`eval_dataset_72.json`](autoresearch/eval_dataset_72.json) | rerun 2026-11-17 | claude-sonnet-4-6 (frozen) | 0.95546 in [`baseline.json`](autoresearch/baseline.json); CI floor 0.85, max drop 0.03 | `python3 scripts/eval_offline_replay.py --floor 0.85` |
+| Weighted field-level extraction score (critical fields 2x, partial credit for near matches; not F1) | **0.9555** | 28 fixtures (of 72 lookup cases) | [`autoresearch/golden_responses/`](autoresearch/golden_responses/) scored against [`eval_dataset_72.json`](autoresearch/eval_dataset_72.json) | rerun 2026-11-17 | claude-sonnet-4-6 (frozen) | 0.95546 in [`baseline.json`](autoresearch/baseline.json); CI floor 0.85, max drop 0.03, enforced only by the `Offline replay` job (path-filtered on PRs, not a required check) | `python3 scripts/eval_offline_replay.py --floor 0.85` |
 | Extracted values found in the source text (faithfulness) | **0.9834** (8 unsupported) | 482 values, 28 cases | same 28 fixtures | rerun 2026-11-17 | claude-sonnet-4-6 (frozen) | gate: hallucination rate at most 0.05 | `python3 scripts/eval_hallucination.py` |
 | Planted hallucinations caught by the grounding scorer | **46/46** | 46 planted values | self-test inside the same script | rerun 2026-11-17 | none (synthetic) | none | `python3 scripts/eval_hallucination.py` |
 | Prompt-injection cases flagged by the regex scan (detection only, no model call) | **6/11** (0 of 189 other cases flagged) | 200 corpus cases | [`evals/adversarial_set.jsonl`](evals/adversarial_set.jsonl), [`evals/golden_set.jsonl`](evals/golden_set.jsonl); per case in [injection-scan-results.md](docs/injection-scan-results.md) | 2026-11-17 | none | none | `python3 scripts/eval_injection_scan.py` |
@@ -48,7 +59,7 @@ python3 scripts/eval_offline_replay.py --floor 0.85
 python3 scripts/eval_hallucination.py
 ```
 
-The first script ends with a `PASS: replayed 28/72 corpus cases` line reporting combined field accuracy 0.9555, and the second with `PASS: hallucination rate 0.0166 <= 0.05; self-test 46/46`. Both write JSON to `eval_artifacts/`. To browse the same fixtures field by field, run `streamlit run space_app.py` after installing `requirements_demo.txt` (below); [docs/deploy-hf-space.md](docs/deploy-hf-space.md) has the steps to host it.
+The first script ends with a `PASS: replayed 28/72 corpus cases` line reporting combined field accuracy 0.9555, and the second with `PASS: hallucination rate 0.0166 <= 0.05; self-test 46/46`. Both write JSON to `eval_artifacts/`. To browse the same fixtures field by field, use the [UI explorer](#explore-stored-extractions-in-the-ui) below; [docs/deploy-hf-space.md](docs/deploy-hf-space.md) has the steps to host the Space variant (`space_app.py`).
 
 ### Explore stored extractions in the UI
 
@@ -98,15 +109,17 @@ flowchart LR
   end
 ```
 
-- **Two-pass extraction:** pass 1 extracts fields and a confidence score; a correction pass runs only when confidence falls below a per-document-type threshold ([ADR-0003](docs/adr/0003-two-pass-extraction.md)). Pydantic v2 schemas reject malformed output before it is stored.
+- **Two-pass extraction:** pass 1 extracts fields and a confidence score; a correction pass runs only when confidence falls below a per-document-type threshold ([ADR-0003](docs/adr/0003-two-pass-extraction.md)). Output that fails Pydantic v2 schema validation is still stored, with `validation_status` set to `pending_review` and the validation errors attached, so a reviewer sees it instead of the job failing (`worker/tasks.py`).
 - **Cost-aware routing:** Haiku classifies and Sonnet extracts, with prompt caching on system prompts and a circuit breaker that falls back to Haiku ([ADR-0006](docs/adr/0006-circuit-breaker-model-fallback.md), [ADR-0015](docs/adr/0015-prompt-caching.md)).
-- **Agentic RAG:** a ReAct loop (think, act, observe) over vector, BM25 and hybrid retrieval tools, with reasoning streamed over SSE ([`agentic_rag.py`](app/services/agentic_rag.py), [`agent_trace.py`](frontend/pages/agent_trace.py)).
+- **Agentic RAG:** a ReAct loop (think, act, observe) over vector, BM25 and hybrid retrieval tools (the GraphRAG tool is opt-in), with reasoning streamed over SSE ([`agentic_rag.py`](app/services/agentic_rag.py), [`agent_trace.py`](frontend/pages/agent_trace.py)).
 - **Prompt-injection defense:** both extraction paths fence untrusted document text, run a heuristic pattern scan and strip exfiltration keys from the output. A scan hit is logged and does not block the job. This is a first layer, not a proof of safety; known gaps are listed under [Decisions, failures, limits](#decisions-failures-limits) ([ADR-0020](docs/adr/0020-indirect-prompt-injection-defense.md)).
 - **MCP tool server:** [`mcp_server.py`](mcp_server.py) exposes two tools over stdio: `extract_document` (fetch a URL, run the pipeline, return the record) and `search_records`. The fetch URL must be https and resolve only to public addresses (48 tests in [`tests/unit/test_mcp_ssrf.py`](tests/unit/test_mcp_ssrf.py)), and redirects are not followed. Two open gaps: DNS rebinding between the check and the fetch, and the record goes back to the calling agent unfenced, so the caller has to treat extracted text as untrusted data. Setup: [docs/mcp-integration.md](docs/mcp-integration.md).
 - **Async pipeline:** an ARQ worker on Redis does the processing; pgvector HNSW stores the embeddings ([ADR-0001](docs/adr/0001-arq-over-celery.md), [ADR-0002](docs/adr/0002-pgvector-over-dedicated-vector-db.md)).
 - **Versioned prompts and PII redaction in traces:** [prompt registry](app/services/prompt_registry.py) and [`pii_sanitizer.py`](app/services/pii_sanitizer.py).
 
-Deployment artifacts: [AWS ECS Terraform](deploy/aws-ecs/), [Kubernetes manifests](deploy/) and [Grafana configuration](deploy/grafana/).
+Off by default (config flags in `app/config.py`): the in-app LLM judge, guardrails (hallucination grounding and PII detection), PII redaction in stored records, vision extraction, GraphRAG retrieval, the semantic cache and the per-request spend ceiling.
+
+Deployment artifacts: [AWS ECS Terraform](deploy/aws-ecs/), [single-host AWS Terraform](deploy/aws/), [Kubernetes manifests](deploy/) and [Grafana configuration](deploy/grafana/).
 
 ## How it's evaluated
 
@@ -141,7 +154,7 @@ The chart is generated from the replay output by `python scripts/render_eval_cha
 | medical_record | 0.9923 | 3 |
 | identity_document | 0.8139 | 1 |
 
-The overall score across all 28 fixtures is the Results figure. The replay command prints these per-type values under `per_doc_type`.
+The identity_document row is a single fixture (n=1), so its 0.8139 is one case, not a per-type estimate. The overall score across all 28 fixtures is the Results figure. The replay command prints these per-type values under `per_doc_type`.
 
 </details>
 
@@ -177,7 +190,7 @@ The ADRs live in [docs/adr/](docs/adr/). The key ones:
 - The pull-request gate replays frozen predictions instead of calling a model. It is deterministic and costs nothing, so it can run on every eval-relevant PR and daily. The price is that it cannot see prompt or model drift; that needs the paid live job ([eval-boundary.md](docs/eval-boundary.md)).
 - Two-pass extraction with a confidence gate: the correction pass runs only below 0.80 confidence (0.90 for identity documents, `app/config.py`), so most documents pay for one model call ([ADR-0003](docs/adr/0003-two-pass-extraction.md)).
 - The in-app judge uses a different provider (Gemini) from the extractor (Claude) to reduce self-grading bias, and is off by default to keep cost at zero unless enabled ([ADR-0018](docs/adr/0018-independent-judge-and-multi-provider-router.md)).
-- The ReAct agent is bounded: at most 3 iterations (`app/services/agentic_rag.py:131`) and a per-request spend ceiling checked between steps, which returns a degraded answer instead of continuing.
+- The ReAct agent is bounded: 3 iterations by default (`app/services/agentic_rag.py`), though the request schema accepts up to 10 (`app/api/agent_search.py`). The per-request spend ceiling, checked between steps, returns a degraded answer instead of continuing, but it is off by default (`spend_ceiling_enabled = False`).
 - ARQ on Redis instead of Celery for the async worker, and pgvector inside the existing PostgreSQL instead of a separate vector database ([ADR-0001](docs/adr/0001-arq-over-celery.md), [ADR-0002](docs/adr/0002-pgvector-over-dedicated-vector-db.md)).
 
 **Known failures, found and fixed**
@@ -211,7 +224,7 @@ The ADRs live in [docs/adr/](docs/adr/). The key ones:
 - The live-eval threshold gate and paid live eval run only when `ANTHROPIC_API_KEY` is configured in CI and are skipped otherwise. Drift recording and drift-issue creation sit inside the paid live job; the daily 13:23 UTC schedule reruns the offline replay.
 
 **Tests, cost and latency**
-- The test count in Results is from one local run on the date shown and changes as tests are added ([portfolio-metrics.yaml](docs/portfolio-metrics.yaml)). The 80% coverage figure is the CI floor, not a measured coverage figure.
+- The Results table carries no test count; the suite size changes as tests are added. The 80% coverage figure is the CI floor, not a measured coverage figure.
 - Cost and latency are modeled only until a funded `scripts/benchmark.py` run is committed ([cost-model.md](docs/cost-model.md)).
 
 **Demo and screenshots**

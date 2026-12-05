@@ -1,22 +1,22 @@
 {
   "overall_score": 0.95546,
   "case_count": 28,
-  "timestamp": "2026-04-15T23:56:06+00:00",
+  "timestamp": "2026-12-05T04:47:19+00:00",
   "per_doc_type": {
     "invoice": {
-      "score": 0.9731,
+      "score": 0.9669,
       "count": 13
     },
     "receipt": {
-      "score": 0.9107,
+      "score": 0.9091,
       "count": 4
     },
     "purchase_order": {
-      "score": 0.9762,
+      "score": 0.9745,
       "count": 3
     },
     "bank_statement": {
-      "score": 0.9581,
+      "score": 0.9613,
       "count": 4
     },
     "medical_record": {
