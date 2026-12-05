@@ -13,7 +13,7 @@ import time
 from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
 from decimal import Decimal
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Any, Literal
 
 from pydantic import BaseModel
 
@@ -125,6 +125,7 @@ class AgenticRAG:
         self._tools = tools
         self._router = model_router
         self._cost_tracker = CostTracker()
+        self._client: Any = None
 
     # ------------------------------------------------------------------
     # Public API
@@ -178,6 +179,7 @@ class AgenticRAG:
             if reason:
                 self._apply_degradation(state, reason)
                 break
+            steps_before = len(state.reasoning_trace)
             await self._run_iteration(
                 iteration=iteration,
                 max_iterations=max_iterations,
@@ -186,11 +188,13 @@ class AgenticRAG:
                 state=state,
                 db=db,
             )
-            # Yield the step that was just appended
-            yield StreamEvent(
-                event_type="step",
-                step=state.reasoning_trace[-1],
-            )
+            # Yield the step that was just appended. An iteration that degraded before
+            # the OBSERVE phase (spend ceiling) appends none, so guard the index.
+            if len(state.reasoning_trace) > steps_before:
+                yield StreamEvent(
+                    event_type="step",
+                    step=state.reasoning_trace[-1],
+                )
             if state.should_stop:
                 break
 
@@ -387,11 +391,16 @@ class AgenticRAG:
 
         from app.config import settings
 
-        client = AsyncAnthropic(api_key=settings.anthropic_api_key)
+        # One client per agent instance, not one per model call.
+        if self._client is None:
+            self._client = AsyncAnthropic(api_key=settings.anthropic_api_key)
+        client = self._client
 
         async def _call(model: str) -> str:
             start = time.monotonic()
-            persist_trace = state is not None and settings.spend_ceiling_enabled and db is not None
+            # Trace persistence does not depend on the spend ceiling; only cost
+            # accounting for the ceiling does.
+            persist_trace = db is not None
             if persist_trace:
                 from app.services.llm_tracer import trace_llm_call
 
@@ -477,9 +486,11 @@ class AgenticRAG:
             elif action == "search_bm25":
                 results = await self._tools.search_bm25(query=query, top_k=top_k, doc_ids=doc_ids)
             elif action == "search_hybrid":
-                results = await self._tools.search_hybrid(query=query, top_k=top_k, alpha=alpha)
+                results = await self._tools.search_hybrid(
+                    query=query, top_k=top_k, alpha=alpha, doc_ids=doc_ids
+                )
             elif action == "search_graph":
-                results = await self._tools.search_graph(query=query, top_k=top_k)
+                results = await self._tools.search_graph(query=query, top_k=top_k, doc_ids=doc_ids)
             elif action == "lookup_metadata":
                 doc_id = str(action_input.get("doc_id", query))
                 meta = await self._tools.lookup_metadata(doc_id)

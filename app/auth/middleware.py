@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hmac
 import time
 import uuid
 
@@ -41,7 +42,9 @@ async def get_api_key(
         raise HTTPException(status_code=401, detail="X-API-Key header required")
 
     # Demo mode bypass
-    if settings.demo_mode and api_key == settings.demo_api_key.get_secret_value():
+    if settings.demo_mode and hmac.compare_digest(
+        api_key.encode(), settings.demo_api_key.get_secret_value().encode()
+    ):
         request.state.demo = True
         if request.method not in ("GET", "HEAD", "OPTIONS"):
             raise HTTPException(status_code=403, detail="Demo mode is read-only")
@@ -63,7 +66,9 @@ async def get_api_key(
 
     pipe = redis.pipeline()
     pipe.zremrangebyscore(window_key, 0, window_start)
-    pipe.zadd(window_key, {str(now): now})
+    # Member must be unique per request: two requests in the same clock tick would
+    # otherwise share a member and count once.
+    pipe.zadd(window_key, {f"{now}:{uuid.uuid4().hex}": now})
     pipe.zcard(window_key)
     pipe.expire(window_key, 60)
     results = await pipe.execute()

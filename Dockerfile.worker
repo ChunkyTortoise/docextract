@@ -24,10 +24,16 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libpq5 \
     && rm -rf /var/lib/apt/lists/*
 
-COPY --from=builder /root/.local /root/.local
-ENV PATH=/root/.local/bin:$PATH
+# Run as a non-root user, same as the API image
+RUN useradd -r -s /bin/false appuser
+
+COPY --from=builder /root/.local /home/appuser/.local
+ENV PATH=/home/appuser/.local/bin:$PATH
 ENV PYTHONPATH=/app
 
 COPY . .
+RUN chown -R appuser:appuser /app
+
+USER appuser
 
 CMD ["python", "-m", "arq", "worker.main.WorkerSettings"]

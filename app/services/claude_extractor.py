@@ -5,13 +5,14 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass, field
+from functools import cache
 from typing import TYPE_CHECKING, Any
 
 import anthropic
 import instructor
 import structlog
 from anthropic import AsyncAnthropic
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, create_model
 
 from app.config import settings
 from app.schemas.citations import CitationGrounding, ExtractionCitation
@@ -38,6 +39,35 @@ class ExtractionResult:
     model_used: str = ""
     grounding: CitationGrounding | None = None
     reflection_applied: bool = False
+
+
+# Field the model fills in on the typed (Instructor) path. Pydantic drops leading-underscore
+# names, so a `_confidence` key can never come back through a response model; this one can.
+CONFIDENCE_FIELD = "extraction_confidence"
+
+
+@cache
+def with_confidence(schema_class: type[BaseModel]) -> type[BaseModel]:
+    """Subclass of *schema_class* with a required, typed 0-1 confidence field.
+
+    The Instructor response model, so the model returns its own confidence and the
+    low-confidence correction pass can trigger on the typed path.
+    """
+    return create_model(  # type: ignore[call-overload]
+        f"{schema_class.__name__}WithConfidence",
+        __base__=schema_class,
+        **{
+            CONFIDENCE_FIELD: (
+                float,
+                Field(
+                    ...,
+                    ge=0.0,
+                    le=1.0,
+                    description="Your overall confidence in this extraction, from 0.0 to 1.0.",
+                ),
+            )
+        },
+    )
 
 
 # Re-exported for backwards compatibility (tests may import these)
@@ -121,7 +151,7 @@ async def extract(
     # and retries (max_retries=3) automatically before raising InstructorRetryError.
     extract_kwargs: dict[str, Any] = {}
     if schema_class is not None:
-        extract_kwargs["response_model"] = schema_class
+        extract_kwargs["response_model"] = with_confidence(schema_class)
         extract_kwargs["max_retries"] = 3
 
     async def _extract_call(model: str) -> Any:
@@ -191,7 +221,7 @@ async def extract(
     # always a mock Message — isinstance(BaseModel) is False, raw path is taken.
     if isinstance(response, BaseModel):
         extracted = response.model_dump()
-        confidence = float(extracted.pop("_confidence", 0.85))
+        confidence = float(extracted.pop(CONFIDENCE_FIELD, 0.5))
         raw_text = json.dumps(extracted)
         schema_valid, validation_errors = True, []
         validation_stats.record(True)

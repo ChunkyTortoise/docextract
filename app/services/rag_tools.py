@@ -179,8 +179,13 @@ class RagTools:
         self,
         query: str,
         top_k: int = 5,
+        doc_ids: list[str] | None = None,
     ) -> list[SearchResult]:
-        """Graph-aware retrieval over the persisted knowledge graph."""
+        """Graph-aware retrieval over the persisted knowledge graph.
+
+        When *doc_ids* is given, only hits from those documents are returned. The graph
+        store has no document filter, so it is over-fetched and filtered here.
+        """
         from app.config import settings
 
         if not settings.graph_retrieval_enabled:
@@ -189,7 +194,11 @@ class RagTools:
         from app.services.graph_rag.store import search_graph as store_search_graph
 
         try:
-            hits = store_search_graph(query, k=top_k)
+            allowed = {str(d) for d in doc_ids} if doc_ids else None
+            fetch_k = max(top_k * 5, 50) if allowed else top_k
+            hits = store_search_graph(query, k=fetch_k)
+            if allowed is not None:
+                hits = [h for h in hits if str(h.doc_id) in allowed][:top_k]
             return [
                 SearchResult(
                     doc_id=hit.doc_id,
@@ -213,15 +222,19 @@ class RagTools:
         query: str,
         top_k: int = 5,
         alpha: float = 0.5,
+        doc_ids: list[str] | None = None,
     ) -> list[SearchResult]:
-        """Hybrid search combining vector and BM25 via Reciprocal Rank Fusion."""
+        """Hybrid search combining vector and BM25 via Reciprocal Rank Fusion.
+
+        *doc_ids* restricts both legs to those documents.
+        """
         if self._db is None:
             logger.warning("search_hybrid called without DB session — returning empty")
             return []
 
         try:
-            vector_results = await self.search_vectors(query, top_k=top_k * 2)
-            bm25_results = await self.search_bm25(query, top_k=top_k * 2)
+            vector_results = await self.search_vectors(query, top_k=top_k * 2, doc_ids=doc_ids)
+            bm25_results = await self.search_bm25(query, top_k=top_k * 2, doc_ids=doc_ids)
 
             # Build rank maps keyed by chunk_id (falls back to doc_id)
             def _key(r: SearchResult) -> str:

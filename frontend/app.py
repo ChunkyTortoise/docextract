@@ -1,5 +1,6 @@
 """DocExtract AI -- Streamlit frontend entry point."""
 
+import hmac
 import os
 
 import streamlit as st
@@ -18,6 +19,14 @@ apply_theme()
 DEMO_MODE = os.getenv("DEMO_MODE", "").lower() in ("true", "1", "yes")
 
 
+def _secret_login() -> str:
+    """Login value from .streamlit/secrets.toml; empty when there is no secrets file."""
+    try:
+        return str(st.secrets.get("password", ""))
+    except Exception:  # no secrets.toml: Streamlit raises instead of returning the default
+        return ""
+
+
 def authenticate() -> bool:
     """Simple password gate. Bypassed in demo mode."""
     if st.session_state.get("authenticated"):
@@ -34,8 +43,8 @@ def authenticate() -> bool:
 
     password = st.text_input("Password", type="password")
     if st.button("Login"):
-        expected = st.secrets.get("password", "")
-        if password == expected:
+        expected = os.getenv("FRONTEND_LOGIN") or _secret_login()
+        if expected and hmac.compare_digest(password.encode(), expected.encode()):
             st.session_state["authenticated"] = True
             st.rerun()
         else:

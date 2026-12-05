@@ -12,7 +12,9 @@ __pycache__/
 dist/
 research/
 notebooks/
-autoresearch/
+# The runtime prompt config (app/services/prompt_config.py) must ship in the image.
+autoresearch/*
+!autoresearch/prompts.yaml
 .github/
 k8s/
 terraform/

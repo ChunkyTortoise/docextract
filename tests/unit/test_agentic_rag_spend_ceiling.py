@@ -418,7 +418,7 @@ class TestCostPersistence:
         assert trace_calls == []
 
     @pytest.mark.asyncio
-    async def test_call_llm_skips_trace_persistence_when_flag_off(self, monkeypatch):
+    async def test_call_llm_persists_trace_when_spend_ceiling_flag_off(self, monkeypatch):
         from app.config import settings
         from app.services import llm_tracer
 
@@ -440,14 +440,18 @@ class TestCostPersistence:
         router = _make_passthrough_router()
         agent = AgenticRAG(tools=_make_tools(), model_router=router)
         db = MagicMock()
+        _state = _IterationState()
 
         await agent._call_llm(
             system="sys",
             user="usr",
             models=["claude-sonnet-4-6"],
             operation="rag_think",
-            state=_IterationState(),
+            state=_state,
             db=db,
         )
 
-        assert trace_calls == []
+        # Trace persistence is independent of the spend ceiling flag...
+        assert [(c[0], c[1], c[2]) for c in trace_calls] == [(db, "claude-sonnet-4-6", "rag_think")]
+        # ...but ceiling cost accounting stays off with the flag.
+        assert _state.accumulated_cost_usd == Decimal("0")

@@ -1,9 +1,23 @@
 from __future__ import annotations
 
+import base64
+import binascii
 import json
 
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings
+
+_DEFAULT_DEMO_API_KEY = "demo-key-docextract-2026"
+
+
+def _check_aes_key(value: str) -> None:
+    """AES_KEY must be base64 that decodes to exactly 32 bytes (AES-256-GCM)."""
+    try:
+        raw = base64.b64decode(value, validate=True)
+    except (binascii.Error, ValueError) as exc:
+        raise ValueError("aes_key must be valid base64") from exc
+    if len(raw) != 32:
+        raise ValueError(f"aes_key must decode to 32 bytes, got {len(raw)}")
 
 
 class Settings(BaseSettings):
@@ -75,7 +89,7 @@ class Settings(BaseSettings):
 
     # Demo mode
     demo_mode: bool = False
-    demo_api_key: SecretStr = SecretStr("demo-key-docextract-2026")
+    demo_api_key: SecretStr = SecretStr(_DEFAULT_DEMO_API_KEY)
 
     # Active learning
     active_learning_enabled: bool = False
@@ -171,9 +185,19 @@ class Settings(BaseSettings):
                 raise ValueError(
                     "api_key_secret must be changed from the default value in non-development environments"
                 )
+            if self.demo_mode and self.demo_api_key.get_secret_value() == _DEFAULT_DEMO_API_KEY:
+                raise ValueError(
+                    "demo_api_key must be changed from the published default when demo_mode "
+                    "is enabled in non-development environments"
+                )
+            if self.aes_key:
+                _check_aes_key(self.aes_key)
         return self
 
-    model_config = {"env_file": ".env", "env_file_encoding": "utf-8"}
+    # extra="ignore": .env is shared with the frontend, eval scripts and docker compose
+    # (BRAINTRUST_PROJECT, FRONTEND_LOGIN, DOCEXTRACT_API_KEY), which Settings does not read.
+    # Without it, a fresh copy of .env.example crashes the API at import.
+    model_config = {"env_file": ".env", "env_file_encoding": "utf-8", "extra": "ignore"}
 
 
 settings = Settings()
