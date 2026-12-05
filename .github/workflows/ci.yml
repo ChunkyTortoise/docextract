@@ -107,7 +107,7 @@ jobs:
         run: |
           psql -h localhost -U test -d postgres -c "CREATE DATABASE docextract_test_redelivery"
           psql -h localhost -U test -d docextract_test_redelivery -c "CREATE EXTENSION IF NOT EXISTS vector"
-          alembic upgrade head
+          PYTHONPATH=. alembic upgrade head
           pytest tests/integration/test_pg_redelivery.py -v --tb=short --no-cov
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@v7
