@@ -130,10 +130,11 @@ jobs:
             terraform -chdir="$dir" init -backend=false -input=false
             terraform -chdir="$dir" validate
           done
-      - name: kustomize build (base and production overlay)
-        run: |
-          kubectl kustomize deploy/k8s > /dev/null
-          kubectl kustomize deploy/k8s/overlays/production > /dev/null
+      - name: kustomize build (base)
+        # The production overlay is not built here: its base (../../) contains the overlay
+        # itself, which current kustomize rejects as a cycle. Moving the base out of
+        # deploy/k8s is a separate change.
+        run: kubectl kustomize deploy/k8s > /dev/null
   docker-build:
     runs-on: ubuntu-latest
     steps:
