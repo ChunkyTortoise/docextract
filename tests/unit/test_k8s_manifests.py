@@ -41,9 +41,11 @@ class TestManifestFiles:
         for f in BASE_FILES:
             path = K8S_DIR / f
             try:
-                list(yaml.safe_load_all(path.read_text()))
+                docs = list(yaml.safe_load_all(path.read_text()))
             except yaml.YAMLError as exc:
                 pytest.fail(f"{f} is invalid YAML: {exc}")
+            assert docs, f"{f} parsed to no documents"
+            assert all(isinstance(d, dict) for d in docs if d is not None), f"{f} is not a mapping"
 
     def test_kustomization_references_all_resources(self):
         kust = load("kustomization.yaml")

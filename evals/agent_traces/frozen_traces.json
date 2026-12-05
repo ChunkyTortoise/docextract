@@ -1,0 +1,130 @@
+{
+  "_meta": {
+    "note": "Scripted model responses for offline agent checks. No model is called; tests/unit/test_agent_traces_offline.py replays them against AgenticRAG."
+  },
+  "traces": [
+    {
+      "name": "confident_first_step",
+      "description": "One hybrid search, confident answer, loop stops after 1 iteration.",
+      "question": "What is the total due on invoice INV-1?",
+      "max_iterations": 3,
+      "spend_ceiling_usd": null,
+      "llm_responses": [
+        "{\"thought\": \"frozen\", \"action\": \"search_hybrid\", \"action_input\": {\"query\": \"total due\"}}",
+        "{\"confidence\": 0.92, \"reasoning\": \"frozen\", \"final_answer\": \"The total due is 110.00 USD.\"}"
+      ],
+      "expect": {
+        "tools_used": [
+          "search_hybrid"
+        ],
+        "iterations": 1,
+        "degraded": false,
+        "answer": "The total due is 110.00 USD.",
+        "tool_calls": {
+          "search_hybrid": 1
+        }
+      }
+    },
+    {
+      "name": "switches_tool_then_answers",
+      "description": "Low confidence after hybrid, then a BM25 lookup raises confidence.",
+      "question": "Which vendor sent invoice INV-1?",
+      "max_iterations": 3,
+      "spend_ceiling_usd": null,
+      "llm_responses": [
+        "{\"thought\": \"frozen\", \"action\": \"search_hybrid\", \"action_input\": {\"query\": \"total due\"}}",
+        "{\"confidence\": 0.3, \"reasoning\": \"frozen\", \"final_answer\": \"\"}",
+        "{\"thought\": \"frozen\", \"action\": \"search_bm25\", \"action_input\": {\"query\": \"total due\"}}",
+        "{\"confidence\": 0.9, \"reasoning\": \"frozen\", \"final_answer\": \"Acme Supplies Inc.\"}"
+      ],
+      "expect": {
+        "tools_used": [
+          "search_hybrid",
+          "search_bm25"
+        ],
+        "iterations": 2,
+        "degraded": false,
+        "answer": "Acme Supplies Inc.",
+        "tool_calls": {
+          "search_hybrid": 1,
+          "search_bm25": 1
+        }
+      }
+    },
+    {
+      "name": "iteration_cap_default_three",
+      "description": "Never confident: the loop stops at the cap of 3 and spends exactly 3 think and 3 evaluate calls plus one answer call.",
+      "question": "Unanswerable question",
+      "max_iterations": 3,
+      "spend_ceiling_usd": null,
+      "llm_responses": [
+        "{\"thought\": \"frozen\", \"action\": \"search_vectors\", \"action_input\": {\"query\": \"total due\"}}",
+        "{\"confidence\": 0.1, \"reasoning\": \"frozen\", \"final_answer\": \"\"}",
+        "{\"thought\": \"frozen\", \"action\": \"search_vectors\", \"action_input\": {\"query\": \"total due\"}}",
+        "{\"confidence\": 0.1, \"reasoning\": \"frozen\", \"final_answer\": \"\"}",
+        "{\"thought\": \"frozen\", \"action\": \"search_vectors\", \"action_input\": {\"query\": \"total due\"}}",
+        "{\"confidence\": 0.1, \"reasoning\": \"frozen\", \"final_answer\": \"\"}",
+        "Best effort answer."
+      ],
+      "expect": {
+        "tools_used": [
+          "search_vectors"
+        ],
+        "iterations": 3,
+        "degraded": false,
+        "answer": "Best effort answer.",
+        "tool_calls": {
+          "search_vectors": 3
+        }
+      }
+    },
+    {
+      "name": "iteration_cap_request_value",
+      "description": "A request max_iterations of 2 is honoured.",
+      "question": "Unanswerable question",
+      "max_iterations": 2,
+      "spend_ceiling_usd": null,
+      "llm_responses": [
+        "{\"thought\": \"frozen\", \"action\": \"search_bm25\", \"action_input\": {\"query\": \"total due\"}}",
+        "{\"confidence\": 0.1, \"reasoning\": \"frozen\", \"final_answer\": \"\"}",
+        "{\"thought\": \"frozen\", \"action\": \"search_bm25\", \"action_input\": {\"query\": \"total due\"}}",
+        "{\"confidence\": 0.1, \"reasoning\": \"frozen\", \"final_answer\": \"\"}",
+        "Best effort answer."
+      ],
+      "expect": {
+        "tools_used": [
+          "search_bm25"
+        ],
+        "iterations": 2,
+        "degraded": false,
+        "answer": "Best effort answer.",
+        "tool_calls": {
+          "search_bm25": 2
+        }
+      }
+    },
+    {
+      "name": "spend_ceiling_degrades",
+      "description": "With a near-zero per-request ceiling the loop stops after the first model call, degraded, with no further model calls.",
+      "question": "What is the total due?",
+      "max_iterations": 3,
+      "spend_ceiling_usd": 1e-09,
+      "llm_responses": [
+        "{\"thought\": \"frozen\", \"action\": \"search_hybrid\", \"action_input\": {\"query\": \"total due\"}}",
+        "{\"confidence\": 0.9, \"reasoning\": \"frozen\", \"final_answer\": \"never reached\"}"
+      ],
+      "expect": {
+        "tools_used": [
+          "search_hybrid"
+        ],
+        "iterations": 0,
+        "degraded": true,
+        "degradation_reason": "per_request_ceiling_exceeded",
+        "llm_calls": 1,
+        "tool_calls": {
+          "search_hybrid": 1
+        }
+      }
+    }
+  ]
+}

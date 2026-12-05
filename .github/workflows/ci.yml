@@ -94,6 +94,21 @@ jobs:
           ANTHROPIC_API_KEY: test-key
           API_KEY_SECRET: test-secret-32-chars-minimum-here
         run: pytest tests/ -m pg -v --tb=short
+      - name: Redelivery lock acceptance (migrated schema, dedicated database)
+        # Skipped everywhere else: the test needs a database named docextract_test_*
+        # on loopback with the real schema, so it never runs against a shared database.
+        env:
+          PGPASSWORD: test
+          DATABASE_URL: postgresql+asyncpg://test:test@localhost:5432/docextract_test_redelivery
+          DOCEXTRACT_TEST_DATABASE_URL: postgresql+asyncpg://test:test@localhost:5432/docextract_test_redelivery
+          REDIS_URL: redis://localhost:6379/0
+          ANTHROPIC_API_KEY: test-key
+          API_KEY_SECRET: test-secret-32-chars-minimum-here
+        run: |
+          psql -h localhost -U test -d postgres -c "CREATE DATABASE docextract_test_redelivery"
+          psql -h localhost -U test -d docextract_test_redelivery -c "CREATE EXTENSION IF NOT EXISTS vector"
+          alembic upgrade head
+          pytest tests/integration/test_pg_redelivery.py -v --tb=short --no-cov
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@v7
         with:

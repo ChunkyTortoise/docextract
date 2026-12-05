@@ -43,8 +43,12 @@ class TestSetupTelemetryDisabled:
         import app.observability as obs
 
         mock_settings.otel_enabled = False
+        obs._reset_for_testing()
         ctx = _make_ctx()
-        obs.emit_llm_metrics(ctx)  # Must not raise
+        with patch.dict(obs._instruments, {"duration": MagicMock(), "calls": MagicMock()}):
+            obs.emit_llm_metrics(ctx)
+            assert obs._instruments["duration"].record.call_count == 0
+            assert obs._instruments["calls"].add.call_count == 0
 
     @patch("app.observability.settings")
     def test_emit_noop_when_instruments_empty(self, mock_settings):
@@ -54,7 +58,8 @@ class TestSetupTelemetryDisabled:
         mock_settings.otel_enabled = True
         obs._reset_for_testing()
         ctx = _make_ctx()
-        obs.emit_llm_metrics(ctx)  # Must not raise
+        assert obs.emit_llm_metrics(ctx) is None
+        assert obs._instruments == {}
 
 
 class TestSetupTelemetryEnabled:

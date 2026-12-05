@@ -237,7 +237,9 @@ class TestEmitLangfuse:
     def test_noop_when_disabled(self):
         with patch.object(obs, "get_langfuse", return_value=None):
             ctx = TraceContext(model="m", operation="op", request_id="r", prompt_hash=None)
-            _emit_langfuse(ctx, "op", "prompt")  # must not raise
+            with patch.object(obs, "langfuse_trace") as trace_fn:
+                assert _emit_langfuse(ctx, "op", "prompt") is None
+            trace_fn.assert_not_called()
 
     def test_noop_when_trace_none(self):
         with (

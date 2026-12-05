@@ -188,4 +188,5 @@ class TestStartupShutdown:
         from worker.main import shutdown
 
         ctx: dict = {}
-        await shutdown(ctx)  # Should not raise
+        assert await shutdown(ctx) is None
+        assert ctx == {}  # nothing is created or left behind when there was no Redis

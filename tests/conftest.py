@@ -13,7 +13,7 @@ import pytest
 import pytest_asyncio
 import sklearn.utils.fixes  # noqa: F401 — pre-cache sklearn before any test patches sys.modules["pandas"]
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy import JSON, String
+from sqlalchemy import JSON, BigInteger, Integer, String
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool, StaticPool
 
@@ -74,6 +74,9 @@ def _patch_pg_types_for_sqlite():
             # UUID -> String(36)
             if isinstance(col.type, PG_UUID):
                 col.type = String(36)
+            # BIGINT primary keys do not autoincrement on SQLite (only INTEGER PRIMARY KEY does)
+            if col.primary_key and isinstance(col.type, BigInteger):
+                col.type = Integer()
             # Replace PostgreSQL-specific server defaults
             if col.server_default is not None:
                 try:

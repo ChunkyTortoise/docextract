@@ -92,14 +92,11 @@ class TestSetupLangsmith:
             mock_settings.langsmith_enabled = True
             mock_settings.langsmith_api_key = SecretStr("ls-fake-key")
             mock_settings.langsmith_project = "test-project"
-            # Import error is caught internally — must not raise
-            try:
-                ls.setup_langsmith()
-            except Exception:
-                pass  # acceptable: ImportError surfaces differently per Python version
+            # The missing package is handled internally: setup returns normally
+            assert ls.setup_langsmith() is None
 
-        # Either way, client must not be in a broken state
-        # (it will be None because _reset_for_testing was called before)
+        # and no client is left half-initialised
+        assert ls._client is None
 
 
 # ---------------------------------------------------------------------------
@@ -115,7 +112,8 @@ class TestEmitRagTraceNoop:
         with patch("app.langsmith_tracing.settings") as mock_settings:
             mock_settings.langsmith_enabled = False
             ctx = _make_ctx()
-            ls.emit_rag_trace(ctx)  # must not raise
+            assert ls.emit_rag_trace(ctx) is None
+        assert ls._client is None
 
     def test_noop_when_client_is_none(self):
         """emit_rag_trace is silent when client was never initialized."""
@@ -125,7 +123,8 @@ class TestEmitRagTraceNoop:
         with patch("app.langsmith_tracing.settings") as mock_settings:
             mock_settings.langsmith_enabled = True
             ctx = _make_ctx()
-            ls.emit_rag_trace(ctx)  # must not raise
+            assert ls.emit_rag_trace(ctx) is None
+        assert ls._client is None
 
     def test_noop_returns_none(self):
         """emit_rag_trace always returns None."""
@@ -216,7 +215,9 @@ class TestEmitRagTraceActive:
         with patch("app.langsmith_tracing.settings") as mock_settings:
             mock_settings.langsmith_enabled = True
             ctx = _make_ctx()
-            ls.emit_rag_trace(ctx)  # must not raise
+            assert ls.emit_rag_trace(ctx) is None  # swallowed, not raised
+
+        mock_client.create_run.assert_called_once()
 
 
 # ---------------------------------------------------------------------------
