@@ -1,21 +1,8 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
-namespace: docextract
-
+# Thin entry point so `kubectl apply -k deploy/k8s/` keeps working.
+# Manifests live in base/ so overlays/ is not nested inside a directory
+# that an overlay loads (that nesting caused a kustomize cycle).
 resources:
-  - namespace.yaml
-  - configmap.yaml
-  - secrets.yaml
-  - api-deployment.yaml
-  - api-service.yaml
-  - worker-deployment.yaml
-  - frontend-deployment.yaml
-  - frontend-service.yaml
-  - ingress.yaml
-  - hpa.yaml
-
-# Common labels applied to all resources
-commonLabels:
-  app.kubernetes.io/managed-by: kustomize
-  app.kubernetes.io/part-of: docextract
+  - base

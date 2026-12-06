@@ -1,6 +1,6 @@
 """Tests for Kubernetes manifest correctness.
 
-Validates that all K8s YAML files in deploy/k8s/ are well-formed and follow
+Validates that all K8s YAML files in deploy/k8s/base/ are well-formed and follow
 the conventions required for the DocExtract deployment. No cluster needed.
 """
 from __future__ import annotations
@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-K8S_DIR = Path(__file__).parent.parent.parent / "deploy" / "k8s"
+K8S_DIR = Path(__file__).parent.parent.parent / "deploy" / "k8s" / "base"
 BASE_FILES = [
     "namespace.yaml",
     "configmap.yaml",
