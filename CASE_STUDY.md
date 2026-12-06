@@ -105,9 +105,9 @@ Its JSONL inventory is 202 lines including two metadata rows, not the replay pop
 The source files are [golden_set.jsonl](evals/golden_set.jsonl) and [adversarial_set.jsonl](evals/adversarial_set.jsonl).
 
 The always-on CI replay guards the scorer and frozen fixture set.
-It does not catch prompt or extractor regressions; those depend on code review and the currently unfunded paid live path.
-A regression beyond the configured tolerance fails the check, while merge enforcement depends on branch settings.
-The [recorded audit](docs/retrieval-extraction-evidence.md#ci-and-merge-enforcement) found the branch unprotected; [PR #32](https://github.com/ChunkyTortoise/docextract/pull/32) is an intentionally failing check demonstration.
+It does not catch prompt or extractor regressions; those depend on code review and the paid live eval path, for which no run is committed yet.
+A regression beyond the configured tolerance fails two checks: the standalone Offline replay job, and the required CI `test` check, which runs the same script through [tests/unit/test_eval_offline_replay.py](tests/unit/test_eval_offline_replay.py) on every pull request to `main`.
+`main` has required `test` since 2026-10-03 ([evidence note](docs/retrieval-extraction-evidence.md#ci-and-merge-enforcement)); [PR #32](https://github.com/ChunkyTortoise/docextract/pull/32) is an intentionally failing check demonstration.
 
 The two-pass correction catch rate remains an unmeasured design target.
 Cost and latency are modeled only; no metered run is committed.
@@ -155,7 +155,7 @@ passing the two named cases stays unmeasured.
 Field-level confidence belongs in the main extraction and review path so reviewers can focus on particular fields.
 Multilingual prompts need evaluation against labeled documents in the target languages.
 
-The next quality evidence should come from the [held-out live evaluation protocol](docs/held-out-live-eval-protocol.md) and an external [SROIE benchmark run](scripts/benchmark_sroie.py), once API credits allow.
+The next quality evidence should come from the [held-out live evaluation protocol](docs/held-out-live-eval-protocol.md) and an external [SROIE benchmark run](scripts/benchmark_sroie.py); neither run has been done yet.
 The protocol and runner exist; held-out and SROIE performance remain unmeasured.
 Those runs should preserve the input population, scoring method, predictions, and metered cost and latency together.
 

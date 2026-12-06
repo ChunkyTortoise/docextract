@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>DocExtract AI - eval-gated document intelligence</title>
-  <meta name="description" content="Versioned corpus, offline replay, variance-calibrated CI. Then extraction and agentic RAG over structured records." />
+  <meta name="description" content="Versioned corpus and an offline replay gate in CI. Then extraction and agentic RAG over structured records." />
   <meta property="og:title" content="DocExtract AI - eval-gated document intelligence" />
   <meta property="og:description" content="95.5% field-level score from a deterministic 28-fixture replay. 200-case authoring corpus labeled separately." />
   <meta property="og:image" content="eval-proof.svg" />
@@ -18,7 +18,7 @@
   <header class="site-header">
     <a class="logo" href="/">DocExtract <span>AI</span></a>
     <nav aria-label="Primary">
-      <a href="https://github.com/ChunkyTortoise/docextract#eval-gate">Eval gate</a>
+      <a href="https://github.com/ChunkyTortoise/docextract#results">Eval gate</a>
       <a href="https://github.com/ChunkyTortoise/docextract/blob/main/docs/eval-methodology.md">Methodology</a>
       <a class="nav-cta" href="https://github.com/ChunkyTortoise/docextract/blob/main/DEMO.md">Local demo</a>
     </nav>
@@ -29,8 +29,8 @@
       <p class="eyebrow">Static preview of the project page (not the live app)</p>
       <h1>DocExtract AI: document extraction with an offline eval gate</h1>
       <p class="lede">
-        The stack puts a <strong>versioned eval corpus</strong>,
-        <strong>offline replay</strong>, and a <strong>variance-calibrated CI gate</strong> at the front door -
+        The stack puts a <strong>versioned eval corpus</strong> and
+        <strong>an offline replay gate with a 0.85 floor and 0.03 max drop</strong> at the front door -
         then two-pass Claude extraction, pgvector search, and an agentic ReAct retrieval loop.
       </p>
       <div class="hero-actions">
@@ -65,11 +65,11 @@
             <code>scripts/eval_offline_replay.py</code> against committed recorded responses.
             The badge on the README is driven by this job. The replay guards the scorer and
             fixture set; prompt and extractor regressions are covered by code review and the
-            paid live path (unfunded).
+            paid live path, for which no run is committed yet.
           </p>
           <ul class="checklist">
-            <li>Deterministic 28-case offline replay on every eval-gated PR</li>
-            <li>Variance-calibrated regression tolerance vs <code>autoresearch/baseline.json</code></li>
+            <li>Deterministic 28-case offline replay on every pull request, inside the required CI test check</li>
+            <li>Fixed 0.03 regression tolerance against <code>autoresearch/baseline.json</code></li>
             <li>Optional Langfuse and OpenTelemetry integrations when configured</li>
             <li>Ledger-honest metrics in <code>docs/portfolio-metrics.yaml</code></li>
           </ul>
@@ -78,8 +78,8 @@
           <h3>Intentionally failing check</h3>
           <p>
             Public regression PR with a corrupted fixture set that makes the offline replay
-            check fail on purpose. The check fails; merge enforcement depends on branch
-            protection settings (recorded audit: not enforced).
+            check fail on purpose. The check fails; main requires the CI test check, which
+            runs the same replay.
           </p>
           <p class="muted"><a href="https://github.com/ChunkyTortoise/docextract/pull/32">PR #32</a>: intentional failing eval check (do not merge).</p>
         </aside>
@@ -119,7 +119,7 @@
         <li>
           <a href="https://github.com/ChunkyTortoise/docextract/blob/main/DEMO.md">
             <span class="link-label">DEMO.md</span>
-            <span class="link-url">90-120s reviewer walkthrough</span>
+            <span class="link-url">No-key fixture walkthrough</span>
           </a>
         </li>
         <li>
