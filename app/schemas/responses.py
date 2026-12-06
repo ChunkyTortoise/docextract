@@ -239,7 +239,7 @@ class LLMMetricsResponse(BaseModel):
 
 class BusinessMetricsResponse(BaseModel):
     straight_through_rate: float
-    avg_cost_usd: float
+    avg_cost_usd: float | None = None  # None when no trace has token counts and a priced model
     p50_ms: float
     p95_ms: float
     docs_30d: int

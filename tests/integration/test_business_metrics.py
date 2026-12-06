@@ -87,7 +87,8 @@ async def test_business_metrics_empty_db(client: AsyncClient):
     assert "hitl_escalation_rate" in data
 
     assert isinstance(data["straight_through_rate"], float)
-    assert isinstance(data["avg_cost_usd"], float)
+    # no traces => no cost measured, not an invented default
+    assert data["avg_cost_usd"] is None
     assert isinstance(data["p50_ms"], float)
     assert isinstance(data["p95_ms"], float)
     assert isinstance(data["docs_30d"], int)
@@ -116,8 +117,9 @@ async def test_business_metrics_with_jobs(client: AsyncClient, db_session: Async
     # hitl_escalation_rate is not measured (no escalation source yet)
     assert data["hitl_escalation_rate"] is None
 
-    # avg_cost_usd defaults to 0.03 (no cost_usd on LLMTrace model yet)
-    assert data["avg_cost_usd"] == pytest.approx(0.03, rel=1e-3)
+    # avg_cost_usd is derived from the trace tokens: 500 in, 200 out on haiku-4-5
+    # = (500 * 0.80 + 200 * 4.00) / 1e6 = 0.0012 USD
+    assert data["avg_cost_usd"] == pytest.approx(0.0012, rel=1e-3)
 
     # percentiles are floats >= 0
     assert data["p50_ms"] >= 0.0
@@ -132,3 +134,12 @@ async def test_business_metrics_auth_required(client: AsyncClient):
         headers={"X-API-Key": ""},
     )
     assert response.status_code in (401, 403)
+
+
+def test_trace_cost_usd_prices_known_models_and_skips_unknown():
+    from app.api.metrics import trace_cost_usd
+
+    priced = LLMTrace(model="claude-sonnet-4-6", operation="extract", input_tokens=1000, output_tokens=100)
+    assert trace_cost_usd(priced) == pytest.approx((1000 * 3.0 + 100 * 15.0) / 1_000_000)
+    assert trace_cost_usd(LLMTrace(model="unpriced-model", operation="extract", input_tokens=1, output_tokens=1)) is None
+    assert trace_cost_usd(LLMTrace(model="claude-sonnet-4-6", operation="extract", input_tokens=None, output_tokens=5)) is None

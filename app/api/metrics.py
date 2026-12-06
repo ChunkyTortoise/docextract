@@ -31,6 +31,20 @@ COST_PER_1M = {
 }
 
 
+def trace_cost_usd(trace: LLMTrace) -> float | None:
+    """Estimate one trace's cost from its token counts and COST_PER_1M.
+
+    Returns None when the model has no price entry or token counts are missing,
+    so unknown calls are left out of averages instead of being guessed.
+    """
+    costs = COST_PER_1M.get(str(trace.model))
+    input_tokens: int | None = trace.input_tokens  # type: ignore[assignment]
+    output_tokens: int | None = trace.output_tokens  # type: ignore[assignment]
+    if costs is None or input_tokens is None or output_tokens is None:
+        return None
+    return (input_tokens * costs["input"] + output_tokens * costs["output"]) / 1_000_000
+
+
 @router.get("/llm", response_model=LLMMetricsResponse)
 async def get_llm_metrics(
     hours: int = Query(default=24, ge=1, le=720),
@@ -161,15 +175,13 @@ async def get_business_metrics(
     traces_result = await db.execute(select(LLMTrace).where(LLMTrace.created_at >= since))
     traces = traces_result.scalars().all()
 
-    cost_values = [t.cost_usd for t in traces if getattr(t, "cost_usd", None) is not None]
-    if cost_values:
-        avg_cost_usd = sum(cost_values) / len(cost_values)
-    else:
-        avg_cost_usd = 0.03  # sensible default when no trace cost data
+    cost_values = [c for c in (trace_cost_usd(t) for t in traces) if c is not None]
+    # None (not a made-up default) when no trace has a priceable model and token counts.
+    avg_cost_usd = sum(cost_values) / len(cost_values) if cost_values else None
 
     return BusinessMetricsResponse(
         straight_through_rate=round(straight_through_rate, 4),
-        avg_cost_usd=round(avg_cost_usd, 6),
+        avg_cost_usd=round(avg_cost_usd, 6) if avg_cost_usd is not None else None,
         p50_ms=round(p50_ms, 1),
         p95_ms=round(p95_ms, 1),
         docs_30d=docs_30d,
