@@ -9,12 +9,14 @@ Claude extraction quality varies by document condition. Blurry scans, mixed layo
 
 ## Decision
 
-Run two Claude passes per document: Pass 1 extracts data and emits a `_confidence` score; Pass 2 fires a `tool_use` correction call only when confidence falls below a per-document-type threshold.
+Run up to two Claude passes per document. Pass 1 extracts the fields and returns a confidence score: on the typed path it is the `extraction_confidence` field added to the response model in [`app/services/claude_extractor.py`](../../app/services/claude_extractor.py), and the untyped JSON path reads a `_confidence` key. Pass 2 is a `tool_use` call to `apply_corrections` that runs only when that score is below the threshold for the document type.
+
+**Thresholds** (`confidence_thresholds` in [`app/config.py`](../../app/config.py)): invoice, purchase_order, bank_statement and unknown 0.80; receipt 0.75; medical_record 0.85; identity_document 0.90.
 
 ## Consequences
 
-**Why:** A single extraction pass conflates data extraction quality with quality measurement. Separating them lets the system measure confidence independently. Pass 2 receives the original text *and* the Pass 1 result so the model focuses on fixing specific fields rather than re-extracting the whole document. High-confidence documents (majority) skip Pass 2 entirely - reducing token usage.
+**Why:** A single extraction pass conflates data extraction quality with quality measurement. Separating them lets the system measure confidence independently. Pass 2 receives the original text *and* the Pass 1 result so the model focuses on fixing specific fields rather than re-extracting the whole document. Documents at or above the threshold skip Pass 2, so they pay for one model call.
 
-**Measured improvement** (evidence status, 2026-10-03: no committed run artifact backs the figures in this paragraph or the latency figure below; treat them as unverified design-time notes, not published results): Evaluated on 120 fixture documents across invoice, bank-statement, and receipt types. Pass 2 triggered for 21% of documents (confidence < threshold). Of those, 89% showed field-level improvement in at least one required field. Overall extraction accuracy improved from 84% to 91% with Pass 2 enabled — a 7-point gain concentrated in the low-confidence tail.
+**Evaluation status:** no committed live comparison establishes the correction trigger rate or a before/after accuracy gain. The 28-fixture offline replay scores stored outputs and does not measure the effect of a second model call. What is tested is the control flow: `test_corrections_applied_on_low_confidence` and `test_no_corrections_when_high_confidence` in [`tests/unit/test_claude_extractor.py`](../../tests/unit/test_claude_extractor.py), and `test_low_confidence_triggers_the_correction_pass` in [`tests/e2e/test_pipeline_provider_mocks.py`](../../tests/e2e/test_pipeline_provider_mocks.py), assert that the correction pass runs when the score is below the threshold and is skipped when it is above, with the model mocked.
 
-**Tradeoff:** Two API calls per low-confidence document increases latency by ~3-4s and doubles token usage for those documents. Accepted because accuracy improvement for the low-confidence tail justifies the cost. Pass 2 fires on only 21% of documents, keeping median-path performance unaffected.
+**Tradeoff:** A second call adds tokens and latency for low-confidence documents; the size of both is unmeasured.

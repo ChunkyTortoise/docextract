@@ -10,7 +10,7 @@ DocExtract separates a deterministic, merge-safe offline replay from optional pa
 | Adversarial authoring corpus | 50 cases (51 lines incl. `_meta`) | Failure-mode and prompt-injection coverage |
 | Offline replay fixtures | 28 cases | Deterministic zero-cost CI signal |
 | Accepted replay baseline | 95.5% | Weighted field-level accuracy over the 28 replay fixtures |
-| Held-out live protocol | n/a | Funded live extract on a locked test partition; performance unmeasured |
+| Held-out live protocol | n/a | Paid live extract on a locked test partition; performance unmeasured |
 
 The 200-case authoring corpus (202 JSONL lines including two metadata rows) is separate from the 28-fixture replay. The published 95.5% result uses only the replay fixtures as its denominator and must not be described as F1 or as a 200-case live-model result.
 
@@ -45,7 +45,7 @@ Promptfoo, Ragas, and LLM-as-judge paths provide deeper model-dependent checks w
 
 Live results should be published only with a dated artifact, provider and model identifiers, case count, run count, cost, and latency. Modeled cost or latency belongs in `docs/cost-model.md`, not in the README as measured performance.
 
-Those optional CI jobs are not a held-out live grade. For a funded run on public or synthetic documents with an untouched test partition and the predeclared `score_extraction` rubric, follow [held-out-live-eval-protocol.md](held-out-live-eval-protocol.md). That protocol stays `STATUS: PROTOCOL ONLY - PERFORMANCE UNMEASURED` until a funded artifact is logged. Repeating offline replay does not satisfy it.
+Those optional CI jobs are not a held-out live grade. For a paid live run on public or synthetic documents with an untouched test partition and the predeclared `score_extraction` rubric, follow [held-out-live-eval-protocol.md](held-out-live-eval-protocol.md). That protocol stays `STATUS: PROTOCOL ONLY - PERFORMANCE UNMEASURED` until a run artifact is logged. Repeating offline replay does not satisfy it.
 
 ## Observability boundary
 

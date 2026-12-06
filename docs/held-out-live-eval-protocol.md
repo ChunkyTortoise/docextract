@@ -11,7 +11,7 @@ Related:
 - Scoring and missing-field rules: [eval-boundary.md](eval-boundary.md)
 - Always-on vs paid live paths: [eval-methodology.md](eval-methodology.md)
 - Credit / metering gate: [metering-runbook.md](metering-runbook.md)
-- Ledger after a funded, approved publish: `docs/portfolio-metrics.yaml` (METRICS-SOT)
+- Ledger after an approved publish of a logged run: `docs/portfolio-metrics.yaml` (METRICS-SOT)
 
 This PR does **not** run live API evals. `docs/metering-runbook.md` records that `scripts/benchmark.py --limit 1` previously failed solely with HTTP 400 `credit balance is too low`. Funding is not authorized here.
 
@@ -23,14 +23,14 @@ Astra requirement: more offline replay runs alone do not establish fresh model q
 
 This protocol is also **separate from the 202-case authoring corpus** (`evals/golden_set.jsonl` 151 lines + `evals/adversarial_set.jsonl` 51 lines). Those JSONL files are inventory and Promptfoo/Ragas inputs. Scoring them, or replaying fixtures whose IDs overlap them, is not a held-out live eval.
 
-Until a funded run is logged, held-out live performance stays **unmeasured**.
+Until a run is logged, held-out live performance stays **unmeasured**.
 
 ## 2. Relation to existing signals
 
 | Signal | What it is | Denominator | Result status | API cost |
 |---|---|---|---|---|
 | Offline replay | `python scripts/eval_offline_replay.py --floor 0.85` scores committed `autoresearch/golden_responses/*.json` with `score_extraction` | 28 fixtures; `autoresearch/baseline.json` `overall_score` 0.95546 rounded to **Measured 95.5%** | Measured (CI badge) | Zero |
-| This held-out live protocol | Live `extract()` on a predeclared untouched test partition; same `score_extraction` rubric | Partition declared before scoring; not the 28 fixtures; not the 202-case authoring inventory | **Unmeasured** until a funded run is logged | Paid (Anthropic) |
+| This held-out live protocol | Live `extract()` on a predeclared untouched test partition; same `score_extraction` rubric | Partition declared before scoring; not the 28 fixtures; not the 202-case authoring inventory | **Unmeasured** until a run is logged | Paid (Anthropic) |
 | Optional Promptfoo / Ragas / LLM-judge | Conditional jobs in `.github/workflows/eval-gate.yml` (`live`) | Authoring JSONL / generated Promptfoo cases | Optional CI; skipped when `ANTHROPIC_API_KEY` is absent; not this protocol | Paid when the key is present |
 
 Do not substitute one row for another:
@@ -143,7 +143,7 @@ Secondary (optional, labeled secondary; not the headline):
 
 Do not promote completeness (or Promptfoo / Ragas / LLM-judge scores) to the primary held-out number.
 
-## 6. Execution steps when funded
+## 6. Execution steps
 
 Do not run these steps in this protocol-only change. Credit is not authorized.
 
@@ -203,7 +203,7 @@ Write one JSON file, for example `eval_artifacts/held_out_live/<YYYYMMDD>/run.js
 | `partition_manifest_sha256` | Hash of the locked manifest |
 | `test_sha256` | Hash of `test.json` at run start |
 | `primary_metric` | `"weighted_field_level_accuracy"` via `score_extraction` |
-| `primary_score` | Only after the funded run; omit until then |
+| `primary_score` | Only after the run; omit until then |
 
 Also keep stdout/stderr of the command.
 
@@ -229,7 +229,7 @@ STATUS: PROTOCOL ONLY - PERFORMANCE UNMEASURED
 
 True until all of the following:
 
-- A funded live run on the locked test partition is logged with the fields in section 6.4
+- A live run on the locked test partition is logged with the fields in section 6.4
 - METRICS-SOT and `docs/portfolio-metrics.yaml` include that run as `status: measured`
 - Cayman has typed yes to publish the number
 

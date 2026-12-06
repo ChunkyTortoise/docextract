@@ -1,6 +1,6 @@
 # Measured cost / latency (Phase B)
 
-Ledger rows `avg_cost_per_document_usd` and `p95_latency_seconds` stay **modeled** until a funded benchmark completes.
+Ledger rows `avg_cost_per_document_usd` and `p95_latency_seconds` stay **modeled** until a metered benchmark run completes.
 
 ## Run (requires Anthropic credits)
 

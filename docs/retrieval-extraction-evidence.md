@@ -4,11 +4,10 @@ This note keeps extraction replay evidence separate from retrieval evidence. It 
 
 ## Extraction replay
 
-The offline extraction replay was run from detached commit `7b1a515303cff036a8a16670aad39dc10b5b7b7a` with this exact command:
+The offline extraction replay was run from detached commit `7b1a515303cff036a8a16670aad39dc10b5b7b7a`. To reproduce it from a clean checkout:
 
 ```sh
-cd /Users/cave/Projects/clients/.worktrees/docextract-hf-ra11 || exit 1
-env -i PATH=/usr/bin:/bin PYTHONDONTWRITEBYTECODE=1 /Users/cave/Projects/clients/docextract/.venv/bin/python -S scripts/eval_offline_replay.py --floor 0.85 --out /tmp/hero-hf-ra11-offline-replay.json
+python3 scripts/eval_offline_replay.py --floor 0.85
 ```
 
 The command exited with status 0. It replayed 28 of 72 lookup cases and reported:
@@ -22,7 +21,7 @@ The command exited with status 0. It replayed 28 of 72 lookup cases and reported
 | Floor | 0.85 |
 | Pending fixtures | 44 |
 
-The JSON output artifact is `/tmp/hero-hf-ra11-offline-replay.json`, SHA-256 `16c267869038d8aaa90febb474d34ab5a78d0eca94fe7514103e523dfa8f39ed`, 958 bytes. The committed comparison artifact is [autoresearch/baseline.json](../autoresearch/baseline.json), with `case_count` 28 and `overall_score` 0.95546.
+The JSON output goes to `eval_artifacts/offline_replay.json` (gitignored; rerun the command to regenerate it). The committed comparison artifact is [autoresearch/baseline.json](../autoresearch/baseline.json), with `case_count` 28 and `overall_score` 0.95546.
 
 The extraction score is weighted field-level accuracy over committed prediction fixtures. Output recorded before 2026-09 used `f1` key names and current output uses `field_acc`; neither is F1. It is also not a live model result.
 
@@ -63,5 +62,7 @@ Those values are demo fixture data, not a measurement. They do not establish ret
 [The Eval Gate workflow](../.github/workflows/eval-gate.yml) can execute the offline replay and report a passing or failing job. CI execution is distinct from enforced merge protection. The repository branch-protection query returned `Branch not protected`, and the branch-rules query returned an empty list. A passing job must not be described as an enforced merge gate under that repository state.
 
 Update, 2026-10-03: `main` is now branch-protected and requires the CI `test` check. The eval-gate Offline replay job is not a required check. It runs on PRs that touch eval-relevant paths, on pushes to `main` and on a daily 13:23 UTC schedule, so it still must not be described as an enforced merge gate.
+
+Update, 2026-12-05: the sentence above holds for the standalone job only. The required CI `test` check runs the `tests/` tree with the `e2e` and `pg` markers deselected on every pull request to `main`, with no path filter ([ci.yml](../.github/workflows/ci.yml)). That tree includes [tests/unit/test_eval_offline_replay.py](../tests/unit/test_eval_offline_replay.py), which runs `scripts/eval_offline_replay.py` with its default thresholds (floor 0.85, max drop 0.03, at least 28 fixtures) and asserts exit status 0. A replay regression therefore fails a required check on every pull request. On PR #32 both the Offline replay job and the `test` job failed ([Eval Gate Proof](eval-gate-proof.md)). The standalone Offline replay job is path-filtered on pull requests (prompts, the extractor and classifier, evals, the replay fixtures and eval scripts), also runs on pushes to `main` and daily, and is not itself a required check. Limits, as read from the branch-protection API (`gh api repos/ChunkyTortoise/docextract/branches/main/protection`) on 2026-12-05: `test` is the only required check, branches need not be up to date with `main` before merging, and administrators are not bound by the rule.
 
 The README's gate and corpus wording was corrected on 2026-10-03 (#65 and #66) to match this note.
