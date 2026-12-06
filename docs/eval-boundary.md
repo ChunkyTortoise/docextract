@@ -190,7 +190,7 @@ Null illustration on a single non-critical field: expected `None` and extracted 
 - `raw_response`
 - `parsed_extraction` (this is what the scorer reads)
 
-The replay script docstring calls these **recorded extractor outputs**. `scripts/benchmark.py` writes this same JSON shape from a live `extract()` call (side effect: `autoresearch/golden_responses/<id>.json`).
+The replay script docstring calls these **prediction fixtures** and says that whether each committed file is an unedited live recording is not established. `scripts/benchmark.py` writes this same JSON shape from a live `extract()` call (side effect: `autoresearch/golden_responses/<id>.json`).
 
 **Open / unknown:** whether each of the 28 files was originally produced by a live extractor run, then committed, versus written or edited by hand. Evidence that keeps this open:
 
@@ -202,6 +202,7 @@ How to verify a given fixture:
 1. Open `autoresearch/golden_responses/<id>.json` and inspect `model`, `recorded_at`, `raw_response`, `parsed_extraction`.
 2. `git log -- autoresearch/golden_responses/<id>.json`
 3. Compare the writer in `scripts/benchmark.py` (live `extract()`, `datetime.now(UTC).isoformat()`) with the committed stamp format.
+4. For its score and the fields that lost credit, see [replay-results.md](replay-results.md), regenerated with `python3 scripts/eval_offline_replay.py --write-doc`.
 
 Do not describe CI replay as a live two-pass Claude grade.
 
@@ -209,7 +210,7 @@ Do not describe CI replay as a live two-pass Claude grade.
 
 - **A 200-case score.** The authoring corpus is not the replay denominator. There is no published 200-case accuracy figure here.
 - **Live model grade.** CI replay does not call Anthropic (or any other provider). A change to prompts or the extractor can still pass offline replay until fixtures are re-recorded.
-- **Held-out freshness.** The 28 predictions are committed files. They are not a fresh sample drawn at eval time. Procedure for a funded live run on an untouched partition (performance unmeasured until that run is logged): [held-out-live-eval-protocol.md](held-out-live-eval-protocol.md).
+- **Held-out freshness.** The 28 predictions are committed files. They are not a fresh sample drawn at eval time. Procedure for a live run on an untouched partition (performance unmeasured until that run is logged): [held-out-live-eval-protocol.md](held-out-live-eval-protocol.md).
 - **The 44 pending cases in `eval_dataset_72.json`.** No fixture means not scored, not failed.
 - **Generalization** to new vendors, layouts, languages, or document types outside these 28.
 - **Cost or latency.** Those remain modeled until a metered `scripts/benchmark.py` artifact is committed (`docs/cost-model.md`).

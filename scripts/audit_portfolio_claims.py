@@ -13,6 +13,7 @@ DOC_PATHS = [
     ROOT / "README.md",
     ROOT / "CASE_STUDY.md",
     *sorted((ROOT / "docs").glob("**/*.md")),
+    *sorted((ROOT / "autoresearch").glob("*.md")),
 ]
 
 EXCLUDED_DOC_PARTS: set[str] = set()
@@ -149,7 +150,7 @@ def validate_metrics(metrics: PortfolioMetrics, root: Path = ROOT) -> list[str]:
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Audit hiring-facing portfolio metric claims.")
+    parser = argparse.ArgumentParser(description="Audit public metric claims.")
     parser.add_argument(
         "--metrics",
         type=Path,
