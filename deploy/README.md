@@ -9,17 +9,18 @@ This directory contains infrastructure configuration for deploying DocExtract to
 ```
 deploy/
 ├── k8s/                    Kubernetes manifests (Kustomize)
-│   ├── api-deployment.yaml
-│   ├── api-service.yaml
-│   ├── worker-deployment.yaml
-│   ├── frontend-deployment.yaml
-│   ├── frontend-service.yaml
-│   ├── hpa.yaml            Horizontal Pod Autoscaler (API + Worker)
-│   ├── ingress.yaml
-│   ├── configmap.yaml
-│   ├── secrets.yaml
-│   ├── namespace.yaml
-│   ├── kustomization.yaml
+│   ├── kustomization.yaml  Thin entry point: resources: [base]
+│   ├── base/               Base manifests (kustomization.yaml plus the files below)
+│   │   api-deployment.yaml
+│   │   api-service.yaml
+│   │   worker-deployment.yaml
+│   │   frontend-deployment.yaml
+│   │   frontend-service.yaml
+│   │   hpa.yaml            Horizontal Pod Autoscaler (API + Worker)
+│   │   ingress.yaml
+│   │   configmap.yaml
+│   │   secrets.yaml
+│   │   namespace.yaml
 │   └── overlays/           Environment-specific patches
 │       └── production/
 ├── aws/                    Terraform for managed AWS services
@@ -74,7 +75,7 @@ Worker scale-up is immediate (`stabilizationWindowSeconds: 0`) to handle burst d
 
 ### Kustomize
 
-Base manifests in `deploy/k8s/`. Environment-specific patches live in `deploy/k8s/overlays/production/`.
+Base manifests in `deploy/k8s/base/` (`deploy/k8s/` is a thin entry point). Environment-specific patches live in `deploy/k8s/overlays/production/`.
 
 Kustomize overlays can patch image tags, replica counts, resource limits, and environment-specific config without duplicating base manifests.
 

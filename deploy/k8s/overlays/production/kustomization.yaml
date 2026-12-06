@@ -4,7 +4,7 @@ kind: Kustomization
 namespace: docextract
 
 resources:
-  - ../../  # Base manifests
+  - ../../base  # Base manifests
 
 patches:
   - path: api-deployment-patch.yaml
