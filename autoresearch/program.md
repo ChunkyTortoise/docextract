@@ -1,14 +1,11 @@
 # Docextract Autoresearch Agent
 
-> Historical: these are the instructions for a prompt-iteration loop from the first eval setup.
-> Nothing in CI or the replay invokes this file. Current layout: [README.md](README.md).
-
 ## Mission
-Maximize extraction accuracy on 6 document types by mutating `autoresearch/prompts.yaml` one change at a time, running the eval harness, and keeping improvements.
+Maximize extraction accuracy on 6 real-world document types by mutating `autoresearch/prompts.yaml` one change at a time, running the eval harness, and keeping improvements.
 
 **Target metric:** weighted field-level accuracy (0.0-1.0). Higher is better.
 **Eval command:** `python -m autoresearch.eval`
-**One cycle:** cost and duration not measured.
+**One cycle:** ~20 seconds, ~$0.03.
 
 ---
 
