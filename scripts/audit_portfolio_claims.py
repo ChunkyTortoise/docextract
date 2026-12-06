@@ -13,6 +13,7 @@ DOC_PATHS = [
     ROOT / "README.md",
     ROOT / "CASE_STUDY.md",
     *sorted((ROOT / "docs").glob("**/*.md")),
+    *sorted((ROOT / "autoresearch").glob("*.md")),
 ]
 
 EXCLUDED_DOC_PARTS: set[str] = set()

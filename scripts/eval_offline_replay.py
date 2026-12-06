@@ -2,22 +2,26 @@
 
 This is the CI badge driver. Live LLM eval (Ragas + LLM-judge) needs a paid API key
 that isn't available on scheduled/push runs, so it cannot gate the public badge. This
-script replays the committed `autoresearch/golden_responses/<id>.json` fixtures (real
-recorded extractor outputs) against the ground-truth corpus using the SAME weighted
-scorer as the baseline — fully deterministic, zero network.
+script replays the committed `autoresearch/golden_responses/<id>.json` prediction
+fixtures against the ground-truth corpus using the SAME weighted scorer as the
+baseline. It is fully deterministic and uses zero network.
 
-Coverage note: the corpus is `eval_dataset_72.json` (72 cases). Fixtures are recorded
-by `scripts/benchmark.py` (a live run). Cases without a committed fixture are reported
-as "pending" and skipped — NOT failed — so the badge stays honest while the remaining
-fixtures are recorded as API budget allows. The replayed subset is still gated on a
-hard floor and a regression check vs `autoresearch/baseline.json`.
+Coverage note: the corpus is `eval_dataset_72.json` (72 cases). `scripts/benchmark.py`
+writes this fixture shape from a live run; whether each committed file is an unedited
+live recording is not established (see docs/eval-boundary.md). Cases without a
+committed fixture are reported as "pending" and skipped (NOT failed), so the badge
+stays honest while the remaining cases wait until fixtures are recorded. The replayed
+subset is still gated on a hard floor and a regression check vs
+`autoresearch/baseline.json`.
 
 Fails (exit 1) if:
   - fewer than --min-cases fixtures are present (the committed corpus must not shrink)
   - replayed combined weighted field accuracy falls below --floor
   - replayed combined field accuracy regresses more than --tolerance below baseline.json
 
-Run:  .venv/bin/python scripts/eval_offline_replay.py
+Run:    python3 scripts/eval_offline_replay.py --floor 0.85
+Update: python3 scripts/eval_offline_replay.py --write-doc
+Check:  python3 scripts/eval_offline_replay.py --check   (exit 1 if the doc is stale)
 """
 
 from __future__ import annotations
@@ -27,6 +31,7 @@ import json
 import sys
 from collections import defaultdict
 from pathlib import Path
+from typing import Any
 
 REPO = Path(__file__).resolve().parents[1]
 if str(REPO) not in sys.path:
@@ -37,6 +42,11 @@ from autoresearch.eval import score_extraction  # noqa: E402
 DATASET = REPO / "autoresearch" / "eval_dataset_72.json"
 FIXTURE_DIR = REPO / "autoresearch" / "golden_responses"
 BASELINE = REPO / "autoresearch" / "baseline.json"
+DOC_PATH = REPO / "docs" / "replay-results.md"
+
+DEFAULT_FLOOR = 0.85
+LOWEST_SHOWN = 3
+CELL_LIMIT = 60
 
 
 def _weighted(rows: list[dict]) -> float:
@@ -44,20 +54,22 @@ def _weighted(rows: list[dict]) -> float:
     return sum(r["score"] * r["weight"] for r in rows) / tw if tw else 0.0
 
 
-def main() -> int:
-    ap = argparse.ArgumentParser()
-    ap.add_argument(
-        "--floor", type=float, default=0.85, help="hard minimum combined weighted field accuracy"
-    )
-    ap.add_argument(
-        "--tolerance", type=float, default=0.03, help="max field-accuracy drop vs baseline.json"
-    )
-    ap.add_argument(
-        "--min-cases", type=int, default=28, help="min fixtures required (corpus must not shrink)"
-    )
-    ap.add_argument("--out", default="eval_artifacts/offline_replay.json")
-    args = ap.parse_args()
+def _field_rows(parsed: dict, expected: dict, critical_fields: list[str]) -> list[dict]:
+    """Score each expected field alone, with the same scorer the case score uses."""
+    return [
+        {
+            "field": key,
+            "critical": key in critical_fields,
+            "score": score_extraction(parsed, {key: exp_val}, critical_fields),
+            "expected": exp_val,
+            "predicted": parsed.get(key),
+        }
+        for key, exp_val in expected.items()
+    ]
 
+
+def score_fixtures() -> tuple[list[dict], list[str], int]:
+    """Return (one row per replayed fixture, ids with no fixture, corpus size)."""
     dataset = json.loads(DATASET.read_text())
     rows: list[dict] = []
     pending: list[str] = []
@@ -74,40 +86,200 @@ def main() -> int:
                 "doc_type": case["doc_type"],
                 "weight": case["weight"],
                 "score": score_extraction(parsed, case["expected"], case["critical_fields"]),
+                "fields": _field_rows(parsed, case["expected"], case["critical_fields"]),
             }
         )
+    return rows, pending, len(dataset)
 
+
+def build_summary(rows: list[dict], pending: list[str], corpus_cases: int, floor: float) -> dict:
     golden = [r for r in rows if r["split"] == "golden"]
     adv = [r for r in rows if r["split"] == "adversarial"]
     per_doc: dict[str, list[dict]] = defaultdict(list)
     for r in rows:
         per_doc[r["doc_type"]].append(r)
-
-    combined = round(_weighted(rows), 4)
     baseline_score = (
         json.loads(BASELINE.read_text()).get("overall_score") if BASELINE.exists() else None
     )
-
-    summary = {
-        "corpus_cases": len(dataset),
+    return {
+        "corpus_cases": corpus_cases,
         "replayed": len(rows),
         "pending_fixtures": len(pending),
         "pending_ids_sample": sorted(pending)[:8],
-        "field_acc_combined": combined,
+        "field_acc_combined": round(_weighted(rows), 4),
         "field_acc_golden": round(_weighted(golden), 4),
         "field_acc_adversarial": round(_weighted(adv), 4),
         "baseline_score": baseline_score,
-        "floor": args.floor,
+        "floor": floor,
         "per_doc_type": {
             dt: {"field_acc": round(_weighted(rs), 4), "count": len(rs)}
             for dt, rs in sorted(per_doc.items())
         },
     }
+
+
+def per_case(rows: list[dict]) -> list[dict]:
+    """Public per-case rows, weakest first (score ascending, then id)."""
+    out = [
+        {
+            "id": r["id"],
+            "split": r["split"],
+            "doc_type": r["doc_type"],
+            "weight": r["weight"],
+            "score": round(r["score"], 4),
+        }
+        for r in rows
+    ]
+    return sorted(out, key=lambda r: (r["score"], r["id"]))
+
+
+def _doc_label() -> str:
+    try:
+        return DOC_PATH.relative_to(REPO).as_posix()
+    except ValueError:
+        return DOC_PATH.name
+
+
+def _code(text: str) -> str:
+    """Wrap text as a Markdown code span that is safe inside a table cell."""
+    text = text.replace("|", "\\|")
+    longest = run = 0
+    for ch in text:
+        run = run + 1 if ch == "`" else 0
+        longest = max(longest, run)
+    fence = "`" * (longest + 1)
+    pad = " " if longest else ""
+    return f"{fence}{pad}{text}{pad}{fence}"
+
+
+def _cell(value: Any) -> str:
+    """Render an expected or predicted value: lists as a count, the rest as short JSON."""
+    if isinstance(value, list):
+        return f"list: {len(value)} {'item' if len(value) == 1 else 'items'}"
+    text = json.dumps(value, sort_keys=True)
+    if len(text) > CELL_LIMIT:
+        text = text[:CELL_LIMIT] + "..."
+    return _code(text)
+
+
+def render_doc(rows: list[dict], summary: dict) -> str:
+    cases = per_case(rows)
+    fields_by_id = {r["id"]: r["fields"] for r in rows}
+    command = f"python3 scripts/{Path(__file__).name}"
+    lines = [
+        "# Offline replay results",
+        "",
+        f"Generated by `{command} --write-doc`. Do not edit by hand;",
+        "`tests/unit/test_eval_offline_replay.py` fails when this file is out of date.",
+        "",
+        "Scope: the committed prediction fixtures in `autoresearch/golden_responses/`, scored",
+        "against the expected values in `autoresearch/eval_dataset_72.json` with",
+        "`autoresearch.eval.score_extraction` (critical fields count 2x, partial credit for near",
+        "matches). The predictions are frozen files, so this is not a live-model grade and not a",
+        "held-out estimate. What is and is not known about where the fixture files came from is in",
+        "[eval-boundary.md](eval-boundary.md#prediction-provenance).",
+        "",
+        "## Summary",
+        "",
+        "| Measure | Value |",
+        "|---|---|",
+        f"| Fixtures replayed | {summary['replayed']} of {summary['corpus_cases']} lookup cases |",
+        f"| Combined weighted score | {summary['field_acc_combined']:.4f} |",
+        f"| Golden split | {summary['field_acc_golden']:.4f} |",
+        f"| Adversarial split | {summary['field_acc_adversarial']:.4f} |",
+        f"| `autoresearch/baseline.json` overall_score | {summary['baseline_score']} |",
+        f"| Floor (default `--floor`) | {summary['floor']} |",
+        "",
+        "## Per document type",
+        "",
+        "| Document type | Fixtures | Weighted score |",
+        "|---|---|---|",
+    ]
+    for doc_type, stats in summary["per_doc_type"].items():
+        lines.append(f"| {doc_type} | {stats['count']} | {stats['field_acc']:.4f} |")
+    lines += [
+        "",
+        "## Per case",
+        "",
+        "Lowest score first. Weight is the case weight used in the combined score.",
+        "",
+        "| Case | Document type | Split | Weight | Score |",
+        "|---|---|---|---|---|",
+    ]
+    for c in cases:
+        lines.append(
+            f"| `{c['id']}` | {c['doc_type']} | {c['split']} | {c['weight']:g} | {c['score']:.4f} |"
+        )
+    lines += ["", "## Fields that lost credit", ""]
+    lost = [
+        (c["id"], f)
+        for c in cases
+        for f in sorted(fields_by_id[c["id"]], key=lambda f: (f["score"], f["field"]))
+        if f["score"] < 1.0
+    ]
+    if lost:
+        lines += [
+            "Every field scoring below 1.0, in the case order above (a case scores below 1.0 exactly",
+            "when one of its fields does). List fields show item counts only; other values are JSON,",
+            f"cut at {CELL_LIMIT} characters.",
+            "",
+            "| Case | Field | Critical | Field score | Expected | Predicted |",
+            "|---|---|---|---|---|---|",
+        ]
+        for case_id, f in lost:
+            lines.append(
+                f"| `{case_id}` | `{f['field']}` | {'yes' if f['critical'] else 'no'} "
+                f"| {f['score']:.4f} | {_cell(f['expected'])} | {_cell(f['predicted'])} |"
+            )
+    else:
+        lines.append("None.")
+    return "\n".join(lines) + "\n"
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument(
+        "--floor",
+        type=float,
+        default=DEFAULT_FLOOR,
+        help="hard minimum combined weighted field accuracy",
+    )
+    ap.add_argument(
+        "--tolerance", type=float, default=0.03, help="max field-accuracy drop vs baseline.json"
+    )
+    ap.add_argument(
+        "--min-cases", type=int, default=28, help="min fixtures required (corpus must not shrink)"
+    )
+    ap.add_argument("--out", default="eval_artifacts/offline_replay.json")
+    ap.add_argument("--write-doc", action="store_true", help="rewrite docs/replay-results.md")
+    ap.add_argument("--check", action="store_true", help="exit 1 if the committed doc is stale")
+    args = ap.parse_args(argv)
+
+    rows, pending, corpus_cases = score_fixtures()
+    summary = build_summary(rows, pending, corpus_cases, args.floor)
+    # The doc always shows the default floor so it does not depend on the flags of one run.
+    doc = render_doc(rows, {**summary, "floor": DEFAULT_FLOOR})
+
+    if args.check:
+        if not DOC_PATH.exists() or DOC_PATH.read_text() != doc:
+            print(f"STALE: {DOC_PATH.name}; rerun with --write-doc")
+            return 1
+        print(f"OK: {DOC_PATH.name} matches the replay")
+        return 0
+
+    cases = per_case(rows)
     out = REPO / args.out
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(summary, indent=2))
+    out.write_text(json.dumps({**summary, "per_case": cases}, indent=2))
+    if args.write_doc:
+        DOC_PATH.write_text(doc)
     print(json.dumps(summary, indent=2))
+    if cases:
+        lowest = ", ".join(f"{c['id']} {c['score']:.4f}" for c in cases[:LOWEST_SHOWN])
+        print(f"\nLowest-scoring fixtures: {lowest}. Every case: {_doc_label()}")
 
+    combined = summary["field_acc_combined"]
+    baseline_score = summary["baseline_score"]
     if len(rows) < args.min_cases:
         print(f"\nFAIL: only {len(rows)} fixtures present; corpus must keep >= {args.min_cases}")
         return 1
@@ -121,7 +293,7 @@ def main() -> int:
         return 1
 
     print(
-        f"\nPASS: replayed {len(rows)}/{len(dataset)} corpus cases — combined field accuracy {combined} "
+        f"\nPASS: replayed {len(rows)}/{corpus_cases} corpus cases, combined field accuracy {combined} "
         f"(baseline {baseline_score}, floor {args.floor}); {len(pending)} fixtures pending live recording"
     )
     return 0

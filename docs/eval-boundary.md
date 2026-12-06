@@ -190,7 +190,7 @@ Null illustration on a single non-critical field: expected `None` and extracted 
 - `raw_response`
 - `parsed_extraction` (this is what the scorer reads)
 
-The replay script docstring calls these **recorded extractor outputs**. `scripts/benchmark.py` writes this same JSON shape from a live `extract()` call (side effect: `autoresearch/golden_responses/<id>.json`).
+The replay script docstring calls these **prediction fixtures** and says that whether each committed file is an unedited live recording is not established. `scripts/benchmark.py` writes this same JSON shape from a live `extract()` call (side effect: `autoresearch/golden_responses/<id>.json`).
 
 **Open / unknown:** whether each of the 28 files was originally produced by a live extractor run, then committed, versus written or edited by hand. Evidence that keeps this open:
 
@@ -202,6 +202,7 @@ How to verify a given fixture:
 1. Open `autoresearch/golden_responses/<id>.json` and inspect `model`, `recorded_at`, `raw_response`, `parsed_extraction`.
 2. `git log -- autoresearch/golden_responses/<id>.json`
 3. Compare the writer in `scripts/benchmark.py` (live `extract()`, `datetime.now(UTC).isoformat()`) with the committed stamp format.
+4. For its score and the fields that lost credit, see [replay-results.md](replay-results.md), regenerated with `python3 scripts/eval_offline_replay.py --write-doc`.
 
 Do not describe CI replay as a live two-pass Claude grade.
 

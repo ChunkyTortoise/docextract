@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from scripts.audit_portfolio_claims import count_jsonl_cases, scan_docs
+from scripts.audit_portfolio_claims import DOC_PATHS, ROOT, count_jsonl_cases, scan_docs
 
 
 def test_count_jsonl_cases_skips_meta_rows(tmp_path: Path) -> None:
@@ -37,3 +37,10 @@ def test_scan_docs_flags_stale_metrics(tmp_path: Path) -> None:
     assert len(findings) == 2
     assert any("94.6%" in finding for finding in findings)
     assert any("1,155" in finding for finding in findings)
+
+
+def test_doc_paths_cover_the_autoresearch_directory() -> None:
+    covered = [path for path in DOC_PATHS if path.parent == ROOT / "autoresearch"]
+
+    assert ROOT / "autoresearch" / "README.md" in covered
+    assert scan_docs(covered) == []
