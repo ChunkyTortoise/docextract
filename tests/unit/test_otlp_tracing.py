@@ -76,6 +76,35 @@ class TestOTLPConfig:
         gauge.set.assert_called_once_with(0, attributes={"model": "some-model"})
 
 
+class TestOTLPExportWiring:
+    def test_span_processor_added_when_endpoint_set(self, mock_settings):
+        """Behavioral: with an endpoint, an OTLP exporter is built from the settings and a
+        BatchSpanProcessor wrapping it is registered on the tracer provider."""
+        pytest.importorskip("opentelemetry.sdk.trace")
+        pytest.importorskip("opentelemetry.exporter.otlp.proto.grpc.trace_exporter")
+        mock_settings.otel_enabled = True
+        mock_settings.otel_exporter_otlp_endpoint = "http://collector:4317"
+        mock_settings.otel_exporter_otlp_insecure = True
+
+        provider = MagicMock()
+        with (
+            patch("app.observability.settings", mock_settings),
+            patch("opentelemetry.sdk.trace.TracerProvider", return_value=provider),
+            patch(
+                "opentelemetry.exporter.otlp.proto.grpc.trace_exporter.OTLPSpanExporter"
+            ) as exporter_cls,
+            patch("opentelemetry.sdk.trace.export.BatchSpanProcessor") as processor_cls,
+            patch("opentelemetry.trace.set_tracer_provider"),
+        ):
+            try:
+                observability.setup_telemetry(MagicMock())
+            except Exception:
+                pass  # later setup stages may need extra deps; the export wiring ran first
+        exporter_cls.assert_called_once_with(endpoint="http://collector:4317", insecure=True)
+        processor_cls.assert_called_once_with(exporter_cls.return_value)
+        provider.add_span_processor.assert_called_once_with(processor_cls.return_value)
+
+
 class TestOTLPSettings:
     """Integration-style tests for settings config values."""
 

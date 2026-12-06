@@ -2,12 +2,49 @@ from __future__ import annotations
 
 import base64
 import binascii
+import difflib
 import json
+import logging
+from pathlib import Path
 
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings
 
 _DEFAULT_DEMO_API_KEY = "demo-key-docextract-2026"
+
+logger = logging.getLogger(__name__)
+
+# .env is shared with the frontend, eval scripts and docker compose; these prefixes belong
+# to them and are not typos.
+_FOREIGN_ENV_PREFIXES = ("BRAINTRUST_", "FRONTEND_", "DOCEXTRACT_", "POSTGRES_", "VITE_", "NEXT_")
+
+
+def unknown_env_file_keys(env_file: str | Path, known: set[str]) -> list[str]:
+    """Keys in *env_file* that Settings does not read (case-insensitive), minus foreign ones."""
+    path = Path(env_file)
+    if not path.is_file():
+        return []
+    from dotenv import dotenv_values
+
+    known_lower = {k.lower() for k in known}
+    return sorted(
+        key
+        for key in dotenv_values(path)
+        if key.lower() not in known_lower and not key.upper().startswith(_FOREIGN_ENV_PREFIXES)
+    )
+
+
+def warn_unknown_env_file_keys(env_file: str | Path, known: set[str]) -> list[str]:
+    """Log a warning per unknown key (with a close-match hint). Never raises."""
+    try:
+        unknown = unknown_env_file_keys(env_file, known)
+    except Exception:  # a broken .env must not take the app down here
+        return []
+    for key in unknown:
+        close = difflib.get_close_matches(key.lower(), sorted(known), n=1)
+        hint = f" (did you mean {close[0].upper()}?)" if close else ""
+        logger.warning("Unknown setting %s in %s is ignored%s", key, env_file, hint)
+    return unknown
 
 
 def _check_aes_key(value: str) -> None:
@@ -192,6 +229,14 @@ class Settings(BaseSettings):
                 )
             if self.aes_key:
                 _check_aes_key(self.aes_key)
+        return self
+
+    @model_validator(mode="after")
+    def _warn_unknown_env_keys(self) -> Settings:
+        """extra="ignore" hides .env typos, so surface them as warnings (never an error)."""
+        env_file = self.model_config.get("env_file")
+        if isinstance(env_file, str | Path):
+            warn_unknown_env_file_keys(env_file, set(type(self).model_fields))
         return self
 
     # extra="ignore": .env is shared with the frontend, eval scripts and docker compose

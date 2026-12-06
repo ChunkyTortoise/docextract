@@ -145,6 +145,30 @@ def extract_replay_metrics(data: dict | None) -> dict:
     return _present(extraction_f1=data.get("field_acc_combined"))
 
 
+def extract_flat_floored_metrics(data: dict | None) -> dict:
+    """Floored metrics stored flat in a baseline written by --accept-baseline."""
+    if not data:
+        return {}
+    return _present(**{m: data.get(m) for m in ABSOLUTE_FLOORS if m != "extraction_f1"})
+
+
+def is_improved(combined: dict, baseline_combined: dict, failures: list[dict]) -> bool:
+    """True when the gate passed and some floored metric beats its stored baseline by >0.01.
+
+    Only metrics present (finite) in BOTH the current run and the baseline are compared.
+    A metric with no stored baseline is never an improvement: treating it as 0 made every
+    green run on main propose a baseline bump.
+    """
+    if failures:
+        return False
+    for metric in ABSOLUTE_FLOORS:
+        current = combined.get(metric)
+        base = baseline_combined.get(metric)
+        if _finite(current) and _finite(base) and current > base + 0.01:
+            return True
+    return False
+
+
 def check_thresholds(
     combined: dict,
     baseline_combined: dict,
@@ -362,6 +386,7 @@ def main() -> None:
     # Baseline for comparison (previous scores if available)
     baseline_combined: dict = {}
     if baseline_data:
+        baseline_combined.update(extract_flat_floored_metrics(baseline_data))
         baseline_combined.update(extract_ragas_metrics(baseline_data))
         baseline_combined.update(extract_judge_metrics(baseline_data))
         baseline_combined.update(extract_baseline_metrics(baseline_data))
@@ -389,9 +414,7 @@ def main() -> None:
 
     # Emit GitHub Actions outputs
     if os.environ.get("GITHUB_OUTPUT"):
-        improved = not failures and any(
-            combined.get(m, 0) > baseline_combined.get(m, 0) + 0.01 for m in ABSOLUTE_FLOORS
-        )
+        improved = is_improved(combined, baseline_combined, failures)
         overall = combined.get("extraction_f1") or combined.get("judge_pass_rate", 0)
         with open(os.environ["GITHUB_OUTPUT"], "a") as f:
             f.write(f"improved={'true' if improved else 'false'}\n")

@@ -197,3 +197,46 @@ class TestDemoKeyComparison:
         from app.auth import middleware
 
         assert "hmac.compare_digest" in inspect.getsource(middleware.get_api_key)
+
+    @pytest.mark.asyncio
+    async def test_demo_key_comparison_goes_through_compare_digest(self, mock_request):
+        """Behavioral: the demo key check calls hmac.compare_digest with the encoded bytes,
+        and a wrong key of the same length does not unlock demo access."""
+        import hmac as real_hmac
+
+        original = real_hmac.compare_digest
+
+        from app.auth import middleware
+        from app.config import settings
+
+        mock_request.method = "GET"
+        demo = settings.demo_api_key.get_secret_value()
+        wrong = "x" * len(demo)
+        calls: list[tuple[bytes, bytes]] = []
+
+        def spy(a, b):
+            calls.append((a, b))
+            return original(a, b)
+
+        with (
+            patch.object(settings, "demo_mode", True),
+            patch.object(middleware.hmac, "compare_digest", side_effect=spy),
+        ):
+            result = await middleware.get_api_key(
+                request=mock_request, api_key=demo, db=None, redis=None
+            )
+            assert result is middleware._DEMO_KEY
+            assert calls[-1] == (demo.encode(), demo.encode())
+
+            # Same length, wrong content: must fall through to the DB path, not demo access.
+            calls.clear()
+            db = AsyncMock()
+            res = MagicMock()
+            res.scalar_one_or_none.return_value = None
+            db.execute.return_value = res
+            with pytest.raises(Exception) as exc_info:
+                await middleware.get_api_key(
+                    request=mock_request, api_key=wrong, db=db, redis=AsyncMock()
+                )
+            assert getattr(exc_info.value, "status_code", None) in (401, 403)
+            assert calls and calls[0][0] == wrong.encode()
