@@ -4,10 +4,10 @@ The offline route inspects stored JSON. It does not upload documents, extract fi
 
 ## Start the standalone explorer
 
-From the repository root, use Python 3.10+ and an environment with `requirements_demo.txt` already installed. A fresh setup requires installing these dependencies first:
+From the repository root, use Python 3.12 and an environment with `requirements_demo.txt` already installed. A fresh setup requires installing these dependencies first:
 
 ```bash
-python -m venv .venv-demo
+python3 -m venv .venv-demo
 .venv-demo/bin/python -m pip install -r requirements_demo.txt
 .venv-demo/bin/python -m streamlit run streamlit_demo.py
 ```
@@ -32,7 +32,7 @@ Generation date: October 1, 2026. Layout and wording are newly authored. These a
 
 ## Configured backend walkthrough
 
-Prerequisites before these actions: install the full Python 3.12+ service dependencies, configure the environment described in [README Install](README.md#install), start API, PostgreSQL, Redis and the ARQ worker, and supply any required model credentials. Provider calls may cost money. This path was not verified by the offline walkthrough.
+Prerequisites before these actions: install the full Python 3.12+ service dependencies, configure the environment described in [README full-stack setup](README.md#run-the-full-stack-needs-api-keys), start API, PostgreSQL, Redis and the ARQ worker, and supply any required model credentials. Provider calls may cost money. This path was not verified by the offline walkthrough.
 
 Run the full frontend with `streamlit run frontend/app.py` with `DEMO_MODE` unset/false. Then upload a document on the upload page, inspect extraction-stage SSE at `/api/v1/jobs/{job_id}/events`, use Agent Trace for `/api/v1/agent-search/stream`, and use Review for low-confidence handoff. Backend failure is not successful fixture extraction. See the existing [product API reference](docs/productization_api.md) for review endpoints and roles. Swagger at `http://localhost:8000/docs` exists only after your API starts.
 
@@ -44,4 +44,4 @@ python scripts/audit_portfolio_claims.py
 pytest tests/frontend/test_fixture_explorer.py tests/frontend/test_comparison_samples.py --no-cov -q
 ```
 
-Full test prerequisites differ from the lightweight demo environment. See README Tests for the configured suite. An optional owner recording should follow [the human checklist](docs/media/VIDEO-HUMAN-CHECKLIST.md); no hosted recording or runnable public explorer is asserted here.
+Full test prerequisites differ from the lightweight demo environment. See [README, Run the tests](README.md#run-the-tests) for the configured suite. An optional owner recording should follow [the human checklist](docs/media/VIDEO-HUMAN-CHECKLIST.md); no hosted recording or runnable public explorer is asserted here.
