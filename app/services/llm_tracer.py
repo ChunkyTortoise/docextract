@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import logging
 import time
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
@@ -12,6 +13,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.langsmith_tracing import emit_rag_trace  # noqa: E402
 from app.observability import emit_llm_metrics  # noqa: E402 — circular-safe lazy import
+
+logger = logging.getLogger(__name__)
 
 # In-memory store for test/eval mode
 _in_memory_traces: list[dict] = []
@@ -230,10 +233,13 @@ async def _persist_trace(db: AsyncSession, data: dict) -> None:
             status=data.get("status", "success"),
             error_message=data.get("error_message"),
         )
-        db.add(trace)
-        await db.flush()
+        # SAVEPOINT: a failed flush rolls back only this insert. Without it the shared
+        # session is left in a failed state (PendingRollbackError) and every later
+        # query by the caller breaks.
+        async with db.begin_nested():
+            db.add(trace)
     except Exception:
-        pass  # Tracing must never break the main flow
+        logger.debug("trace persistence failed; continuing without it", exc_info=True)
 
 
 def hash_prompt(text: str) -> str:

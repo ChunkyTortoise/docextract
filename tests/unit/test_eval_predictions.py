@@ -15,6 +15,7 @@ from scripts.eval_predictions import (
     attach_predictions,
     build_artifact,
     critical_fields,
+    failing_cases,
     generate,
     load_predictions,
     mean_agreement,
@@ -139,3 +140,27 @@ def test_golden_set_has_critical_tags_and_expected_output() -> None:
     cases = [c for c in lines if "_meta" not in c]
     assert cases and all(isinstance(c["expected_output"], dict) for c in cases)
     assert any(critical_fields(c) for c in cases)
+
+
+def test_load_predictions_rejects_mismatched_revision_or_prompt_version(tmp_path: Path) -> None:
+    path = _write(tmp_path, {"a": {"data": {}, "error": None}})
+    cases = [_case("a")]
+    assert load_predictions(
+        path, cases, expect_revision="abc123", expect_prompt_version="builtin-defaults"
+    )
+    with pytest.raises(PredictionError, match="revision"):
+        load_predictions(path, cases, expect_revision="def456")
+    with pytest.raises(PredictionError, match="prompt_version"):
+        load_predictions(path, cases, expect_prompt_version="other")
+
+
+def test_single_wrong_case_is_caught_even_when_the_mean_clears_the_floor() -> None:
+    right = dict(_case("a")["expected_output"])
+    cases = [_case(f"c{i}") for i in range(9)] + [_case("wrong")]
+    preds = {c["id"]: {"data": dict(right), "error": None} for c in cases}
+    preds["wrong"] = {"data": {}, "error": None}
+    attached = attach_predictions(cases, preds)
+    mean, _ = mean_agreement(attached)
+    assert mean >= 0.85
+    assert [cid for cid, _ in failing_cases(attached, 0.5)] == ["wrong"]
+    assert failing_cases(attach_predictions(cases[:9], preds), 0.5) == []

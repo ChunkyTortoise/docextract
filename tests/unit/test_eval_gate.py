@@ -15,10 +15,12 @@ from scripts.eval_gate import (
     build_pr_comment,
     check_thresholds,
     extract_baseline_metrics,
+    extract_flat_floored_metrics,
     extract_judge_metrics,
     extract_promptfoo_metrics,
     extract_ragas_metrics,
     extract_replay_metrics,
+    is_improved,
     load_json,
 )
 
@@ -279,3 +281,65 @@ def test_build_html_report_fail_badge_and_table() -> None:
     assert "FAIL" in html
     assert "#cf222e" in html  # red badge color
     assert "Threshold Failures" in html
+
+
+# ---------------------------------------------------------------------------
+# is_improved (drives the baseline-bump PR via GITHUB_OUTPUT)
+# ---------------------------------------------------------------------------
+
+
+def test_metric_missing_from_baseline_is_not_an_improvement() -> None:
+    combined = {"promptfoo_pass_rate": 0.95, "extraction_f1": 0.95}
+    baseline = {"extraction_f1": 0.95}
+    assert is_improved(combined, baseline, []) is False
+
+
+def test_real_improvement_over_stored_baseline_is_detected() -> None:
+    assert is_improved({"extraction_f1": 0.97}, {"extraction_f1": 0.95}, []) is True
+    assert is_improved({"extraction_f1": 0.955}, {"extraction_f1": 0.95}, []) is False
+
+
+def test_failures_block_improvement() -> None:
+    failures = [{"metric": "faithfulness", "value": 0.1, "reason": "x"}]
+    assert is_improved({"extraction_f1": 0.99}, {"extraction_f1": 0.9}, failures) is False
+
+
+def test_flat_floored_metrics_read_from_accepted_baseline() -> None:
+    data = {"promptfoo_pass_rate": 0.9, "faithfulness": 0.88, "overall_score": 0.95, "junk": "x"}
+    assert extract_flat_floored_metrics(data) == {
+        "promptfoo_pass_rate": 0.9,
+        "faithfulness": 0.88,
+    }
+    assert extract_flat_floored_metrics(None) == {}
+
+
+def test_main_writes_improved_false_when_baseline_lacks_promptfoo(tmp_path: Path, monkeypatch) -> None:
+    from scripts import eval_gate
+
+    (tmp_path / "pf.json").write_text(
+        json.dumps({"results": {"stats": {"successes": 19, "failures": 1}}})
+    )
+    (tmp_path / "ragas.json").write_text(
+        json.dumps(
+            {"metrics": {"faithfulness": 0.9, "answer_relevancy": 0.9, "context_precision": 0.9}}
+        )
+    )
+    (tmp_path / "judge.json").write_text(json.dumps({"pass_rate": 0.9, "avg_scores": {}}))
+    (tmp_path / "replay.json").write_text(json.dumps({"field_acc_combined": 0.95}))
+    (tmp_path / "base.json").write_text(json.dumps({"overall_score": 0.95}))
+    gh_out = tmp_path / "gh_output"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(gh_out))
+    monkeypatch.setattr(eval_gate, "VARIANCE_BASELINE_PATH", tmp_path / "none.json")
+    argv = [
+        "eval_gate.py",
+        "--promptfoo", str(tmp_path / "pf.json"),
+        "--ragas", str(tmp_path / "ragas.json"),
+        "--judge", str(tmp_path / "judge.json"),
+        "--replay", str(tmp_path / "replay.json"),
+        "--baseline", str(tmp_path / "base.json"),
+        "--out", str(tmp_path / "out" / "scores.json"),
+        "--report", str(tmp_path / "out" / "r.html"),
+    ]
+    monkeypatch.setattr("sys.argv", argv)
+    eval_gate.main()
+    assert "improved=false" in gh_out.read_text()

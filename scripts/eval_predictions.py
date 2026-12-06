@@ -147,8 +147,19 @@ async def generate(
     return dict(pairs), ",".join(sorted(models)) or "unknown"
 
 
-def load_predictions(path: Path, cases: list[dict]) -> dict[str, dict[str, Any]]:
-    """Load and validate a predictions artifact against the cases that will be graded."""
+def load_predictions(
+    path: Path,
+    cases: list[dict],
+    *,
+    expect_revision: str | None = None,
+    expect_prompt_version: str | None = None,
+) -> dict[str, dict[str, Any]]:
+    """Load and validate a predictions artifact against the cases that will be graded.
+
+    When *expect_revision* / *expect_prompt_version* are given, the artifact must have
+    been produced by that code revision and prompt file, so stale predictions cannot be
+    graded as if they came from the current checkout.
+    """
     if not path.exists():
         raise PredictionError(f"predictions artifact not found: {path}")
     try:
@@ -160,6 +171,16 @@ def load_predictions(path: Path, cases: list[dict]) -> dict[str, dict[str, Any]]
     for key in ("source_revision", "prompt_version", "model"):
         if not artifact.get(key):
             raise PredictionError(f"predictions artifact lacks {key!r}")
+    if expect_revision and artifact["source_revision"] != expect_revision:
+        raise PredictionError(
+            f"predictions come from revision {artifact['source_revision']!r}, "
+            f"expected {expect_revision!r}"
+        )
+    if expect_prompt_version and artifact["prompt_version"] != expect_prompt_version:
+        raise PredictionError(
+            f"predictions used prompt_version {artifact['prompt_version']!r}, "
+            f"expected {expect_prompt_version!r}"
+        )
     preds = artifact.get("predictions")
     if not isinstance(preds, dict):
         raise PredictionError("predictions artifact lacks a 'predictions' object")
@@ -196,6 +217,16 @@ def agreement(case: dict) -> float | None:
     if not isinstance(expected, dict):
         return None
     return score_extraction(output_under_test(case), expected, critical_fields(case))
+
+
+def failing_cases(cases: list[dict], case_floor: float) -> list[tuple[str, float]]:
+    """(id, score) for every scored case below *case_floor*; the mean can hide these."""
+    out = []
+    for case in cases:
+        score = agreement(case)
+        if score is not None and score < case_floor:
+            out.append((str(case.get("id")), score))
+    return out
 
 
 def mean_agreement(cases: list[dict]) -> tuple[float, int]:
@@ -236,6 +267,17 @@ def main() -> None:
         "--predictions", type=Path, default=REPO_ROOT / "eval_artifacts" / "predictions.json"
     )
     c.add_argument("--floor", type=float, default=0.80)
+    c.add_argument(
+        "--case-floor",
+        type=float,
+        default=0.5,
+        help="also fail when any single case scores below this (the mean can hide a wrong case)",
+    )
+    c.add_argument(
+        "--ignore-provenance",
+        action="store_true",
+        help="skip the source_revision / prompt_version match against this checkout",
+    )
 
     args = parser.parse_args()
     cases = _load_cases(args.golden, args.adv)
@@ -255,15 +297,28 @@ def main() -> None:
         return
 
     try:
-        preds = load_predictions(args.predictions, cases)
+        preds = load_predictions(
+            args.predictions,
+            cases,
+            expect_revision=None if args.ignore_provenance else source_revision(),
+            expect_prompt_version=None if args.ignore_provenance else prompt_version(),
+        )
     except PredictionError as exc:
         print(f"FAIL: {exc}", file=sys.stderr)
         sys.exit(1)
-    scored = mean_agreement(attach_predictions(cases, preds))
-    mean, n = scored
+    attached = attach_predictions(cases, preds)
+    mean, n = mean_agreement(attached)
     print(f"mean weighted field accuracy {mean:.4f} over {n} cases (floor {args.floor})")
     if n == 0 or mean < args.floor:
         print("FAIL: predictions disagree with expected_output below the floor", file=sys.stderr)
+        sys.exit(1)
+    bad = failing_cases(attached, args.case_floor)
+    if bad:
+        shown = ", ".join(f"{cid}={score:.2f}" for cid, score in bad[:10])
+        print(
+            f"FAIL: {len(bad)} case(s) below the per-case floor {args.case_floor}: {shown}",
+            file=sys.stderr,
+        )
         sys.exit(1)
 
 

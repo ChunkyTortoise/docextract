@@ -85,7 +85,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
-      contents: write # push updated baseline on main
+      contents: write # push the baseline-bump branch (never main)
       pull-requests: write # comment PR diffs
       issues: write # open drift issues from cron
     steps:
@@ -139,7 +139,7 @@ jobs:
       - name: Check predictions against expected output (no model call)
         run: |
           python scripts/eval_predictions.py check \
-            --golden evals/golden_set.jsonl \
+            --golden evals/golden_set.jsonl --adv \
             --predictions eval_artifacts/predictions.json --floor 0.85
       # ── Ragas: RAG-specific metrics (faithfulness, relevancy, precision) ──
       - name: Run Ragas eval
@@ -166,8 +166,9 @@ jobs:
       # ── Gate: enforce floors + relative drop vs baseline ──
       - name: Compare to baseline and enforce thresholds
         id: gate
-        env:
-          GITHUB_OUTPUT: ${{ env.GITHUB_OUTPUT }}
+        # Do not override GITHUB_OUTPUT here: the runner sets it for every step, and
+        # `${{ env.GITHUB_OUTPUT }}` is empty in expression context, which blanked it
+        # and silently dropped the improved/overall_score outputs.
         run: |
           python scripts/eval_gate.py \
             --promptfoo eval_artifacts/promptfoo.json \
@@ -191,6 +192,11 @@ jobs:
         with:
           path: eval_artifacts/pr_comment.md
       # ── Propose a baseline bump as a pull request (never a direct push to main) ──
+      # Caveats: this needs the repo setting "Allow GitHub Actions to create and approve
+      # pull requests" (Settings > Actions > General). A PR opened with GITHUB_TOKEN does
+      # not trigger other workflows, so required CI checks will not run on it. Close and
+      # reopen the PR (or push a commit as a user) to start CI before merging. Using a PAT or
+      # app token would avoid that, but needs a new secret, so it is deliberately not done.
       - name: Propose baseline bump (pull request)
         if: >
           github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.gate.outputs.improved == 'true'
