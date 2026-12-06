@@ -37,10 +37,12 @@ def trace_cost_usd(trace: LLMTrace) -> float | None:
     Returns None when the model has no price entry or token counts are missing,
     so unknown calls are left out of averages instead of being guessed.
     """
-    costs = COST_PER_1M.get(trace.model)
-    if costs is None or trace.input_tokens is None or trace.output_tokens is None:
+    costs = COST_PER_1M.get(str(trace.model))
+    input_tokens: int | None = trace.input_tokens  # type: ignore[assignment]
+    output_tokens: int | None = trace.output_tokens  # type: ignore[assignment]
+    if costs is None or input_tokens is None or output_tokens is None:
         return None
-    return (trace.input_tokens * costs["input"] + trace.output_tokens * costs["output"]) / 1_000_000
+    return (input_tokens * costs["input"] + output_tokens * costs["output"]) / 1_000_000
 
 
 @router.get("/llm", response_model=LLMMetricsResponse)
