@@ -94,4 +94,3 @@ The same `mcp_server.py` works with any MCP-compatible host. For Cursor or other
 ## Related Projects
 
 - **[mcp-server-toolkit](https://github.com/ChunkyTortoise/mcp-server-toolkit)**: a Python library of decorators for MCP tools (token auth with scopes, caching, per-caller rate limits, OpenTelemetry). Its README installs from source. This server's `mcp_server.py` does not use the toolkit.
-<!-- TODO(Cayman): confirm which mcp-server-toolkit version is on PyPI and add the pip command back if it installs. -->
