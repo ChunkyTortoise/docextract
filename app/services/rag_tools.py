@@ -80,7 +80,7 @@ class RagTools:
                 .order_by("distance")
                 .limit(top_k)
             )
-            if doc_ids:
+            if doc_ids is not None:
                 import uuid as uuid_mod
 
                 uuid_list = [uuid_mod.UUID(d) for d in doc_ids]
@@ -129,7 +129,7 @@ class RagTools:
 
         try:
             stmt = select(ExtractedRecord).order_by(desc(ExtractedRecord.created_at)).limit(10_000)
-            if doc_ids:
+            if doc_ids is not None:
                 import uuid as uuid_mod
 
                 uuid_list = [uuid_mod.UUID(d) for d in doc_ids]
@@ -194,7 +194,7 @@ class RagTools:
         from app.services.graph_rag.store import search_graph as store_search_graph
 
         try:
-            allowed = {str(d) for d in doc_ids} if doc_ids else None
+            allowed = {str(d) for d in doc_ids} if doc_ids is not None else None
             fetch_k = max(top_k * 5, 50) if allowed else top_k
             hits = store_search_graph(query, k=fetch_k)
             if allowed is not None:
@@ -276,8 +276,15 @@ class RagTools:
     # Metadata lookup
     # ------------------------------------------------------------------
 
-    async def lookup_metadata(self, doc_id: str) -> dict:
-        """Retrieve document-level metadata for a given doc_id."""
+    async def lookup_metadata(self, doc_id: str, allowed_doc_ids: list[str] | None = None) -> dict:
+        """Retrieve document-level metadata for a given doc_id.
+
+        When *allowed_doc_ids* is not None, only those documents may be read; any
+        other doc_id (or an empty allow-list) returns an empty dict.
+        """
+        if allowed_doc_ids is not None and str(doc_id) not in {str(d) for d in allowed_doc_ids}:
+            logger.warning("lookup_metadata denied: doc_id outside caller scope")
+            return {}
         if self._db is None:
             logger.warning("lookup_metadata called without DB session")
             return {}

@@ -231,12 +231,17 @@ class AgenticRAG:
         action = str(think_data.get("action", "search_hybrid"))
         action_input: dict = dict(think_data.get("action_input", {}))
 
-        if doc_ids and "doc_ids" not in action_input:
-            action_input["doc_ids"] = doc_ids
+        # The caller's scope always wins over anything the model sent, including
+        # an empty list. None means the caller imposed no scope.
+        if doc_ids is not None:
+            action_input["doc_ids"] = list(doc_ids)
 
         # ---- ACT: execute the tool ----
         tool_results, observation = await self._execute_tool(
-            action, action_input, accumulated_results=state.accumulated_results
+            action,
+            action_input,
+            accumulated_results=state.accumulated_results,
+            scope_doc_ids=doc_ids,
         )
 
         if tool_results:
@@ -471,11 +476,18 @@ class AgenticRAG:
         action: str,
         action_input: dict,
         accumulated_results: list[SearchResult] | None = None,
+        scope_doc_ids: list[str] | None = None,
     ) -> tuple[list[SearchResult], str]:
-        """Execute a named tool and return (results, observation_summary)."""
+        """Execute a named tool and return (results, observation_summary).
+
+        *scope_doc_ids* is the caller's document scope. When not None it overrides any
+        doc_ids in *action_input* and also bounds lookup_metadata.
+        """
         query = str(action_input.get("query", ""))
         top_k = int(action_input.get("top_k", 5))
         doc_ids: list[str] | None = action_input.get("doc_ids")
+        if scope_doc_ids is not None:
+            doc_ids = list(scope_doc_ids)
         alpha = float(action_input.get("alpha", 0.5))
 
         try:
@@ -493,7 +505,9 @@ class AgenticRAG:
                 results = await self._tools.search_graph(query=query, top_k=top_k, doc_ids=doc_ids)
             elif action == "lookup_metadata":
                 doc_id = str(action_input.get("doc_id", query))
-                meta = await self._tools.lookup_metadata(doc_id)
+                if scope_doc_ids is not None and doc_id not in {str(d) for d in scope_doc_ids}:
+                    return [], f"Metadata for {doc_id}: denied (outside requested document scope)"
+                meta = await self._tools.lookup_metadata(doc_id, allowed_doc_ids=scope_doc_ids)
                 observation = f"Metadata for {doc_id}: {json.dumps(meta)}"
                 return [], observation
             elif action == "rerank_results":
