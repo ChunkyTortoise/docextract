@@ -10,7 +10,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from frontend.dashboard_helpers import guard_demo_mode_dashboard, show_synthetic_seed_banner
-from frontend.theme import PLOTLY_DARK
+from frontend.theme import MUTED, PLOTLY_LAYOUT, SERIES
 
 DIM_LABELS = {
     "completeness": "Completeness",
@@ -19,10 +19,10 @@ DIM_LABELS = {
     "format_compliance": "Format Compliance",
 }
 DIM_COLORS = {
-    "completeness": "#3498db",
-    "field_accuracy": "#2ecc71",
-    "hallucination_absence": "#e74c3c",
-    "format_compliance": "#9b59b6",
+    "completeness": SERIES[0],
+    "field_accuracy": SERIES[1],
+    "hallucination_absence": SERIES[2],
+    "format_compliance": SERIES[3],
 }
 
 
@@ -142,16 +142,16 @@ def render() -> None:
                 y=scores,
                 mode="lines+markers",
                 name="Composite EWMA",
-                line=dict(color="#3498db", width=2),
+                line=dict(color=SERIES[0], width=2),
                 marker=dict(size=4),
                 fill="tozeroy",
-                fillcolor="rgba(52,152,219,0.1)",
+                fillcolor="rgba(47,69,216,0.08)",
             )
         )
         fig_line.add_hline(
             y=0.80,
             line_dash="dash",
-            line_color="rgba(255,255,255,0.3)",
+            line_color=MUTED,
             annotation_text="80% target",
             annotation_position="bottom right",
         )
@@ -160,7 +160,7 @@ def render() -> None:
             xaxis_title="Date",
             height=320,
             margin=dict(t=20, b=20),
-            **PLOTLY_DARK,
+            **PLOTLY_LAYOUT,
         )
         st.plotly_chart(fig_line, use_container_width=True)
     else:
@@ -189,7 +189,7 @@ def render() -> None:
         xaxis_title="Dimension",
         height=320,
         margin=dict(t=20, b=20),
-        **PLOTLY_DARK,
+        **PLOTLY_LAYOUT,
     )
     st.plotly_chart(fig_bar, use_container_width=True)
 
@@ -216,7 +216,7 @@ def render() -> None:
             height=320,
             margin=dict(t=20, b=20),
             legend=dict(orientation="h", yanchor="bottom", y=-0.35),
-            **PLOTLY_DARK,
+            **PLOTLY_LAYOUT,
         )
         st.plotly_chart(fig_multi, use_container_width=True)
 

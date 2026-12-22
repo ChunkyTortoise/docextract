@@ -2,6 +2,8 @@
 
 import hmac
 import os
+from importlib import import_module
+from typing import Any
 
 import streamlit as st
 
@@ -15,6 +17,9 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 apply_theme()
+
+# Pages whose module name differs from their title.
+_MODULES = {"Demo": "demo_sandbox"}
 
 DEMO_MODE = os.getenv("DEMO_MODE", "").lower() in ("true", "1", "yes")
 
@@ -66,121 +71,80 @@ def init_session_state() -> None:
             st.session_state[key] = value
 
 
+def _page(title: str, icon: str, function: str = "render", **options: Any) -> Any:
+    """Build a page that imports its module only when it is opened."""
+    slug = title.lower().replace(" ", "_")
+    module = _MODULES.get(title, slug)
+
+    def run() -> None:
+        getattr(import_module(f"frontend.pages.{module}"), function)()
+
+    return st.Page(run, title=title, icon=f":material/{icon}:", url_path=slug, **options)
+
+
+def build_pages() -> dict[str, list[Any]]:
+    """Return sidebar sections. Demo mode omits pages that would show seed data."""
+    documents = [
+        _page("Upload", "upload_file", default=not DEMO_MODE),
+        _page("Progress", "hourglass_top"),
+        _page("Results", "fact_check"),
+        _page("Records", "folder_open"),
+        _page("Review", "rate_review"),
+    ]
+    explore = [
+        _page("Demo", "ink_highlighter", "show", default=DEMO_MODE),
+        _page("Agent Trace", "account_tree"),
+        _page("Architecture", "schema", "show"),
+    ]
+    # Hiring-path DEMO_MODE: hide synthetic-seed dashboards so reviewers
+    # never bounce on mock Evaluation/Cost/Quality without live API data.
+    if DEMO_MODE:
+        return {"Explore": explore, "Documents": documents}
+
+    documents.insert(1, _page("Batch Upload", "drive_folder_upload"))
+    return {
+        "Documents": documents,
+        "Operations": [
+            _page("Dashboard", "bar_chart"),
+            _page("Cost Dashboard", "payments"),
+            _page("ROI", "trending_up"),
+        ],
+        "Quality": [
+            _page("Evaluation", "grading"),
+            _page("Quality Monitor", "monitoring"),
+            _page("Prompt Lab", "experiment"),
+        ],
+        "Explore": explore,
+    }
+
+
 def main() -> None:
     init_session_state()
 
     if not authenticate():
         return
 
-    if DEMO_MODE:
-        st.info("Demo mode - read-only access")
+    pages = build_pages()
+    # Hidden because .streamlit/config.toml turns off built-in navigation, which
+    # would otherwise list pages/ files that DEMO_MODE leaves out.
+    current = st.navigation(pages, position="hidden")
 
-    # Sidebar navigation
+    # Pages request a move by setting nav_target to a page title and rerunning.
+    target = st.session_state.pop("nav_target", None)
+    if target and target != current.title:
+        for page in (page for group in pages.values() for page in group):
+            if page.title == target:
+                st.switch_page(page)
+
     with st.sidebar:
-        st.title("DocExtract AI")
-        st.caption("AI Document Processing")
-        st.divider()
-
-        # Hiring-path DEMO_MODE: hide synthetic-seed dashboards so reviewers
-        # never bounce on mock Evaluation/Cost/Quality without live API data.
+        for section, group in pages.items():
+            st.markdown(f"**{section}**")
+            for page in group:
+                st.page_link(page)
         if DEMO_MODE:
-            pages = [
-                "Demo",
-                "Upload",
-                "Progress",
-                "Results",
-                "Records",
-                "Review",
-                "Architecture",
-                "Agent Trace",
-            ]
-        else:
-            pages = [
-                "Upload",
-                "Batch Upload",
-                "Progress",
-                "Results",
-                "Records",
-                "Review",
-                "ROI",
-                "Dashboard",
-                "Cost Dashboard",
-                "Demo",
-                "Architecture",
-                "Evaluation",
-                "Prompt Lab",
-                "Agent Trace",
-                "Quality Monitor",
-            ]
-        default_idx = 0
-        if "nav_target" in st.session_state:
-            target = st.session_state.pop("nav_target")
-            if target in pages:
-                default_idx = pages.index(target)
+            st.caption("Demo mode: read-only access")
 
-        page = st.radio("Navigate", pages, index=default_idx)
-
-    # Route to page
-    if page == "Upload":
-        from frontend.pages.upload import render
-
-        render()
-    elif page == "Batch Upload":
-        from frontend.pages.batch_upload import render
-
-        render()
-    elif page == "Progress":
-        from frontend.pages.progress import render
-
-        render()
-    elif page == "Results":
-        from frontend.pages.results import render
-
-        render()
-    elif page == "Records":
-        from frontend.pages.records import render
-
-        render()
-    elif page == "Review":
-        from frontend.pages.review import render
-
-        render()
-    elif page == "ROI":
-        from frontend.pages.roi import render
-
-        render()
-    elif page == "Dashboard":
-        from frontend.pages.dashboard import render
-
-        render()
-    elif page == "Cost Dashboard":
-        from frontend.pages.cost_dashboard import render
-
-        render()
-    elif page == "Demo":
-        from frontend.pages.demo_sandbox import show
-
-        show()
-    elif page == "Architecture":
-        from frontend.pages.architecture import show
-
-        show()
-    elif page == "Evaluation":
-        from frontend.pages.evaluation import render
-
-        render()
-    elif page == "Prompt Lab":
-        from frontend.pages.prompt_lab import render
-
-        render()
-    elif page == "Agent Trace":
-        from frontend.pages.agent_trace import render
-
-        render()
-    elif page == "Quality Monitor":
-        from frontend.pages import quality_monitor
-
-        quality_monitor.render()
+    current.run()
 
 
 if __name__ == "__main__":

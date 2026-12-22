@@ -8,7 +8,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from frontend.dashboard_helpers import guard_demo_mode_dashboard, show_synthetic_seed_banner
-from frontend.theme import PLOTLY_DARK
+from frontend.theme import MUTED, PLOTLY_LAYOUT, SERIES
 
 # ---------------------------------------------------------------------------
 # Mock data helpers (used when no real eval data is available)
@@ -17,10 +17,10 @@ from frontend.theme import PLOTLY_DARK
 _METRICS = ["context_recall", "faithfulness", "answer_relevancy", "llm_judge"]
 
 _METRIC_COLORS = {
-    "context_recall": "#3498db",
-    "faithfulness": "#2ecc71",
-    "answer_relevancy": "#e67e22",
-    "llm_judge": "#9b59b6",
+    "context_recall": SERIES[0],
+    "faithfulness": SERIES[1],
+    "answer_relevancy": SERIES[2],
+    "llm_judge": SERIES[3],
 }
 
 
@@ -217,7 +217,7 @@ def render() -> None:
     fig.add_hline(
         y=0.7,
         line_dash="dash",
-        line_color="red",
+        line_color=MUTED,
         annotation_text="Pass threshold (0.70)",
         annotation_position="bottom right",
     )
@@ -227,7 +227,7 @@ def render() -> None:
         yaxis=dict(range=[0, 1.05]),
         legend=dict(orientation="h", yanchor="bottom", y=1.02),
         height=400,
-        **PLOTLY_DARK,
+        **PLOTLY_LAYOUT,
     )
     st.plotly_chart(fig, use_container_width=True)
 

@@ -4,6 +4,8 @@ from __future__ import annotations
 import tomllib
 from pathlib import Path
 
+from frontend.theme import ACTION, INK, RULE
+
 CONFIG_PATH = Path(__file__).resolve().parents[2] / ".streamlit" / "config.toml"
 
 
@@ -13,18 +15,23 @@ def _load() -> dict:
 
 
 def test_auto_page_nav_is_hidden() -> None:
-    # frontend/app.py drives navigation with its own radio; the auto-built
-    # pages/ list would duplicate it and expose pages DEMO_MODE hides.
+    # frontend/app.py declares navigation with st.navigation; the auto-built
+    # pages/ list would expose pages DEMO_MODE hides.
     assert _load()["client"]["showSidebarNavigation"] is False
 
 
-def test_theme_is_unchanged() -> None:
+def test_theme_matches_the_stylesheet() -> None:
     theme = _load()["theme"]
     assert theme == {
-        "base": "dark",
-        "primaryColor": "#06B6D4",
-        "backgroundColor": "#0A1215",
-        "secondaryBackgroundColor": "#0D1A1F",
-        "textColor": "#E2E8F0",
-        "font": "sans serif",
+        "base": "light",
+        "primaryColor": ACTION,
+        "backgroundColor": "#E6EAED",
+        "secondaryBackgroundColor": "#F6F8F9",
+        "textColor": INK,
+        "borderColor": RULE,
+        "font": "Archivo, sans-serif",
+        "headingFont": "Archivo, sans-serif",
+        "baseRadius": "4px",
+        "codeTextColor": INK,
+        "codeBackgroundColor": "#F6F8F9",
     }

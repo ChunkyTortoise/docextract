@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+from html import escape
+
 import streamlit as st
 
 from frontend.comparison_samples import DATA_DIR, LABEL
+from frontend.components.document_view import label, meter, render_document_view
+from frontend.components.trace_steps import trace_steps_html
 from frontend.demo_mode import (
     list_demo_doc_types,
     load_demo_agent_trace,
@@ -20,20 +24,23 @@ def _set_recorded_search_complete(completed: bool) -> None:
 
 
 def show() -> None:
-    st.title("Document to data.")
-    st.caption("DOCEXTRACT / FIXTURE EXPLORER")
-    st.info("Fixture mode: inspect stored JSON outputs. No upload, model call, or database.")
+    st.title("Document to data")
+    st.markdown(
+        "Point at a value to find it on the page. These are stored sample outputs: "
+        "nothing is uploaded and no model runs."
+    )
     extract_tab, search_tab, trace_tab, eval_tab, cost_tab = st.tabs(
         ["Fields", "Search", "Trace", "Eval", "Cost"]
     )
 
     with extract_tab:
-        doc_type = st.selectbox("Document sample", list_demo_doc_types(), format_func=str.title)
+        picker, _ = st.columns([1, 2])
+        doc_type = picker.selectbox("Document sample", list_demo_doc_types(), format_func=str.title)
         result = load_demo_extraction(doc_type)
-        st.subheader(f"{result['document_type'].title()} / structured result")
+        render_document_view(result)
         st.caption(
-            f"Source: frontend/demo_data/{doc_type}_sample.json | "
-            f"Stored sample: {result['filename']}"
+            "Confidence is the sample's stored score. It is not calibrated accuracy "
+            "or the offline replay score."
         )
         with st.expander("Compare a synthetic source sample"):
             comparison = (DATA_DIR / "comparison" / f"{doc_type}.html").read_text()
@@ -46,27 +53,30 @@ def show() -> None:
                 mime="text/html",
                 key=f"comparison_download_{doc_type}",
             )
-        st.table(
-            [
-                {
-                    "Field": key.replace("_", " ").title(),
-                    "Stored value": str(value)
-                    if not isinstance(value, list)
-                    else f"{len(value)} entries (see JSON)",
-                    "Sample confidence": (
-                        f"{result['field_confidence'][key]:.0%}"
-                        if key in result["field_confidence"]
-                        else "Not supplied"
-                    ),
-                }
-                for key in dict.fromkeys([*result["field_confidence"], *result["extracted_data"]])
-                for value in [result["extracted_data"][key]]
-            ],
-        )
-        st.caption(
-            "These are stored outputs, not an extraction of a document in this session. "
-            "Confidence values are not calibrated accuracy or the offline replay score."
-        )
+        with st.expander("View the fields as a table"):
+            st.table(
+                [
+                    {
+                        "Field": key.replace("_", " ").title(),
+                        "Stored value": str(value)
+                        if not isinstance(value, list)
+                        else f"{len(value)} entries (see JSON)",
+                        "Sample confidence": (
+                            f"{result['field_confidence'][key]:.0%}"
+                            if key in result["field_confidence"]
+                            else "Not supplied"
+                        ),
+                    }
+                    for key in dict.fromkeys(
+                        [*result["field_confidence"], *result["extracted_data"]]
+                    )
+                    for value in [result["extracted_data"][key]]
+                ],
+            )
+            st.caption(
+                f"Source: frontend/demo_data/{doc_type}_sample.json. "
+                f"Stored sample: {result['filename']}"
+            )
         with st.expander("Inspect the complete fixture JSON"):
             st.json(result)
         st.markdown(
@@ -115,15 +125,10 @@ def show() -> None:
             "Static agent_trace_demo.json. These steps and confidence values are fixture data, "
             "not a trace captured from this session."
         )
-        st.write(trace["question"])
-        for step in trace["reasoning_trace"]:
-            with st.expander(f"Step {step['step']}: {step['action']}", expanded=step["step"] == 1):
-                st.markdown("**Stored reasoning**")
-                st.write(step["thought"])
-                st.code(f"{step['action']}({step['action_input']})", language="python")
-                st.text(step["observation"])
+        st.markdown(f"**{trace['question']}**")
+        st.html(trace_steps_html(trace["reasoning_trace"]))
         st.markdown("**Stored answer**")
-        st.text(trace["answer"])
+        st.html(f'<div class="dx-answer">{escape(trace["answer"])}</div>')
 
     with eval_tab:
         result = load_demo_eval()
@@ -132,7 +137,15 @@ def show() -> None:
             "Seeded UI sample, not measured RAGAS performance or the 28-fixture offline replay. "
             "Do not use these sample scores as portfolio metrics."
         )
-        st.json(result)
+        rows = "".join(
+            f'<div class="dx-field"><dt>{escape(label(name))}</dt><dd></dd>'
+            f'<dd class="c">{meter(score)}</dd></div>'
+            for name, score in result["summary"].items()
+            if not isinstance(score, bool)
+        )
+        st.html(f'<dl class="dx-fields dx-scores">{rows}</dl>')
+        with st.expander("Inspect the seeded eval JSON"):
+            st.json(result)
         st.markdown(
             "[Measured offline replay and limitations]"
             "(https://github.com/ChunkyTortoise/docextract/blob/main/docs/retrieval-extraction-evidence.md)"
@@ -144,4 +157,23 @@ def show() -> None:
             "Seeded UI sample, not metered spend, measured savings, or a completed A/B experiment. "
             "No provider is called by this page."
         )
-        st.json(load_demo_cost())
+        cost = load_demo_cost()
+        st.dataframe(
+            [
+                {
+                    "Model": row["model"],
+                    "Operation": label(row["operation"]),
+                    "Requests": row["requests"],
+                    "Sample cost": row["total_cost"],
+                    "Average latency": row["avg_latency_ms"],
+                }
+                for row in cost["by_model"]
+            ],
+            hide_index=True,
+            column_config={
+                "Sample cost": st.column_config.NumberColumn(format="$%.2f"),
+                "Average latency": st.column_config.NumberColumn(format="%d ms"),
+            },
+        )
+        with st.expander("Inspect the seeded cost JSON"):
+            st.json(cost)

@@ -23,7 +23,7 @@ def render_demo_mode_eval_proof_panel(page_name: str) -> None:
     st.info(
         f"**{page_name}** is hidden in demo mode because it would show synthetic seed "
         "data, not measured telemetry.\n\n"
-        "For hireability proof without API keys, see the **Eval gate** section in the "
+        "For measured results you can check without API keys, see the **Eval gate** section in the "
         "[README](https://github.com/ChunkyTortoise/docextract#eval-gate): "
         "28-case offline CI replay (95.5% weighted field accuracy), "
         "200-case versioned corpus, and [eval-methodology.md]"
@@ -31,7 +31,7 @@ def render_demo_mode_eval_proof_panel(page_name: str) -> None:
         "To populate live charts, deploy with `DEMO_MODE` unset, API keys configured, "
         "and Langfuse enabled per [langfuse-demo-trace.md]"
         "(https://github.com/ChunkyTortoise/docextract/blob/main/docs/runbooks/langfuse-demo-trace.md).",
-        icon="📊",
+        icon=":material/monitoring:",
     )
 
 
@@ -48,4 +48,4 @@ def show_synthetic_seed_banner(extra: str = "") -> None:
     message = SYNTHETIC_SEED_LABEL
     if extra:
         message = f"{message} {extra}"
-    st.info(message, icon="🔬")
+    st.info(message, icon=":material/science:")

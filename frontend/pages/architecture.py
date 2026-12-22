@@ -1,59 +1,69 @@
-"""Architecture diagram page (Mermaid via st.markdown)."""
+"""Architecture page: the request paths, and what runs beside them."""
 
 import streamlit as st
 
+# (title, note, css class, [(stage, detail)])
+_LANES = [
+    (
+        "Ingest",
+        "What happens to an uploaded document.",
+        "",
+        [
+            ("Upload", "PDF or image"),
+            ("FastAPI", "Accepts and queues"),
+            ("ARQ worker", "Runs the job"),
+            ("Classify, extract", "Two-pass extraction"),
+            ("Validate", "Pydantic schemas"),
+            ("pgvector", "HNSW index"),
+        ],
+    ),
+    (
+        "Ask",
+        "How a question gets an answer.",
+        "",
+        [
+            ("Question", "Streamlit or API client"),
+            ("Retrieve", "Vector, BM25 or hybrid"),
+            ("Ranked chunks", "Passages to reason over"),
+            ("ReAct agent", "Think, act, observe"),
+            ("Answer", "Streamed over SSE"),
+        ],
+    ),
+    (
+        "Check",
+        "Runs in CI, never on a request.",
+        "offline",
+        [
+            ("Offline replay", "28 stored cases"),
+            ("eval-gate.yml", "Compares scores"),
+            ("baseline.json", "Accepted baseline"),
+        ],
+    ),
+]
+
+
+def _lane_html(title: str, note: str, css: str, stages: list[tuple[str, str]]) -> str:
+    items = "".join(f"<li>{stage}<span>{detail}</span></li>" for stage, detail in stages)
+    return (
+        f'<section class="dx-lane {css}"><div><h3>{title}</h3><p>{note}</p></div>'
+        f'<ol class="dx-flow">{items}</ol></section>'
+    )
+
 
 def show() -> None:
-    st.title("Architecture Overview")
-    st.caption("DocExtract AI - eval-gated document intelligence")
+    st.title("Architecture")
+    st.markdown("Two request paths, and an evaluation gate that stays off both of them.")
+    st.html("".join(_lane_html(*lane) for lane in _LANES))
 
-    st.markdown("""
-```mermaid
-graph TD
-    A[PDF / Image Upload] --> B[FastAPI Ingestion]
-    B --> C[ARQ Worker]
-    C --> D[Classify + Two-pass Extract]
-    D --> E[Pydantic Validator]
-    E --> F[(pgvector HNSW)]
-    E --> G[Streamlit / API Client]
+    st.subheader("Observability")
+    st.markdown(
+        "Langfuse traces the worker and the ReAct agent. "
+        "Prometheus reads API metrics from `/metrics`."
+    )
 
-    F --> H{Retrieval}
-    H -->|vector / BM25 / hybrid| I[Ranked Chunks]
-    I --> J[Agentic RAG - ReAct Loop]
-    J --> G
-
-    subgraph Offline CI - not on request path
-        K[28-case offline replay]
-        L[eval-gate.yml]
-        M[(baseline.json)]
-        K --> L
-        L --> M
-    end
-
-    subgraph Observability
-        N[Langfuse traces]
-        O[Prometheus /metrics]
-    end
-
-    C --> N
-    J --> N
-    B --> O
-```
-""")
-
-    st.subheader("Key Design Decisions")
-    cols = st.columns(3)
-    with cols[0]:
-        st.metric("Eval gate", "28 fixtures", "offline CI replay")
-        st.caption("Merge-safe accuracy signal; not inline on upload requests")
-    with cols[1]:
-        st.metric("Agentic RAG", "ReAct loop", "Think → Act → Observe")
-        st.caption("Primary search path; streams reasoning over SSE")
-    with cols[2]:
-        st.metric("Test suite", "1,354 collected", "83% coverage gate")
-        st.caption("Langfuse primary for live trace debugging")
-
-    st.caption(
-        "GraphRAG (opt-in, regex entity graph, file-backed) and semantic cache "
-        "(implemented, default-off, not on extraction hot path) are documented in the README footnotes."
+    st.subheader("Available but off the main path")
+    st.markdown(
+        "GraphRAG is opt-in: a file-backed entity graph built with regex. "
+        "The semantic cache is implemented, off by default, and not on the extraction path. "
+        "The README footnotes cover both."
     )

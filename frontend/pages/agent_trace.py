@@ -7,7 +7,7 @@ from pathlib import Path
 
 import streamlit as st
 
-from frontend.theme import PLOTLY_DARK
+from frontend.theme import MUTED, PLOTLY_LAYOUT, SERIES
 
 
 def render() -> None:
@@ -100,7 +100,7 @@ def _render_trace(result: dict) -> None:
                 t_col, a_col = st.columns(2)
                 with t_col:
                     st.markdown("**Think**")
-                    st.info(thought or "\u2014")
+                    st.write(thought or "No reasoning recorded")
                 with a_col:
                     st.markdown("**Act**")
                     if action:
@@ -116,7 +116,7 @@ def _render_trace(result: dict) -> None:
                     else:
                         st.caption("No action")
                 st.markdown("**Observe**")
-                st.success(observation or "\u2014")
+                st.write(observation or "No observation recorded")
                 st.progress(float(step_confidence), text=f"Confidence: {step_confidence:.0%}")
 
         # Confidence trajectory (only when >1 step)
@@ -132,14 +132,14 @@ def _render_trace(result: dict) -> None:
                         y=confidences,
                         mode="lines+markers",
                         name="Confidence",
-                        line=dict(color="#22c55e", width=2),
+                        line=dict(color=SERIES[0], width=2),
                         marker=dict(size=8),
                     )
                 )
                 fig.add_hline(
                     y=0.8,
                     line_dash="dash",
-                    line_color="orange",
+                    line_color=MUTED,
                     annotation_text="Threshold (0.8)",
                 )
                 fig.update_layout(
@@ -148,7 +148,7 @@ def _render_trace(result: dict) -> None:
                     yaxis=dict(range=[0, 1.05]),
                     height=300,
                     margin=dict(l=0, r=0, t=20, b=0),
-                    **PLOTLY_DARK,
+                    **PLOTLY_LAYOUT,
                 )
                 st.plotly_chart(fig, use_container_width=True)
             except ImportError:

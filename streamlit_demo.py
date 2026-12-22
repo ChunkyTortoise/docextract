@@ -37,17 +37,6 @@ try:
 except ImportError:
     logging.getLogger(__name__).warning("Optional demo theme could not be imported", exc_info=True)
 
-st.markdown(
-    """<style>
-    .block-container { padding-top: 1rem; }
-    @media (max-width: 600px) {
-        h1 { font-size: 1.8rem !important; }
-        h3 { font-size: 1.25rem !important; }
-    }
-    </style>""",
-    unsafe_allow_html=True,
-)
-
 # Run the demo sandbox
 show()
 

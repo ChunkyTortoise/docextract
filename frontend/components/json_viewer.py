@@ -1,16 +1,8 @@
-"""JSON viewer with confidence color coding."""
+"""Extracted fields with their confidence scores."""
 
 import streamlit as st
 
-
-def _confidence_color(confidence: float) -> str:
-    """Return CSS color based on confidence score."""
-    if confidence >= 0.8:
-        return "#2ecc71"  # Green
-    elif confidence >= 0.6:
-        return "#f39c12"  # Yellow/Orange
-    else:
-        return "#e74c3c"  # Red
+from frontend.components.document_view import field_list_html, label
 
 
 def display_extraction(
@@ -18,7 +10,7 @@ def display_extraction(
     confidences: dict | None = None,
     title: str = "Extracted Data",
 ) -> None:
-    """Display extracted data with confidence color coding.
+    """Display extracted data beside any confidence scores that were supplied.
 
     Args:
         data: Extracted field data dict
@@ -31,31 +23,22 @@ def display_extraction(
         st.warning("No data extracted")
         return
 
-    confidences = confidences or {}
+    # Keys starting with an underscore are internal.
+    fields = {k: v for k, v in data.items() if not k.startswith("_") and v is not None}
+    scalars = {k: v for k, v in fields.items() if not isinstance(v, list | dict)}
 
-    for key, value in data.items():
-        if key.startswith("_"):
-            continue  # Skip internal fields
+    if scalars:
+        # field_list_html escapes values: they come from untrusted documents.
+        st.html(field_list_html(scalars, confidences or {}))
 
-        conf = confidences.get(key, 1.0)
-        color = _confidence_color(conf)
-
+    for key, value in fields.items():
         if isinstance(value, list):
-            with st.expander(f"**{key}** ({len(value)} items)"):
-                for i, item in enumerate(value):
+            with st.expander(f"{label(key)} ({len(value)} items)"):
+                for item in value:
                     if isinstance(item, dict):
                         st.json(item)
                     else:
                         st.text(str(item))
         elif isinstance(value, dict):
-            with st.expander(f"**{key}**"):
+            with st.expander(label(key)):
                 st.json(value)
-        elif value is not None:
-            col1, col2 = st.columns([1, 3])
-            with col1:
-                st.markdown(f"**{key}**")
-            with col2:
-                st.markdown(
-                    f'<span style="color:{color}">{value}</span>',
-                    unsafe_allow_html=True,
-                )

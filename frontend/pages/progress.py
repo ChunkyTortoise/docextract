@@ -44,6 +44,7 @@ def render() -> None:
             st.success("Document processing complete!")
             if st.button("View Results"):
                 st.session_state["current_job_id"] = job_id
+                st.session_state["nav_target"] = "Results"
                 st.rerun()
         elif status == "failed":
             st.error(f"Processing failed: {job.get('error_message', 'Unknown error')}")
