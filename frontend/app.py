@@ -77,7 +77,7 @@ def _page(title: str, icon: str, function: str = "render", **options: Any) -> An
     module = _MODULES.get(title, slug)
 
     def run() -> None:
-        getattr(import_module(f"frontend.pages.{module}"), function)()
+        getattr(import_module(f"frontend.views.{module}"), function)()
 
     return st.Page(run, title=title, icon=f":material/{icon}:", url_path=slug, **options)
 
@@ -125,8 +125,8 @@ def main() -> None:
         return
 
     pages = build_pages()
-    # Hidden because .streamlit/config.toml turns off built-in navigation, which
-    # would otherwise list pages/ files that DEMO_MODE leaves out.
+    # Hidden because the sidebar links are drawn below. Page modules live in views/,
+    # not pages/: Streamlit runs files in pages/ directly, before login.
     current = st.navigation(pages, position="hidden")
 
     # Pages request a move by setting nav_target to a page title and rerunning.

@@ -126,7 +126,7 @@ def _fresh_st_stub(session_state: dict | None = None) -> MagicMock:
     form_submit_button returns False by default so the submit path is not
     triggered unless a test explicitly enables it.
     """
-    sys.modules.pop("frontend.pages.batch_upload", None)
+    sys.modules.pop("frontend.views.batch_upload", None)
 
     st = MagicMock(name="streamlit")
 
@@ -154,7 +154,7 @@ def _fresh_st_stub(session_state: dict | None = None) -> MagicMock:
 
 class TestBatchUploadPage:
     def setup_method(self):
-        sys.modules.pop("frontend.pages.batch_upload", None)
+        sys.modules.pop("frontend.views.batch_upload", None)
         sys.modules.pop("frontend.api_client", None)
         sys.modules.pop("frontend.components.progress_bar", None)
 
@@ -165,7 +165,7 @@ class TestBatchUploadPage:
         with patch.dict("os.environ", {"DEMO_MODE": "true"}):
             import importlib
 
-            import frontend.pages.batch_upload as mod
+            import frontend.views.batch_upload as mod
             importlib.reload(mod)
             mod.render()
 
@@ -182,7 +182,7 @@ class TestBatchUploadPage:
         with patch.dict("os.environ", {"DEMO_MODE": "false"}):
             import importlib
 
-            import frontend.pages.batch_upload as mod
+            import frontend.views.batch_upload as mod
             importlib.reload(mod)
             with patch.object(mod, "api", mock_api):
                 with patch.object(mod, "display_progress", MagicMock()):
@@ -207,7 +207,7 @@ class TestBatchUploadPage:
         with patch.dict("os.environ", {"DEMO_MODE": "false"}):
             import importlib
 
-            import frontend.pages.batch_upload as mod
+            import frontend.views.batch_upload as mod
             importlib.reload(mod)
             with patch.object(mod, "api", mock_api):
                 with patch.object(mod, "display_progress", MagicMock()):
@@ -232,7 +232,7 @@ class TestBatchUploadPage:
         with patch.dict("os.environ", {"DEMO_MODE": "false"}):
             import importlib
 
-            import frontend.pages.batch_upload as mod
+            import frontend.views.batch_upload as mod
             importlib.reload(mod)
             with patch.object(mod, "api", mock_api):
                 with patch.object(mod, "display_progress", MagicMock()):

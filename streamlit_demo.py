@@ -20,7 +20,7 @@ os.environ["DEMO_MODE"] = "true"
 
 import streamlit as st
 
-from frontend.pages.demo_sandbox import show
+from frontend.views.demo_sandbox import show
 
 st.set_page_config(
     page_title="DocExtract AI | Fixture explorer",

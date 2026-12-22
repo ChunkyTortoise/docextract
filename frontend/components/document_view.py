@@ -127,13 +127,18 @@ def field_list_html(data: dict[str, Any], confidences: dict[str, float]) -> str:
 
 def document_view_html(doc_type: str, data: dict[str, Any], confidences: dict[str, float]) -> str:
     page = _LAYOUTS[doc_type](_Marker(data))
-    # Pointing at a field or its mark dims every other mark on the page.
-    rules = "".join(
-        f".dx-view:has(.f-{s}:is(:hover,:focus)) .dx-mark:not(.f-{s})"
+    # Pointing at a field or its mark hides every mark, then the longer selectors
+    # bring back the active ones. A focused and a hovered field can both show.
+    rules = (
+        ".dx-view:has(.dx-field:is(:hover,:focus),.dx-mark:hover) .dx-mark"
         "{background-size:0 100%}"
-        f".dx-view:has(.f-{s}:is(:hover,:focus)) .dx-field.f-{s}{{background:var(--mark)}}"
-        for s in map(_slug, data)
     )
+    for s in map(_slug, data):
+        active = f".dx-view:has(.f-{s}:is(:hover,:focus))"
+        rules += (
+            f"{active} .dx-mark.f-{s}{{background-size:100% 100%}}"
+            f"{active} .dx-field.f-{s}{{background:var(--mark)}}"
+        )
     return (
         f"<style>{rules}</style>"
         f'<div class="dx-view"><div><div class="dx-page {doc_type}">{page}</div>'

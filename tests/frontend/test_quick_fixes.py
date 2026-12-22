@@ -43,13 +43,13 @@ class TestSearchResultsParsing:
 
     def _run_search(self, search_result, st_stub: MagicMock) -> None:
         """Helper: reload records module and invoke the search path."""
-        sys.modules.pop("frontend.pages.records", None)
+        sys.modules.pop("frontend.views.records", None)
         sys.modules.pop("frontend.api_client", None)
         sys.modules["streamlit"] = st_stub
 
         import importlib
 
-        import frontend.pages.records as mod
+        import frontend.views.records as mod
         importlib.reload(mod)
 
         mock_api = MagicMock()

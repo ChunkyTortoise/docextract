@@ -15,8 +15,8 @@ def _load() -> dict:
 
 
 def test_auto_page_nav_is_hidden() -> None:
-    # frontend/app.py declares navigation with st.navigation; the auto-built
-    # pages/ list would expose pages DEMO_MODE hides.
+    # frontend/app.py declares navigation with st.navigation and draws its
+    # own links, so Streamlit's built-in menu would duplicate them.
     assert _load()["client"]["showSidebarNavigation"] is False
 
 

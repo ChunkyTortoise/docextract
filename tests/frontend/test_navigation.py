@@ -26,7 +26,7 @@ def test_demo_mode_hides_synthetic_dashboards(monkeypatch):
 
 def test_full_app_lists_every_page_module(monkeypatch):
     pages = _pages(monkeypatch, "")
-    modules = {p.stem for p in (APP.parent / "pages").glob("*.py")} - {"__init__", "demo_sandbox"}
+    modules = {p.stem for p in (APP.parent / "views").glob("*.py")} - {"__init__", "demo_sandbox"}
     assert {page.url_path for page in pages.values()} == modules | {"demo"}
 
 
@@ -55,3 +55,9 @@ def test_sidebar_links_are_drawn(monkeypatch):
     app = AppTest.from_file(str(APP)).run(timeout=20)
     labels = {link.proto.label for link in app.sidebar.get("page_link")}
     assert {"Demo", "Records", "Architecture"} <= labels
+
+
+def test_streamlit_cannot_auto_run_page_files():
+    # Streamlit runs files in a "pages" folder beside the entry point directly,
+    # skipping login, until st.navigation is first called. Deep links go blank.
+    assert not (APP.parent / "pages").exists()
