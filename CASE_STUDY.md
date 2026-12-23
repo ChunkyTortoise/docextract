@@ -136,7 +136,8 @@ prediction fixtures. The two above have no lookup entry and no prediction fixtur
 so nothing here is measured evidence that the system passes them. The measured
 adversarial result, 1.0 over 12 fixtures, covers those other IDs (for example
 `adv_prompt_injection_hidden` and `adv_prompt_injection_data_exfil`) and comes from
-a recall-only scorer that ignores unexpected output fields. The measured weaknesses
+the replay, which calls no model. All 12 files equal the expected values, so they
+show nothing about resistance to attack. The measured weaknesses
 sit on the golden side: 0.9258 over 16 fixtures, with `identity_document` the lowest
 row at 0.8139 on a single fixture. These walkthroughs document intended behavior;
 passing the two named cases stays unmeasured.
