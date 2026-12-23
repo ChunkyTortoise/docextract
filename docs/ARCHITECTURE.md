@@ -135,7 +135,7 @@ Query text → Gemini embedding (768-dim)
 | Failure | Detection | Recovery | Impact |
 |---------|-----------|----------|--------|
 | Sonnet unavailable | Circuit breaker opens after 5 failures | Auto-failover to Haiku; recovery probe every 60s | Accuracy drops ~14%, latency drops ~50% |
-| Haiku unavailable | Circuit breaker opens | Failover to Sonnet for classification | Cost increases ~10x for classification |
+| Haiku unavailable | Circuit breaker opens | Failover to Sonnet for classification | Cost increases ~3x for classification |
 | Redis down | Connection error on queue/rate-limit | API returns 503; queued jobs survive only if Redis persistence is enabled (not set in `docker-compose.yml`) | No new jobs accepted; existing jobs resume on recovery |
 | PostgreSQL down | Connection pool exhaustion | API returns 503; worker retries with backoff | Full outage until DB recovery |
 | Gemini embedding down | API error on embed call | The `embed` call in `worker/tasks.py` is not caught, so the job fails at the embed step; errors classed as transient are retried (max 3 tries) | Document is not stored unless a retry succeeds |

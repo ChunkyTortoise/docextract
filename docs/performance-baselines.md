@@ -33,16 +33,16 @@ Illustrative latency design estimates, not empirical percentiles. No committed l
 
 ## Cost per Extraction (planning targets)
 
-Unverified planning assumptions for prices, model-price mappings and workload. Neither prices nor mappings are established provider quotes, historical or current, and these are not observed billing:
+Prices are Anthropic list prices checked 2026-12-23. The workload behind the per-extraction and blended figures is an unverified planning assumption, and none of this is observed billing:
 
 | Model | Input Cost/1K | Output Cost/1K | Avg Cost/Extraction | Notes |
 |-------|--------------|----------------|--------------------|----|
 | Claude Sonnet 4.6 | $0.003 | $0.015 | ~$0.010 | Primary extraction model |
-| Claude Haiku 4.5 | $0.00025 | $0.00125 | ~$0.001 | Fallback/classification model |
+| Claude Haiku 4.5 | $0.001 | $0.005 | ~$0.003 | Fallback/classification model |
 
-**Illustrative blended cost per document**: ~$0.012 under the assumed 80% Sonnet / 20% Haiku allocation and unverified model-price mappings. Provider allocation, classification overhead and embedding cost have not been measured; this figure is not a verified all-in cost.
+**Illustrative blended cost per document**: ~$0.012 under the assumed 80% Sonnet / 20% Haiku allocation and unverified token counts. Provider allocation, classification overhead and embedding cost have not been measured; this figure is not a verified all-in cost.
 
-**Monthly planning examples**: Multiples of the illustrative blended cost above, using the same unverified prices, mappings and allocation assumptions. These are not budget quotes.
+**Monthly planning examples**: Multiples of the illustrative blended cost above, using the same unverified token and allocation assumptions. These are not budget quotes.
 
 | Volume | Blended Cost | Notes |
 |--------|-------------|-------|

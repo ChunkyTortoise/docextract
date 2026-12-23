@@ -103,6 +103,10 @@ def check_regression(
 # ---------------------------------------------------------------------------
 
 
+def _cost_cell(cost: float | None) -> str:
+    return "unpriced" if cost is None else f"${cost:.4f}"
+
+
 def build_markdown_summary(
     overall_score: float,
     case_results: list[CaseResult],
@@ -152,7 +156,7 @@ def build_markdown_summary(
     model_rows_data = model_comparison_table(case_results)
     model_rows = (
         "\n".join(
-            f"| {r['model']} | {r['doc_type']} | {r['count']} | {r['accuracy']:.3f} | {r['avg_confidence']:.3f} | {r['avg_input_tokens']} | {r['avg_output_tokens']} | ${r['est_cost_usd']:.4f} |"
+            f"| {r['model']} | {r['doc_type']} | {r['count']} | {r['accuracy']:.3f} | {r['avg_confidence']:.3f} | {r['avg_input_tokens']} | {r['avg_output_tokens']} | {_cost_cell(r['est_cost_usd'])} |"
             for r in model_rows_data
         )
         if model_rows_data

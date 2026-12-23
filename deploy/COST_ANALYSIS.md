@@ -108,7 +108,7 @@ Separate from infrastructure. Charged per token by Anthropic.
 |-----------|-------|-----------------|
 | Extraction (Pass 1) | claude-sonnet-4-6 | ~$0.0025 |
 | Extraction (Pass 2, if triggered) | claude-sonnet-4-6 | ~$0.0010 |
-| Classification | claude-haiku-4-5 | ~$0.00005 |
+| Classification | claude-haiku-4-5 | ~$0.0002 |
 | **Average per document** | | **~$0.003** |
 
 Pass 2 is only triggered when Pass 1 confidence falls below 0.80. The trigger rate is a design target of 15-20% of documents (unmeasured), which is factored into the per-document average above.
