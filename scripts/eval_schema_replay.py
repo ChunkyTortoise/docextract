@@ -40,15 +40,14 @@ def check_fixtures() -> list[dict]:
             continue
         if case["doc_type"] not in DOCUMENT_TYPE_MAP:
             raise ValueError(f"{case['id']}: no schema for document type {case['doc_type']}")
-        parsed = json.loads(path.read_text()).get("parsed_extraction") or {}
-        outcome = validate_extraction(parsed, case["doc_type"])
-        rows.append(
-            {
-                "id": case["id"],
-                "schema_valid": outcome.schema_valid,
-                "errors": outcome.validation_errors,
-            }
-        )
+        parsed = json.loads(path.read_text()).get("parsed_extraction")
+        if parsed:
+            outcome = validate_extraction(parsed, case["doc_type"])
+            valid, errors = outcome.schema_valid, outcome.validation_errors
+        else:
+            # Every schema field is optional, so an empty prediction would validate.
+            valid, errors = False, ["parsed_extraction is missing or empty"]
+        rows.append({"id": case["id"], "schema_valid": valid, "errors": errors})
     return rows
 
 

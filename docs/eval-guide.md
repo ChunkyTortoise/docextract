@@ -122,7 +122,8 @@ python scripts/run_eval_ci.py --update-baseline
 
 ### Weighted Field Score (0.0-1.0)
 - **Scalars**: Normalized Levenshtein similarity for strings; 1% tolerance for numerics
-- **Lists**: Best-pair alignment (each expected item matched to best extracted item)
+- **Lists**: Rows matched one to one; a missing or extra row scores zero
+- **Unexpected values**: An extra field, or a value where null was expected, scores zero
 - **Critical field weighting**: Critical fields weighted 2x, others 1x
 - **Overall score**: Weighted mean across all cases (case weight * field score)
 

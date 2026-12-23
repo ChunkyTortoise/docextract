@@ -128,11 +128,11 @@ Primary metric: **weighted field-level accuracy** from `score_extraction` in `au
 
 Normalization and missing-field rules are not restated here. Use [eval-boundary.md](eval-boundary.md) (section "Scoring: `score_extraction`") as the contract:
 
-- Expected keys only; extra extracted keys ignored
-- Null expected + null extracted: `1.0`; null expected + non-null: `0.5`; non-null expected + null: `0.0`
+- Every expected key is scored; an extra non-blank key scores `0.0` with weight `1.0`
+- Null expected + null extracted: `1.0`; null expected + any other value: `0.0`; non-null expected + null: `0.0`
 - Numerics: 1% relative tolerance (`0` is exact match only)
 - Strings: `.strip()` then normalized Levenshtein
-- Lists: best-pair alignment over expected items
+- Lists: rows matched one to one for the highest total, divided by the longer list's length
 
 Case-level overall for a run uses the same weight mean as replay: `sum(case.weight * case.score) / sum(case.weight)`.
 

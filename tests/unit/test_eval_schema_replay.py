@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+
 import pytest
 
 from scripts import eval_schema_replay as schema_replay
@@ -24,3 +26,14 @@ def test_a_missing_fixture_cannot_pass(monkeypatch, tmp_path) -> None:
     monkeypatch.setattr(schema_replay, "FIXTURE_DIR", tmp_path)
     monkeypatch.setattr(schema_replay, "KNOWN_FAILURES", {})
     assert schema_replay.main([]) == 1
+
+
+@pytest.mark.parametrize("stored", [{}, {"parsed_extraction": {}}, {"parsed_extraction": None}])
+def test_an_empty_prediction_cannot_pass(monkeypatch, tmp_path, stored, capsys) -> None:
+    # Every schema field is optional, so an empty prediction would validate.
+    for path in schema_replay.FIXTURE_DIR.glob("*.json"):
+        (tmp_path / path.name).write_text(path.read_text())
+    (tmp_path / "invoice_01.json").write_text(json.dumps(stored))
+    monkeypatch.setattr(schema_replay, "FIXTURE_DIR", tmp_path)
+    assert schema_replay.main([]) == 1
+    assert "new schema failures: invoice_01" in capsys.readouterr().out
