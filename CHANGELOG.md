@@ -4,6 +4,11 @@
 
 ### Changed
 
+- **One price table.** Metrics, the eval comparison table and the cache benchmark read
+  `app/services/cost_tracker.py`, checked against the published prices on 2026-12-23.
+  Haiku 4.5 is 1.00/5.00 USD per million tokens and Opus 4.6 is 5.00/25.00.
+- **A model with no listed price is unpriced, not free.** `/api/v1/metrics/llm` returns null for its
+  cost and names it in `unpriced_models`; `total_cost_usd` covers priced models only.
 - **Webhook `event` values now derive from final job status.** The success-path
   webhook previously always emitted `"event": "job.completed"`. It now emits
   `"event": "job.<status>"` where `<status>` is the final job status string

@@ -20,14 +20,14 @@ from app.schemas.responses import (
     OperationStats,
     QualityTrendResponse,
 )
+from app.services.cost_tracker import COST_PER_1K_TOKENS
 
 router = APIRouter(prefix="/metrics", tags=["metrics"])
 
-# Approximate cost per 1M tokens (USD)
+# USD per 1M tokens, derived from the one price table in app/services/cost_tracker.py
 COST_PER_1M = {
-    "claude-haiku-4-5-20251001": {"input": 0.80, "output": 4.00},
-    "claude-sonnet-4-6": {"input": 3.00, "output": 15.00},
-    "gemini-embedding-2-preview": {"input": 0.10, "output": 0.00},
+    model: {side: float(price * 1000) for side, price in prices.items()}
+    for model, prices in COST_PER_1K_TOKENS.items()
 }
 
 
@@ -79,8 +79,13 @@ async def get_llm_metrics(
         errors = [t for t in model_traces if t.status != "success"]
         input_tok = sum(t.input_tokens or 0 for t in model_traces)
         output_tok = sum(t.output_tokens or 0 for t in model_traces)
-        costs = COST_PER_1M.get(model, {"input": 0.0, "output": 0.0})
-        cost = (input_tok * costs["input"] + output_tok * costs["output"]) / 1_000_000
+        costs = COST_PER_1M.get(model)
+        # None means unpriced: an unknown model must never look free.
+        cost = (
+            round((input_tok * costs["input"] + output_tok * costs["output"]) / 1_000_000, 6)
+            if costs
+            else None
+        )
         avg_lat = int(sum(latencies) / len(latencies)) if latencies else 0
         sorted_lat = sorted(latencies)
         p95_lat = sorted_lat[int(len(sorted_lat) * 0.95)] if sorted_lat else 0
@@ -97,7 +102,7 @@ async def get_llm_metrics(
                 output_tokens=output_tok,
                 error_rate=len(errors) / len(model_traces),
                 avg_confidence=avg_conf,
-                estimated_cost_usd=round(cost, 6),
+                estimated_cost_usd=cost,
             )
         )
 
@@ -118,14 +123,15 @@ async def get_llm_metrics(
 
     total_input = sum(t.input_tokens or 0 for t in traces)
     total_output = sum(t.output_tokens or 0 for t in traces)
-    total_cost = sum(m.estimated_cost_usd for m in by_model)
+    priced = [m.estimated_cost_usd for m in by_model if m.estimated_cost_usd is not None]
 
     return LLMMetricsResponse(
         hours=hours,
         total_calls=len(traces),
         total_input_tokens=total_input,
         total_output_tokens=total_output,
-        total_cost_usd=round(total_cost, 6),
+        total_cost_usd=round(sum(priced), 6) if priced else None,
+        unpriced_models=sorted(m.model for m in by_model if m.estimated_cost_usd is None),
         by_model=by_model,
         by_operation=by_operation,
     )

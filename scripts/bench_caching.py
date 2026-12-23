@@ -48,20 +48,25 @@ Payment Terms: Net 30
 Bank: Silicon Valley Bank — Account: 987654321 — Routing: 121140399
 """
 
-ANTHROPIC_COST_PER_1K = {
-    "claude-sonnet-4-6": {
-        "input": 0.003,
-        "output": 0.015,
-        "cache_read": 0.0003,
-        "cache_write": 0.00375,
-    },
-    "claude-haiku-4-5-20251001": {
-        "input": 0.0008,
-        "output": 0.004,
-        "cache_read": 0.00008,
-        "cache_write": 0.001,
-    },
-}
+
+def _rates(model: str) -> dict[str, float]:
+    """USD per 1,000 tokens from the shared price table, plus the cache multipliers.
+
+    A 5-minute cache write costs 1.25x the input price. A cache read costs 0.1x on every
+    model in the table; newer models use other read multipliers, so check before adding one.
+    """
+    from app.services.cost_tracker import COST_PER_1K_TOKENS
+
+    price = COST_PER_1K_TOKENS.get(model) if model.startswith("claude-") else None
+    if price is None:
+        raise ValueError(f"no price for model {model!r}; add it to COST_PER_1K_TOKENS")
+    base = float(price["input"])
+    return {
+        "input": base,
+        "output": float(price["output"]),
+        "cache_read": base * 0.1,
+        "cache_write": base * 1.25,
+    }
 
 
 async def _run_single(
@@ -88,7 +93,7 @@ async def _run_single(
 
 
 def _compute_cost(row: dict, model: str) -> float:
-    rates = ANTHROPIC_COST_PER_1K.get(model, ANTHROPIC_COST_PER_1K["claude-sonnet-4-6"])
+    rates = _rates(model)
     cost = (
         row["input_tokens"] * rates["input"] / 1000
         + row["output_tokens"] * rates["output"] / 1000
@@ -102,6 +107,8 @@ async def run_bench(model: str, iterations: int, doc_type: str) -> list[dict]:
     from anthropic import AsyncAnthropic
 
     from app.services.prompt_config import config as prompt_config
+
+    _rates(model)  # fail before any paid call when the model has no price
 
     api_key = os.environ.get("ANTHROPIC_API_KEY", "")
     if not api_key:
@@ -146,11 +153,9 @@ def _format_report(results: list[dict], model: str, doc_type: str) -> str:
     total_cost_with_cache = sum(r["cost_usd"] for r in results)
     total_cost_no_cache = sum(
         (r["input_tokens"] + r["cache_creation_tokens"] + r["cache_read_tokens"])
-        * ANTHROPIC_COST_PER_1K.get(model, ANTHROPIC_COST_PER_1K["claude-sonnet-4-6"])["input"]
+        * _rates(model)["input"]
         / 1000
-        + r["output_tokens"]
-        * ANTHROPIC_COST_PER_1K.get(model, ANTHROPIC_COST_PER_1K["claude-sonnet-4-6"])["output"]
-        / 1000
+        + r["output_tokens"] * _rates(model)["output"] / 1000
         for r in results
     )
     savings_pct = (

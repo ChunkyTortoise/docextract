@@ -23,8 +23,8 @@ def _mock_cost_summary() -> dict:
             "llm_judge": {"total_cost": 0.3102, "avg_cost": 0.00413, "call_count": 75},
         },
         "claude-haiku-4-5-20251001": {
-            "classify": {"total_cost": 0.0521, "avg_cost": 0.00052, "call_count": 100},
-            "rerank": {"total_cost": 0.0214, "avg_cost": 0.00043, "call_count": 50},
+            "classify": {"total_cost": 0.2084, "avg_cost": 0.00208, "call_count": 100},
+            "rerank": {"total_cost": 0.0856, "avg_cost": 0.00172, "call_count": 50},
         },
     }
 
@@ -36,8 +36,8 @@ def _mock_model_comparison() -> list[dict]:
     models = [
         ("claude-sonnet-4-6", "extract", 0.00824, 1800),
         ("claude-sonnet-4-6", "llm_judge", 0.00413, 1200),
-        ("claude-haiku-4-5-20251001", "classify", 0.00052, 400),
-        ("claude-haiku-4-5-20251001", "rerank", 0.00043, 350),
+        ("claude-haiku-4-5-20251001", "classify", 0.00208, 400),
+        ("claude-haiku-4-5-20251001", "rerank", 0.00172, 350),
     ]
     for model, op, avg_cost, avg_lat in models:
         rows.append(
@@ -64,7 +64,7 @@ def _mock_ab_tests() -> list[dict]:
             "Control Calls": 412,
             "Treatment Calls": 389,
             "Avg Quality Delta": "-0.8%",
-            "Cost Reduction": "83%",
+            "Cost Reduction": "67%",
             "Significant": "Pending (need 30+ samples)",
             "Winner": "-",
         },
@@ -77,7 +77,7 @@ def _mock_ab_tests() -> list[dict]:
             "Control Calls": 810,
             "Treatment Calls": 198,
             "Avg Quality Delta": "-4.1%",
-            "Cost Reduction": "92%",
+            "Cost Reduction": "67%",
             "Significant": "No (p=0.12)",
             "Winner": "-",
         },
@@ -128,9 +128,8 @@ def _compute_weekly_savings(summary: dict) -> float:
     if call_count == 0:
         return 0.0
 
-    # Sonnet costs ~6.6x more per token for input, ~12x for output
-    # Approximate: Sonnet classification cost ≈ Haiku cost * 6
-    sonnet_equivalent_cost = haiku_classify_cost * 6.0
+    # Sonnet 4.6 lists at 3x Haiku 4.5 for both input and output tokens
+    sonnet_equivalent_cost = haiku_classify_cost * 3.0
     return sonnet_equivalent_cost - haiku_classify_cost
 
 
@@ -306,7 +305,7 @@ def render() -> None:
     with detail_col:
         st.info(
             f"**Routing strategy:** {haiku_pct}% of classification calls use "
-            f"Haiku (4x cheaper, <5% quality gap vs Sonnet). "
+            f"Haiku (3x cheaper, <5% quality gap vs Sonnet). "
             f"Full extraction uses Sonnet for accuracy. "
             f"LLM judge uses Sonnet for reliability. "
             f"Estimated weekly savings: **${weekly_savings:.4f}** vs all-Sonnet."

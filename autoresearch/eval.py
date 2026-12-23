@@ -289,18 +289,16 @@ def calibration_curve(
 # Model cost/accuracy comparison
 # ---------------------------------------------------------------------------
 
-COST_PER_1K_TOKENS = {
-    "claude-sonnet-4-6": {"input": 0.003, "output": 0.015},
-    "claude-haiku-4-5": {"input": 0.00025, "output": 0.00125},
-}
-
 
 def model_comparison_table(case_results: list[CaseResult]) -> list[dict[str, Any]]:
     """Generate per-model, per-doc-type comparison table.
 
     Returns list of dicts with: model, doc_type, accuracy, avg_confidence,
-    avg_input_tokens, avg_output_tokens, est_cost_usd.
+    avg_input_tokens, avg_output_tokens, est_cost_usd (None when the model has no price).
     """
+    # Imported here so the offline replay, which never calls this, stays standard library only.
+    from app.services.cost_tracker import COST_PER_1K_TOKENS
+
     buckets: dict[tuple[str, str], list[CaseResult]] = {}
     for r in case_results:
         key = (r.model or "unknown", r.doc_type)
@@ -314,8 +312,11 @@ def model_comparison_table(case_results: list[CaseResult]) -> list[dict[str, Any
         avg_in = sum(r.input_tokens for r in results) / n
         avg_out = sum(r.output_tokens for r in results) / n
 
-        pricing = COST_PER_1K_TOKENS.get(model, {"input": 0.003, "output": 0.015})
-        est_cost = (avg_in / 1000 * pricing["input"]) + (avg_out / 1000 * pricing["output"])
+        pricing = COST_PER_1K_TOKENS.get(model)
+        est_cost = None
+        if pricing is not None:
+            per_1k = avg_in * float(pricing["input"]) + avg_out * float(pricing["output"])
+            est_cost = round(per_1k / 1000, 6)
 
         rows.append(
             {
@@ -326,7 +327,7 @@ def model_comparison_table(case_results: list[CaseResult]) -> list[dict[str, Any
                 "avg_confidence": round(avg_conf, 4),
                 "avg_input_tokens": round(avg_in),
                 "avg_output_tokens": round(avg_out),
-                "est_cost_usd": round(est_cost, 6),
+                "est_cost_usd": est_cost,
             }
         )
     return rows
