@@ -1,6 +1,6 @@
 """Tests for Claude extractor service."""
 import json
-from unittest.mock import AsyncMock, MagicMock, PropertyMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import anthropic
 import pytest
@@ -73,18 +73,14 @@ class TestExtractPass1:
 
     @patch("app.services.claude_extractor.AsyncAnthropic")
     @pytest.mark.asyncio
-    async def test_uses_content_0_text(self, mock_cls):
-        """Verify response.content[0].text is used (not response.content.text)."""
+    async def test_reads_text_after_thinking_block(self, mock_cls):
+        """A leading thinking block must not hide the answer."""
         client = MagicMock()
         mock_cls.return_value = client
 
-        text_block = _make_text_block(json.dumps({"_confidence": 0.9}))
-        # Use a MagicMock for content so .text raises AttributeError
-        response = MagicMock()
-        response.content = MagicMock()
-        response.content.__getitem__ = MagicMock(return_value=text_block)
-        # Make response.content.text raise AttributeError
-        type(response.content).text = PropertyMock(side_effect=AttributeError("use content[0].text"))
+        thinking = MagicMock(spec=["type", "thinking"])
+        thinking.type = "thinking"
+        response = _make_response([thinking, _make_text_block(json.dumps({"_confidence": 0.9}))])
         client.messages.create = AsyncMock(return_value=response)
 
         result = await extract("test", "invoice")

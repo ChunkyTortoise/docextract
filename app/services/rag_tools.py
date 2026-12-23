@@ -7,6 +7,8 @@ from typing import TYPE_CHECKING
 
 from pydantic import BaseModel
 
+from app.services.llm_response import text_of, thinking_kwargs
+
 if TYPE_CHECKING:
     from anthropic import AsyncAnthropic
     from sqlalchemy.ext.asyncio import AsyncSession
@@ -351,9 +353,10 @@ class RagTools:
             response = await self._anthropic_client.messages.create(
                 model=settings.classification_models[0],
                 max_tokens=256,
+                **thinking_kwargs(settings.classification_models[0]),
                 messages=[{"role": "user", "content": prompt}],
             )
-            raw = response.content[0].text.strip()
+            raw = text_of(response).strip()
 
             import json
             import re
