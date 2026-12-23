@@ -18,7 +18,7 @@ from app.config import settings
 from app.schemas.citations import CitationGrounding, ExtractionCitation
 from app.schemas.document_types import DOCUMENT_TYPE_MAP
 from app.services import injection_guard
-from app.services.llm_response import text_of, thinking_kwargs
+from app.services.llm_response import request_kwargs, text_of, tool_instruction
 from app.services.prompt_config import config as prompt_config
 
 if TYPE_CHECKING:
@@ -121,7 +121,8 @@ async def extract(
 
     # instructor.from_anthropic wraps the client transparently and adds
     # automatic retry on schema validation failure (Pydantic-backed).
-    client = instructor.from_anthropic(AsyncAnthropic(api_key=settings.anthropic_api_key))
+    raw_client = AsyncAnthropic(api_key=settings.anthropic_api_key)
+    client = instructor.from_anthropic(raw_client)
     # Shared router: breaker cooldowns persist across requests and jobs.
     router = get_shared_router("extract")
 
@@ -156,6 +157,9 @@ async def extract(
         extract_kwargs["max_retries"] = 3
 
     async def _extract_call(model: str) -> Any:
+        answer_format = (
+            tool_instruction(model, with_confidence(schema_class).__name__) if schema_class else ""
+        )
         async with trace_llm_call(db, model, "extract") as trace_ctx:
             # Cached system prompt — stable across doc_type calls.
             # claude-3-5+ caches blocks ≥1024 tokens; schema injection by
@@ -165,7 +169,8 @@ async def extract(
                 {
                     "type": "text",
                     "text": prompt_config.extract_system_prompt
-                    + injection_guard.DEFENSE_SYSTEM_CLAUSE,
+                    + injection_guard.DEFENSE_SYSTEM_CLAUSE
+                    + answer_format,
                     "cache_control": {"type": "ephemeral"},
                 }
             ]
@@ -191,8 +196,7 @@ async def extract(
 
             response = await client.messages.create(
                 model=model,
-                max_tokens=4096,
-                **thinking_kwargs(model),
+                **request_kwargs(model, max_tokens=4096, typed=schema_class is not None),
                 system=system_blocks,
                 messages=[{"role": "user", "content": user_content}],
                 **extract_kwargs,
@@ -264,8 +268,9 @@ async def extract(
         doc_type, settings.extraction_confidence_threshold
     )
     if confidence < threshold:
+        # The raw client: Instructor's create() requires a response_model, and this pass has none.
         extracted, corrections_applied = await _apply_corrections_pass(
-            client,
+            raw_client,
             text,
             doc_type,
             extracted,
@@ -374,8 +379,7 @@ async def _apply_corrections_pass(
             async with trace_llm_call(db, model, "correct") as trace_ctx:
                 response = await client.messages.create(
                     model=model,
-                    max_tokens=2048,
-                    **thinking_kwargs(model),
+                    **request_kwargs(model, max_tokens=2048),
                     system=[
                         {
                             "type": "text",
@@ -465,8 +469,7 @@ async def _ground_with_citations(
         async with trace_llm_call(db, model, "citations_grounding") as trace_ctx:
             response = await raw_client.messages.create(
                 model=model,
-                max_tokens=1024,
-                **thinking_kwargs(model),
+                **request_kwargs(model, max_tokens=1024),
                 messages=[
                     {
                         "role": "user",
@@ -583,8 +586,7 @@ async def _reflect_and_revise(
         async with trace_llm_call(db, model, "reflect") as trace_ctx:
             response = await raw_client.messages.create(
                 model=model,
-                max_tokens=2048,
-                **thinking_kwargs(model),
+                **request_kwargs(model, max_tokens=2048),
                 system=[
                     {
                         "type": "text",

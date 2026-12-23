@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- **The low-confidence correction pass runs again.** With the installed Instructor client the
+  second call raised a `TypeError` that was logged and swallowed, so no correction was applied.
+  A test now runs both passes through the real client on a fake transport.
+
+### Added
+
+- **Request settings for models that always think** (Sonnet 5.5 and 5.6, Opus 5.5 and 5.6): no
+  forced tool call, room for thinking in `max_tokens`, and an explicit effort level.
+
 ### Changed
 
 - **One price table.** Metrics, the eval comparison table and the cache benchmark read
