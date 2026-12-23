@@ -12,7 +12,7 @@ python3 -m venv .venv-demo
 .venv-demo/bin/python -m streamlit run space_app.py
 ```
 
-The page should show a weighted field-level score of 0.9555 and 474/482 values grounded.
+The page should show a weighted field-level score of 0.9551 and 474/482 values grounded.
 
 ## 2. Build the Space folder
 

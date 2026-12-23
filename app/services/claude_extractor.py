@@ -246,12 +246,13 @@ async def extract(
                 outcome.validation_errors,
             )
 
+    guard_notes: list[str] = []
+
     def _sanitize(extracted_data: dict[str, Any]) -> dict[str, Any]:
         cleaned, exfil_keys = injection_guard.sanitize_output(extracted_data)
-        nonlocal validation_errors
         if exfil_keys:
             logger.warning("injection_guard stripped exfil keys for %s: %s", doc_type, exfil_keys)
-            validation_errors = [*validation_errors, f"injection_guard removed keys: {exfil_keys}"]
+            guard_notes.append(f"injection_guard removed keys: {exfil_keys}")
         return cleaned
 
     # Indirect prompt-injection defense: strip exfiltration keys regardless of
@@ -287,6 +288,13 @@ async def extract(
         )
         extracted = _sanitize(extracted)
 
+    # The correction and reflection passes can change any field, so the status from pass 1
+    # no longer describes this data. validation_stats keeps counting pass 1 only.
+    if corrections_applied or reflection_applied:
+        final = validate_extraction(extracted, doc_type)
+        schema_valid = final.schema_valid
+        validation_errors = final.validation_errors
+
     grounding: CitationGrounding | None = None
     if citations:
         grounding = await _ground_with_citations(
@@ -303,7 +311,7 @@ async def extract(
         corrections_applied=corrections_applied,
         raw_response=raw_text,
         schema_valid=schema_valid,
-        validation_errors=validation_errors,
+        validation_errors=[*validation_errors, *guard_notes],
         model_used=model_used,
         grounding=grounding,
         reflection_applied=reflection_applied,

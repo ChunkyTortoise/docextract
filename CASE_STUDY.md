@@ -87,18 +87,18 @@ They do not establish resistance to every prompt-injection attempt.
 ## Evaluation
 
 The [offline replay script](scripts/eval_offline_replay.py) scores committed predictions against expected fields.
-It reports **0.9555 (95.5% rounded)** case-weighted field-level accuracy over 28 committed prediction fixtures.
+It reports **0.9551 (95.5% rounded)** case-weighted field-level accuracy over 28 committed prediction fixtures.
 Those fixtures cover 28 of 72 lookup cases; the remaining 44 are pending and excluded from scoring.
 
 | Replay population | Fixtures scored | Case-weighted field-level accuracy |
 |-------------------|-----------------|------------------------------------|
-| Golden | 16 | 0.9264 |
+| Golden | 16 | 0.9258 |
 | Adversarial | 12 | 1.0 |
 
-The [scorer](autoresearch/eval.py) weights critical fields 2x and scores recall only.
-Unexpected output fields are not penalized.
+The [scorer](autoresearch/eval.py) weights critical fields 2x and matches list rows one to one.
+Missing rows, extra rows, unexpected fields and invented values score zero.
 This is a frozen replay result, not F1 or live-model performance.
-The [historical baseline](autoresearch/baseline.json) stores 0.95546 for weighted field-level accuracy on the same 28 fixtures.
+The [historical baseline](autoresearch/baseline.json) stores 0.95508 for weighted field-level accuracy on the same 28 fixtures.
 
 The separate authoring corpus contains 200 cases (150 golden + 50 adversarial).
 Its JSONL inventory is 202 lines including two metadata rows, not the replay population.
@@ -137,7 +137,7 @@ so nothing here is measured evidence that the system passes them. The measured
 adversarial result, 1.0 over 12 fixtures, covers those other IDs (for example
 `adv_prompt_injection_hidden` and `adv_prompt_injection_data_exfil`) and comes from
 a recall-only scorer that ignores unexpected output fields. The measured weaknesses
-sit on the golden side: 0.9264 over 16 fixtures, with `identity_document` the lowest
+sit on the golden side: 0.9258 over 16 fixtures, with `identity_document` the lowest
 row at 0.8139 on a single fixture. These walkthroughs document intended behavior;
 passing the two named cases stays unmeasured.
 
