@@ -88,6 +88,14 @@ open http://localhost:8501          # Streamlit UI
 
 Services: API `:8000` (`/docs` for Swagger) · Frontend `:8501` · PostgreSQL `:5432` · Redis `:6379`, all published on 127.0.0.1 only. The containers reach Postgres and Redis by service name; `docker-compose.yml` overrides `DATABASE_URL` and `REDIS_URL` from `.env`, which target a host-run API. The compose file was checked with `docker compose config`; the full upload-to-stored-record path has not been run end to end from a fresh clone. The same code path, from the upload route through the worker pipeline to the stored record, including the low-confidence correction pass, runs in the CI `test` job with only the Anthropic and Gemini responses mocked ([`tests/e2e/test_pipeline_provider_mocks.py`](tests/e2e/test_pipeline_provider_mocks.py)); that test does not start Docker, the Redis queue or PostgreSQL (the worker function is called in process, on in-memory SQLite, with a fake Redis client and a test storage backend).
 
+**Compare an invoice with its purchase order.** With the development dependencies installed, this runs on the made-up documents in [`examples/invoice_po/`](examples/invoice_po/) and needs no API key:
+
+```bash
+python scripts/compare_invoice_po.py examples/invoice_po/invoice.json examples/invoice_po/purchase_order.json --out result.csv
+```
+
+It marks price and quantity differences and lines missing from either side. Anything it cannot decide is marked "check by hand". It does not convert units (a case against 12 each shows as a difference), and its accuracy on real PDFs has not been measured.
+
 ## How it works
 
 ```mermaid

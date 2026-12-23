@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Added
+
+- **Invoice and purchase order comparison.** `scripts/compare_invoice_po.py` lists price, quantity
+  and missing-line differences as CSV, from extracted JSON or from PDFs. It never approves an
+  invoice, and undecided lines are marked for a person.
+
 ### Changed
 
 - **Webhook `event` values now derive from final job status.** The success-path

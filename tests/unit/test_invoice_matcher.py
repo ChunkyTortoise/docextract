@@ -1,0 +1,254 @@
+"""Invoice against purchase order comparison."""
+
+import csv
+import io
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from app.schemas.document_types import InvoiceSchema, LineItem, PurchaseOrderSchema
+from app.services.invoice_matcher import Status, compare, to_csv
+
+ROOT = Path(__file__).resolve().parents[2]
+SAMPLES = ROOT / "examples" / "invoice_po"
+
+
+def item(sku=None, desc=None, qty=1, price=10.0, total=None):
+    if total is None and qty is not None and price is not None:
+        total = round(qty * price, 2)
+    return LineItem(sku=sku, description=desc, quantity=qty, unit_price=price, total=total)
+
+
+def run(invoice_items, po_items, invoice=None, po=None, **kwargs):
+    return compare(
+        InvoiceSchema(line_items=invoice_items, **(invoice or {})),
+        PurchaseOrderSchema(line_items=po_items, **(po or {})),
+        **kwargs,
+    )
+
+
+def statuses(result):
+    return [line.status for line in result.lines]
+
+
+def test_identical_documents_need_no_review():
+    result = run([item("A", "Bolt")], [item("A", "Bolt")])
+    assert statuses(result) == [Status.MATCH]
+    assert not result.needs_review
+
+
+def test_price_and_quantity_differences_are_named():
+    result = run(
+        [item("A", qty=1, price=11), item("B", qty=2), item("C", qty=2, price=11)],
+        [item("A", qty=1, price=10), item("B", qty=1), item("C", qty=1, price=10)],
+    )
+    assert statuses(result) == [Status.PRICE, Status.QUANTITY, Status.PRICE_AND_QUANTITY]
+    assert result.needs_review
+
+
+def test_one_cent_price_difference_is_marked_by_default():
+    assert statuses(run([item("A", qty=9000, price=0.43)], [item("A", qty=9000, price=0.42)])) == [
+        Status.PRICE
+    ]
+
+
+def test_price_tolerance_is_inclusive_and_opt_in():
+    lines = ([item("A", price=10.01)], [item("A", price=10.0)])
+    assert statuses(run(*lines, price_tolerance="0.01")) == [Status.MATCH]
+
+
+def test_sku_matching_ignores_case_and_punctuation():
+    assert statuses(run([item("ct 100")], [item("CT-100")])) == [Status.MATCH]
+
+
+def test_different_skus_never_match_on_description():
+    result = run([item("A1", "Brass zipper 7 in")], [item("A2", "Brass zipper 7 in")])
+    assert statuses(result) == [Status.NOT_ON_PO, Status.NOT_ON_INVOICE]
+
+
+def test_description_match_is_used_when_a_sku_is_missing():
+    result = run([item(None, "Zipper, brass 7 in")], [item("Z7", "Brass zipper 7 in")])
+    assert statuses(result) == [Status.MATCH]
+    assert result.lines[0].matched_by == "description"
+
+
+def test_descriptions_that_differ_only_in_a_number_do_not_match():
+    result = run([item(None, "Brass zipper 9 in")], [item(None, "Brass zipper 7 in")])
+    assert statuses(result) == [Status.NOT_ON_PO, Status.NOT_ON_INVOICE]
+
+
+def test_ambiguous_description_is_sent_to_a_person():
+    result = run(
+        [item(None, "Brass zipper", price=10)],
+        [item("Z1", "Brass zipper", price=10), item("Z2", "Brass zipper", price=12)],
+    )
+    assert result.lines[0].status is Status.CHECK
+    assert "more than one" in result.lines[0].note
+
+
+def test_split_lines_for_one_sku_are_added_together():
+    result = run([item("A", qty=4), item("A", qty=6)], [item("A", qty=10)])
+    assert statuses(result) == [Status.MATCH]
+
+
+def test_split_lines_with_different_prices_are_not_hidden():
+    result = run([item("A", qty=5, price=10), item("A", qty=5, price=12)], [item("A", qty=10)])
+    assert result.needs_review
+    assert Status.MATCH not in statuses(result)
+
+
+@pytest.mark.parametrize("field", ["quantity", "unit_price"])
+def test_unread_value_is_never_a_match(field):
+    line = item("A")
+    setattr(line, field, None)
+    assert statuses(run([line], [item("A")])) == [Status.CHECK]
+
+
+@pytest.mark.parametrize("value", [float("nan"), float("inf")])
+def test_non_finite_value_is_treated_as_unread(value):
+    assert statuses(run([item("A", price=value, total=1)], [item("A")])) == [Status.CHECK]
+
+
+def test_line_total_that_does_not_add_up_is_marked():
+    result = run([item("A", qty=2, price=10, total=25)], [item("A", qty=2, price=10)])
+    assert statuses(result) == [Status.CHECK]
+    assert "25" in result.lines[0].note
+
+
+def test_known_difference_keeps_its_status_when_the_line_total_is_also_wrong():
+    result = run([item("A", qty=2, price=12, total=30)], [item("A", qty=2, price=10)])
+    assert statuses(result) == [Status.PRICE]
+    assert "30" in result.lines[0].note
+
+
+def test_header_problems_are_reported():
+    result = run(
+        [item("A")],
+        [item("A")],
+        invoice={"vendor_name": "Other Co", "currency": "CAD", "subtotal": 99},
+        po={"vendor_name": "Sample Co", "currency": "USD"},
+    )
+    text = " ".join(result.warnings).lower()
+    assert "supplier" in text and "currency" in text and "subtotal" in text
+    assert result.needs_review
+
+
+def test_invoice_total_that_does_not_add_up_is_reported():
+    result = run([item("A")], [item("A")], invoice={"subtotal": 10, "tax_amount": 1, "total_amount": 15})
+    assert any("total" in w.lower() for w in result.warnings)
+
+
+def test_total_check_accepts_tax_and_either_discount_sign():
+    for discount in (2, -2):
+        result = run(
+            [item("A")],
+            [item("A")],
+            invoice={"subtotal": 10, "tax_amount": 1, "discount_amount": discount, "total_amount": 9},
+        )
+        assert not result.warnings
+
+
+def test_empty_documents_are_not_reported_as_clean():
+    assert run([], []).needs_review
+
+
+def test_extra_cost_counts_only_lines_with_known_amounts():
+    result = run(
+        [item("A", qty=10, price=11), item("X", qty=1, price=45)],
+        [item("A", qty=10, price=10)],
+    )
+    assert str(result.extra_billed) == "55.00"
+
+
+def test_csv_neutralises_spreadsheet_formulas():
+    result = run([item("=1+1", '=HYPERLINK("http://x")')], [])
+    row = next(csv.DictReader(io.StringIO(to_csv(result))))
+    assert row["invoice_description"].startswith("'=")
+    assert row["sku"].startswith("'=")
+
+
+def test_command_line_on_sample_documents(tmp_path):
+    out = tmp_path / "result.csv"
+    cmd = [sys.executable, str(ROOT / "scripts" / "compare_invoice_po.py")]
+    cmd += [str(SAMPLES / "invoice.json"), str(SAMPLES / "purchase_order.json"), "--out", str(out)]
+    done = subprocess.run(cmd, capture_output=True, text=True, cwd=tmp_path, timeout=60)
+    assert done.returncode == 1, done.stderr
+    rows = list(csv.DictReader(out.open(newline="", encoding="utf-8-sig")))
+    assert [r["result"] for r in rows] == [
+        "price differs",
+        "quantity differs",
+        "match",
+        "not on the order",
+        "not on the invoice",
+    ]
+    assert "116.00" in done.stdout
+
+
+def test_command_line_rejects_swapped_documents(tmp_path):
+    cmd = [sys.executable, str(ROOT / "scripts" / "compare_invoice_po.py")]
+    cmd += [str(SAMPLES / "purchase_order.json"), str(SAMPLES / "invoice.json")]
+    done = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+    assert done.returncode == 2
+    assert "purchase order" in done.stderr
+
+
+def test_samples_match_the_schemas():
+    InvoiceSchema.model_validate(json.loads((SAMPLES / "invoice.json").read_text()))
+    PurchaseOrderSchema.model_validate(json.loads((SAMPLES / "purchase_order.json").read_text()))
+
+
+def _pdf(path, text):
+    import fitz
+
+    doc = fitz.open()
+    doc.new_page().insert_text((72, 72), text)
+    doc.save(path)
+
+
+def test_pdf_input_carries_extraction_doubts_into_the_result(tmp_path, monkeypatch):
+    from app.services import claude_extractor
+    from scripts import compare_invoice_po
+
+    seen = []
+
+    async def fake_extract(text, doc_type, *args, **kwargs):
+        seen.append((doc_type, text.strip()))
+        name = "invoice.json" if doc_type == "invoice" else "purchase_order.json"
+        data = json.loads((SAMPLES / name).read_text())
+        return claude_extractor.ExtractionResult(data=data, confidence=0.5)
+
+    monkeypatch.setattr(claude_extractor, "extract", fake_extract)
+    _pdf(tmp_path / "inv.pdf", "Invoice INV-7781 for Example Wholesale Co, cotton twill and zippers")
+    _pdf(tmp_path / "po.pdf", "Purchase order PO-1042 for Sample Textile Supply, cotton twill")
+    out = tmp_path / "out.csv"
+    argv = ["compare", str(tmp_path / "inv.pdf"), str(tmp_path / "po.pdf"), "--out", str(out)]
+    monkeypatch.setattr(sys, "argv", argv)
+
+    assert compare_invoice_po.main() == 1
+    assert [doc_type for doc_type, _ in seen] == ["invoice", "purchase_order"]
+    assert "INV-7781" in seen[0][1] and "PO-1042" in seen[1][1]
+    assert out.read_text(encoding="utf-8-sig").count("low confidence") == 2
+
+
+def test_long_pdf_is_reported_as_possibly_incomplete(tmp_path, monkeypatch):
+    from app.services import claude_extractor, ingestion
+    from app.services.pdf_extractor import ExtractedContent
+    from scripts import compare_invoice_po
+
+    limit = claude_extractor.prompt_config.params.extract_text_limit
+
+    async def fake_ingest(*args, **kwargs):
+        return ExtractedContent(text="x" * (limit + 1))
+
+    async def fake_extract(*args, **kwargs):
+        return claude_extractor.ExtractionResult(data={}, confidence=1.0)
+
+    monkeypatch.setattr(ingestion, "ingest", fake_ingest)
+    monkeypatch.setattr(claude_extractor, "extract", fake_extract)
+    path = tmp_path / "long.pdf"
+    path.write_bytes(b"%PDF-1.4")
+    _, warnings = compare_invoice_po.load(path, "invoice", InvoiceSchema)
+    assert any("too long" in w for w in warnings)
