@@ -21,7 +21,7 @@ metrics:
     status: measured
     source_command: "python scripts/run_eval_ci.py --ci"
     artifact_path: "autoresearch/baseline.json"
-    date: "2026-07-17"
+    date: "2026-12-23"
     context: "28-case deterministic golden baseline; weighted field score 0.9551, a regression test for the scorer on fixture files of unconfirmed origin (artifact keys may still say f1 for legacy reasons). Not a live Gemini grade."
   - id: coverage_gate
     value: "83%"
@@ -37,7 +37,7 @@ metrics:
     source_command: "python scripts/eval_hallucination.py --verbose"
     artifact_path: "evals/README.md#hallucination-scoring"
     date: "2026-11-16"
-    context: "Claim-level faithfulness over the 28 recorded replay fixtures: 474 of 482 extracted field values found in the source document (deterministic grounding check, DeepEval custom metric). Self-test caught 46/46 planted hallucinations. Not an LLM-judge score."
+    context: "Claim-level faithfulness over the 28 replay fixture files, whose origin is unconfirmed: 474 of 482 field values found in the source document (deterministic grounding check, DeepEval custom metric). Self-test caught 46/46 planted hallucinations. Not an LLM-judge score."
   - id: hallucination_rate
     value: "1.7%"
     value_percent: 1.7
@@ -45,7 +45,7 @@ metrics:
     source_command: "python scripts/eval_hallucination.py --verbose"
     artifact_path: "evals/README.md#hallucination-scoring"
     date: "2026-11-16"
-    context: "8 of 482 extracted field values unsupported by the source document on the 28-fixture replay; CI fails above 5%."
+    context: "8 of 482 fixture field values unsupported by the source document on the 28-fixture replay; CI fails above 5%."
   - id: avg_cost_per_document_usd
     value: "$0.03/doc"
     status: modeled

@@ -92,7 +92,8 @@ python scripts/eval_variance_baseline.py \
 
 `scripts/eval_hallucination.py` checks every field value in the 28 committed replay
 fixtures against the document it was extracted from. A value the document does not
-contain is an unsupported claim: the model asserted something the source does not say.
+contain is an unsupported claim: the fixture states something the source does not say. The replay calls no
+model, so this tests the grounding scorer and does not measure a model.
 
 ```bash
 python scripts/eval_hallucination.py --verbose          # deterministic, no API key
@@ -110,7 +111,8 @@ python scripts/eval_hallucination.py --judge            # + DeepEval Faithfulnes
   all of them are flagged. This shows the metric catches hallucinations, not only that clean data passes.
 - **Gate:** the Offline replay job fails above a 5% claim-level hallucination rate.
 
-**First run (2026-11-16, recorded `claude-sonnet-4-6` fixtures):** 482 field values scored, 474 grounded
+**First run (2026-11-16, 28 fixture files that name `claude-sonnet-4-6`; their origin is
+[unconfirmed](../docs/eval-boundary.md#fixture-provenance)):** 482 field values scored, 474 grounded
 (98.3%), 8 unsupported (1.7%); 24 of 28 cases fully grounded; 46/46 planted hallucinations caught.
 
 | Case | Unsupported value | What happened |
@@ -118,8 +120,8 @@ python scripts/eval_hallucination.py --judge            # + DeepEval Faithfulnes
 | `receipt_01` | `subtotal = 21.99` | Document prints $22.00 |
 | `purchase_order_01` | `line_items[2].total = 650.0` | Document prints $675.00 |
 | `purchase_order_large` | line 5: `USB-C Hub + Webcam HD`, qty 15, unit price 0.0, total 950 | Two lines merged into one invented line |
-| `medical_multi_icd` | `medications[1].name = Semaglutide` | Document says Ozempic; the generic name came from the model, not the record |
+| `medical_multi_icd` | `medications[1].name = Semaglutide` | Document says Ozempic; the generic name is in the fixture, not in the record |
 | `medical_multi_icd` | `diagnoses[0].description` | Dropped "mellitus" from the printed diagnosis (paraphrase, flagged by design) |
 
-Limits: a number the model computed but the document does not print is flagged, and so is a paraphrase longer
+Limits: a number that was computed but that the document does not print is flagged, and so is a paraphrase longer
 than four words. Both are deliberate; the per-claim report separates them from invention.

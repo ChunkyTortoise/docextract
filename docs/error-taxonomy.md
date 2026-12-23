@@ -10,7 +10,7 @@ The categories below were assigned by reading each of the 8 unsupported values n
 |---|---|---|---|
 | Merged line items | 4 | `purchase_order_large` | Source rows 5 ("USB-C Hub", qty 10, $350.00) and 6 ("Webcam HD", qty 5, $600.00) became one row: description "USB-C Hub + Webcam HD", quantity 15, unit price 0.0, total 950.0. All four fields of the fabricated row are unsupported. |
 | Wrong number | 2 | `receipt_01`, `purchase_order_01` | Subtotal 21.99 where the receipt says $22.00; line 3 total 650.0 where the purchase order says $675.00. |
-| Name substitution from model knowledge | 1 | `medical_multi_icd` | Medication "Semaglutide" where the record says "Ozempic" (the brand name). The value is plausible but not in the document. |
+| Generic name in place of the printed brand name | 1 | `medical_multi_icd` | Medication "Semaglutide" where the record says "Ozempic" (the brand name). The value is plausible but not in the document. |
 | Paraphrased text field | 1 | `medical_multi_icd` | Diagnosis "Type 2 diabetes with hyperglycemia" where the record says "Type 2 diabetes mellitus with hyperglycemia". |
 
 What each category implies:

@@ -15,16 +15,7 @@ Commits that touch only `prompts/**` are tagged `prompt/<family>-vX.Y.Z`.
 
 **Diff summary:** +18 lines, -4 lines. No JSON schema changes.
 
-**Eval delta vs baseline (autoresearch/baseline.json, 28 scored cases: 16 golden at 0.9264 + 12 adversarial at 1.0, overall_score: 0.9555):**
-
-| Metric | Before (v1.0.0 est.) | After (v1.1.0) | Delta |
-|---|---|---|---|
-| extraction_f1 | 0.938 | 0.956 | +0.018 |
-| faithfulness | 0.912 | 0.927 | +0.015 |
-| answer_relevancy | 0.884 | 0.889 | +0.005 |
-| avg_latency_ms | 1,847 | 1,891 | +44 |
-
-*Note: v1.0.0 column is an estimate predating the eval harness, from `scripts/run_eval_ci.py` (legacy golden runner). The multi-metric eval harness baseline (Ragas + LLM-judge) requires regeneration after API credit top-up. See `evals/CHANGELOG.md` [1.1.0] for details.*
+**Eval delta:** not measured. An earlier version of this entry listed before and after scores. They were removed on 2026-12-23: the v1.0.0 column was an estimate, and the v1.1.0 extraction score came from the replay of stored fixture files, which calls no model and so cannot measure a prompt.
 
 **Langfuse:** `docextract-extraction@v1.1.0` - push via `python scripts/sync_langfuse.py --family extraction --version 1.1.0 --label production`
 **Git tag:** `prompt/extraction-v1.1.0`
