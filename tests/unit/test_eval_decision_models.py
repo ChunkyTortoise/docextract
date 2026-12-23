@@ -334,12 +334,14 @@ def test_stopped_run_keeps_finished_rows(monkeypatch, tmp_path, stop):
 
     monkeypatch.setattr(edm, "call_case", fake_call)
     out = tmp_path / "r.json"
+    out.write_text("earlier full report")
     args = ["--live", "--slices", "out_of_scope", "--providers", "gemini", "--out", str(out)]
     if stop is KeyboardInterrupt:
         assert edm.main(args) == 130
     else:
         with pytest.raises(stop):
             edm.main(args)
-    report = json.loads(out.read_text())
+    assert out.read_text() == "earlier full report"
+    report = json.loads((tmp_path / "r.partial.json").read_text())
     assert report["complete"] is False
     assert len(report["rows"]["gemini"]) == 1

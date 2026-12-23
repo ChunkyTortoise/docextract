@@ -472,10 +472,12 @@ def main(argv: list[str] | None = None) -> int:
             "skipped": skipped,
             "rows": rows,
         }
-        args.out.parent.mkdir(parents=True, exist_ok=True)
-        args.out.write_text(json.dumps(report, indent=2) + "\n")
+        # A partial report goes to its own file, so it never replaces an earlier full one.
+        out_path = args.out if complete else args.out.with_suffix(".partial.json")
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(json.dumps(report, indent=2) + "\n")
     _print_summary(summaries)
-    print(f"Wrote {args.out}")
+    print(f"Wrote {out_path}")
     if interrupted:
         print("Stopped early: the report covers finished calls only.", file=sys.stderr)
         return 130
