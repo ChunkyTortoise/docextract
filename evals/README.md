@@ -8,6 +8,7 @@ This directory contains the golden and adversarial case sets used by the eval-ga
 |---|---|---|
 | `golden_set.jsonl` | 150 | Normal extraction cases with ground-truth labels |
 | `adversarial_set.jsonl` | 50 | Edge cases, prompt injections, OCR noise, long docs |
+| `out_of_scope_set.jsonl` | 22 | Synthetic documents of no supported type, labeled `unknown`. Used only by `scripts/eval_decision_models.py`; not part of the 200-case corpus or the CI gate |
 
 **Current counts:** 200 total (v2.0.0, 2026-07-18). See `CHANGELOG.md`.
 
