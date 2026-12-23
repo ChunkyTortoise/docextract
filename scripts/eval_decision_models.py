@@ -30,6 +30,7 @@ import argparse
 import datetime
 import hashlib
 import json
+import math
 import os
 import sys
 import time
@@ -213,9 +214,11 @@ def load_cases(paths: dict[str, Path] | None = None) -> list[dict[str, Any]]:
 def _retry_delay(response: httpx.Response | None, attempt: int) -> float:
     if response is not None:
         try:
-            return min(float(response.headers["retry-after"]), 60.0)
+            delay = float(response.headers["retry-after"])
         except (KeyError, ValueError):
-            pass
+            delay = -1.0
+        if math.isfinite(delay) and delay >= 0:
+            return min(delay, 60.0)
     return float(2**attempt)
 
 
@@ -265,6 +268,7 @@ def call_case(
 
     try:
         predicted, confidence, tokens_in, tokens_out = provider.parse(response.json())
+        tokens_in, tokens_out = int(tokens_in), int(tokens_out)
     except (KeyError, TypeError, ValueError) as exc:
         row["error"] = f"unusable reply: {type(exc).__name__}"
         return row
@@ -442,29 +446,39 @@ def main(argv: list[str] | None = None) -> int:
 
     env = {PROVIDERS[n].env_key: os.environ[PROVIDERS[n].env_key] for n in active}
     rows: dict[str, list[dict[str, Any]]] = {n: [] for n in active}
-    with httpx.Client() as client:
-        # Interleaved, so a slow network spell hits every provider.
-        for case in cases:
-            for name in active:
-                rows[name].append(call_case(client, PROVIDERS[name], case, env))
-
-    summaries = {n: summarize(rows[n], n) for n in active}
-    report = {
-        "timestamp": datetime.datetime.now(datetime.UTC).isoformat(),
-        "prompt_fingerprint": prompt_fingerprint(),
-        "corpus_sha256": {
-            n: hashlib.sha256(SLICE_PATHS[n].read_bytes()).hexdigest()[:12] for n in slices
-        },
-        "label_overrides": LABEL_OVERRIDES,
-        "limit": args.limit,
-        "providers": summaries,
-        "skipped": skipped,
-        "rows": rows,
-    }
-    args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_text(json.dumps(report, indent=2) + "\n")
+    complete = interrupted = False
+    try:
+        with httpx.Client() as client:
+            # Interleaved, so a slow network spell hits every provider.
+            for case in cases:
+                for name in active:
+                    rows[name].append(call_case(client, PROVIDERS[name], case, env))
+        complete = True
+    except KeyboardInterrupt:
+        interrupted = True
+    finally:
+        # Written on every exit path: the finished calls are already paid for.
+        summaries = {n: summarize(rows[n], n) for n in active}
+        report = {
+            "timestamp": datetime.datetime.now(datetime.UTC).isoformat(),
+            "complete": complete,
+            "prompt_fingerprint": prompt_fingerprint(),
+            "corpus_sha256": {
+                n: hashlib.sha256(SLICE_PATHS[n].read_bytes()).hexdigest()[:12] for n in slices
+            },
+            "label_overrides": LABEL_OVERRIDES,
+            "limit": args.limit,
+            "providers": summaries,
+            "skipped": skipped,
+            "rows": rows,
+        }
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        args.out.write_text(json.dumps(report, indent=2) + "\n")
     _print_summary(summaries)
     print(f"Wrote {args.out}")
+    if interrupted:
+        print("Stopped early: the report covers finished calls only.", file=sys.stderr)
+        return 130
     return 0
 
 

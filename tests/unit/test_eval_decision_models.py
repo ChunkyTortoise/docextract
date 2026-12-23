@@ -297,3 +297,49 @@ def test_live_run_writes_report_and_names_skipped_providers(monkeypatch, tmp_pat
     assert len(report["rows"]["gemini"]) == 3
     assert "g-test" not in out.read_text()
     assert "input_text" not in out.read_text()
+
+
+# --- failures during a paid run ----------------------------------------------
+
+
+def test_null_token_count_is_an_error_row_that_can_be_summarized():
+    body = _gemini_body()
+    body["usage"]["total_input_tokens"] = None
+    row = edm.call_case(
+        _client(lambda r: httpx.Response(200, json=body)), edm.PROVIDERS["gemini"], _case(), KEYS
+    )
+    assert "unusable reply" in row["error"]
+    assert edm.summarize([row], "gemini")["errors"] == 1
+
+
+@pytest.mark.parametrize("header", ["-1", "nan", "inf", "soon"])
+def test_bad_retry_after_falls_back_to_a_usable_delay(header):
+    delay = edm._retry_delay(httpx.Response(429, headers={"retry-after": header}), 1)
+    assert 0 <= delay <= 60
+
+
+@pytest.mark.parametrize("stop", [KeyboardInterrupt, RuntimeError])
+def test_stopped_run_keeps_finished_rows(monkeypatch, tmp_path, stop):
+    monkeypatch.setenv("GEMINI_API_KEY", "g-test")
+    done = {"id": "a", "slice": "out_of_scope", "label": "unknown", "predicted": "unknown",
+            "confidence": 0.9, "latency_ms": 1.0, "input_tokens": 1, "output_tokens": 0,
+            "attempts": 1, "error": None}
+    replies = [done, stop("stopped")]
+
+    def fake_call(*args, **kwargs):
+        reply = replies.pop(0)
+        if isinstance(reply, BaseException):
+            raise reply
+        return reply
+
+    monkeypatch.setattr(edm, "call_case", fake_call)
+    out = tmp_path / "r.json"
+    args = ["--live", "--slices", "out_of_scope", "--providers", "gemini", "--out", str(out)]
+    if stop is KeyboardInterrupt:
+        assert edm.main(args) == 130
+    else:
+        with pytest.raises(stop):
+            edm.main(args)
+    report = json.loads(out.read_text())
+    assert report["complete"] is False
+    assert len(report["rows"]["gemini"]) == 1
