@@ -369,3 +369,10 @@ def test_printed_csv_has_no_summary_mixed_in(monkeypatch, capsys):
     captured = capsys.readouterr()
     assert len(list(csv.DictReader(io.StringIO(captured.out)))) == 5
     assert "116.00" not in captured.out and "116.00" in captured.err
+
+
+@pytest.mark.parametrize("prices", [(10, 12), (12, 10)])
+def test_two_invoice_lines_that_fit_one_order_line_are_both_checked(prices):
+    invoiced = [item(f"S{i}", "Brass zipper", price=p) for i, p in enumerate(prices)]
+    result = run(invoiced, [item(None, "Brass zipper", price=10)])
+    assert statuses(result) == [Status.CHECK, Status.CHECK, Status.NOT_ON_INVOICE]

@@ -255,6 +255,22 @@ def _compare_lines(
                     Status.CHECK, inv, note="more than one order line fits this description"
                 )
                 continue
+            target = open_po[candidates[0]]
+            rivals = [
+                k
+                for k, other in enumerate(invoice)
+                if k not in results
+                and not (other.sku_key and target.sku_key)
+                and _similarity(other.description, target.description) >= max(best, threshold)
+            ]
+            if len(rivals) > 1:
+                for k in rivals:
+                    results[k] = LineComparison(
+                        Status.CHECK,
+                        invoice[k],
+                        note="more than one invoice line fits the same order line",
+                    )
+                continue
             pair = _compare_pair(inv, open_po.pop(candidates[0]), "description", tolerance)
             if best < 1.0:
                 pair.note = "; ".join(
