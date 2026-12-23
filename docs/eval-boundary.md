@@ -22,7 +22,7 @@ Each JSONL file starts with a `_meta` object (`version: 2.0.0`). The 200-case fi
 The 28-fixture score lives in `autoresearch/baseline.json`:
 
 ```json
-"overall_score": 0.95546,
+"overall_score": 0.95508,
 "case_count": 28
 ```
 
@@ -58,7 +58,7 @@ autoresearch/golden_responses/<id>.json   28 committed fixtures
 score_extraction(parsed, expected, critical_fields)
                       |
                       v
-autoresearch/baseline.json   overall_score 0.95546, case_count 28
+autoresearch/baseline.json   overall_score 0.95508, case_count 28
 ```
 
 `scripts/eval_offline_replay.py` does **not** read the JSONL authoring files. It loads `autoresearch/eval_dataset_72.json`, looks up `autoresearch/golden_responses/<id>.json`, and scores `parsed_extraction` against `case["expected"]`.
@@ -81,7 +81,7 @@ Intentional red demo of the gate: [PR #32](https://github.com/ChunkyTortoise/doc
 
 Implementation: `autoresearch/eval.py`. The docstring there already names the metric **weighted field-level accuracy**.
 
-The function iterates **expected keys only**. Extra keys in the extracted dict are ignored.
+The function scores every expected key. An extracted key that is not in `expected` and is not blank is added with weight 1.0 and score `0.0`. Blank means null, empty text, or a container of only blanks.
 
 ### Field weights
 
@@ -96,8 +96,8 @@ The function iterates **expected keys only**. Extra keys in the extracted dict a
 
 | Expected | Extracted | Score |
 |---|---|---|
-| `None` | `None` | `1.0` |
-| `None` | non-null | `0.5` (partial credit) |
+| `None` | `None` or blank | `1.0` |
+| `None` | any other value | `0.0` |
 | non-null | `None` | `0.0` |
 | number | number within 1% relative | `1.0` else `0.0` |
 | number `0` | `0` | `1.0`; any other value `0.0` |
@@ -115,21 +115,20 @@ Empty vs empty is `1.0`.
 
 ### Lists
 
-`_score_list` uses best-pair alignment: each expected item is scored against the extracted item with the highest `_score_list_item` score. The list score is the mean of those best-pair scores.
+`_score_list` matches rows one to one, choosing the pairing with the highest total `_score_list_item` score. The list score is that total divided by the length of the longer list.
 
-- Empty expected list: `1.0`
+- Empty expected list: `1.0` if the extracted value is blank, else `0.0`
 - Missing or non-list extracted when expected is non-empty: `0.0`
-- Extra extracted items are not penalized (only expected items are iterated)
-- The same extracted item can be the best match for more than one expected item (no exclusive 1-1 assignment)
+- A missing row and an extra row each cost one full row; blank extracted rows are ignored
 
-Inside a list item, expected fields whose value is `None` are skipped, not given the top-level 0.5/1.0 null rule.
+Inside a list item, an expected `None` is skipped when the extracted value is blank. Any other value there, or under a key the expected row does not have, counts as one wrong value.
 
 ### Per-case formula
 
 ```text
 case_score = sum(w_k * s_k) / sum(w_k)
 
-where for each key k in expected:
+where for each key k in expected, plus each unexpected non-blank key:
   w_k = 2.0 if k is critical else 1.0
   s_k = list or scalar field score in [0.0, 1.0]
 ```
@@ -176,7 +175,7 @@ case_score = (2.0*1.0 + 2.0*0.0 + 1.0*1.0) / (2.0 + 2.0 + 1.0)
            = 0.60
 ```
 
-Null illustration on a single non-critical field: expected `None` and extracted `None` scores `1.0`; expected `None` and extracted `"Acme"` scores `0.5`.
+Null illustration on a single non-critical field: expected `None` and extracted `None` scores `1.0`; expected `None` and extracted `"Acme"` scores `0.0`.
 
 ## Prediction provenance
 
@@ -221,7 +220,7 @@ Do not describe CI replay as a live two-pass Claude grade.
 When citing eval results:
 
 1. Name the command: `python scripts/eval_offline_replay.py --floor 0.85`
-2. Name the artifact: `autoresearch/baseline.json` (`overall_score` 0.95546, `case_count` 28)
+2. Name the artifact: `autoresearch/baseline.json` (`overall_score` 0.95508, `case_count` 28)
 3. Name the metric: weighted field-level accuracy (critical fields 2x)
 4. Name the denominator: 28 committed fixtures
 5. Keep the 200-case (202-line) corpus labeled as authoring coverage, not the measured population

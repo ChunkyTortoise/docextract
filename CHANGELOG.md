@@ -19,3 +19,12 @@
   is not emitted as a webhook event. Downstream consumers matching exactly
   `job.completed` should also accept `job.needs_review` (and treat any
   `job.*` value as the final job status).
+- **The eval scorer now counts invented and missing data as wrong.** List rows match one to one,
+  and a missing row, an extra row, an unexpected field or a value where null was expected earns
+  nothing. The same 28 fixtures score 0.9551, down from 0.9555.
+- **`schema_valid` describes the final extraction.** It is checked again after the correction and
+  reflection passes, so a record they break goes to review.
+- **The eval gate writes the real `drift_detected` value** instead of always `false`. The alert step
+  still needs a workflow change to run after a failed gate.
+- **New `scripts/eval_schema_replay.py`** checks stored predictions against the production schemas
+  (27 of 28 pass; `invoice_02` is a named known failure).

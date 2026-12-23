@@ -37,7 +37,7 @@ REPO = Path(__file__).resolve().parents[1]
 if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 
-from autoresearch.eval import score_extraction  # noqa: E402
+from autoresearch.eval import score_extraction, score_fields  # noqa: E402
 
 DATASET = REPO / "autoresearch" / "eval_dataset_72.json"
 FIXTURE_DIR = REPO / "autoresearch" / "golden_responses"
@@ -48,6 +48,9 @@ DEFAULT_FLOOR = 0.85
 LOWEST_SHOWN = 3
 CELL_LIMIT = 60
 
+# Combined score of the same fixtures under the scorer used before 2026-12-23.
+PREVIOUS_SCORER_SCORE = 0.9555
+
 
 def _weighted(rows: list[dict]) -> float:
     tw = sum(r["weight"] for r in rows)
@@ -55,16 +58,16 @@ def _weighted(rows: list[dict]) -> float:
 
 
 def _field_rows(parsed: dict, expected: dict, critical_fields: list[str]) -> list[dict]:
-    """Score each expected field alone, with the same scorer the case score uses."""
+    """One row per scored field, unexpected fields included, from the case scorer itself."""
     return [
         {
-            "field": key,
-            "critical": key in critical_fields,
-            "score": score_extraction(parsed, {key: exp_val}, critical_fields),
-            "expected": exp_val,
-            "predicted": parsed.get(key),
+            "field": f.name,
+            "critical": f.weight > 1.0,
+            "score": f.score,
+            "expected": expected.get(f.name),
+            "predicted": parsed.get(f.name),
         }
-        for key, exp_val in expected.items()
+        for f in score_fields(parsed, expected, critical_fields)
     ]
 
 
@@ -189,6 +192,10 @@ def render_doc(rows: list[dict], summary: dict) -> str:
         f"| Adversarial split | {summary['field_acc_adversarial']:.4f} |",
         f"| `autoresearch/baseline.json` overall_score | {summary['baseline_score']} |",
         f"| Floor (default `--floor`) | {summary['floor']} |",
+        "",
+        f"Until 2026-12-23 the same fixtures scored {PREVIOUS_SCORER_SCORE:.4f}. The files did not change; the",
+        "scorer did: a missing or extra list row, an unexpected field, and a value where null was",
+        "expected now earn nothing.",
         "",
         "## Per document type",
         "",

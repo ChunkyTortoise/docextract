@@ -1,5 +1,7 @@
 # Eval Gate Proof
 
+The scores quoted here predate the 2026-12-23 scorer change (0.95546 then, 0.95508 now, same fixtures).
+
 This note records that the always-on eval gate detects what it claims, using the public intentional-red PR rather than a new red branch. It is CONT-RA6 evidence, not a new accuracy claim.
 
 Public 95.5% wording stays in the README: measured weighted field-level accuracy on the 28-fixture offline replay.

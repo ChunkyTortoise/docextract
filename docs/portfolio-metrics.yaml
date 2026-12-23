@@ -22,7 +22,7 @@ metrics:
     source_command: "python scripts/run_eval_ci.py --ci"
     artifact_path: "autoresearch/baseline.json"
     date: "2026-07-17"
-    context: "28-case deterministic golden baseline; weighted field-level accuracy 0.9555 (artifact keys may still say f1 for legacy reasons). Not a live Gemini grade."
+    context: "28-case deterministic golden baseline; weighted field-level accuracy 0.9551 (artifact keys may still say f1 for legacy reasons). Not a live Gemini grade."
   - id: coverage_gate
     value: "83%"
     status: measured

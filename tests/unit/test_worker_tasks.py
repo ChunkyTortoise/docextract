@@ -12,6 +12,7 @@ import pytest
 from arq import Retry
 
 from app.config import settings
+from app.services.claude_extractor import extract as real_extract
 from app.services.webhook_sender import RETRY_DELAYS
 
 # ---- Stub out heavy optional dependencies before importing worker.tasks ----
@@ -421,6 +422,50 @@ class TestProcessPipeline:
             webhook_payload = webhook_calls[0].args[2]
             assert webhook_payload["event"] == "job.needs_review"
             assert webhook_payload["status"] == "needs_review"
+        finally:
+            for p in patches:
+                p.stop()
+
+    @pytest.mark.asyncio
+    async def test_record_broken_by_correction_is_stored_for_review(
+        self, job_id, mock_job, mock_redis, pipeline_mocks
+    ):
+        """A correction that breaks a numeric field must reach review, not pass on pass-1 status."""
+        import json
+
+        from app.models.record import ExtractedRecord
+
+        mock_db, patches, _ = pipeline_mocks
+        session = MagicMock()
+        session.__aenter__ = AsyncMock(return_value=mock_db)
+        session.__aexit__ = AsyncMock(return_value=False)
+
+        first = {"invoice_number": "INV-001", "total_amount": 100.0, "_confidence": 0.1}
+        text = MagicMock(type="text", text=json.dumps(first))
+        tool = MagicMock(type="tool_use", input={"corrections": {"total_amount": "a hundred"}})
+        tool.name = "apply_corrections"
+        client = MagicMock()
+        client.messages.create = AsyncMock(
+            side_effect=[MagicMock(content=[text]), MagicMock(content=[tool])]
+        )
+
+        try:
+            with (
+                patch("worker.tasks.AsyncSessionLocal", return_value=session),
+                patch("worker.tasks._start_task_span", return_value=None),
+                patch("app.services.claude_extractor.extract", new=real_extract),
+                patch("app.services.claude_extractor.AsyncAnthropic", return_value=client),
+                patch("instructor.from_anthropic", new=lambda c, **kw: c),
+            ):
+                from worker.tasks import process_document
+
+                await process_document({"redis": mock_redis}, job_id)
+
+            assert client.messages.create.await_count == 2
+            added = [call.args[0] for call in mock_db.add.call_args_list]
+            records = [r for r in added if isinstance(r, ExtractedRecord)]
+            assert [r.validation_status for r in records] == ["pending_review"]
+            assert "failed schema validation" in records[0].review_reason
         finally:
             for p in patches:
                 p.stop()

@@ -7,7 +7,7 @@
 
 DocExtract is a FastAPI service that turns invoices, receipts, statements and other PDFs or scans into validated structured records, using a two-pass Claude extraction pipeline, pgvector, and agentic RAG for questions over stored documents.
 
-On a deterministic replay of 28 committed extraction outputs it scores 0.9555 weighted field-level accuracy, and 474 of 482 extracted values (98.3%) are found in the source text. The replay fails if the score drops below 0.85 or more than 0.03 under baseline, and a pull request to `main` cannot pass CI with a failing replay: the required `test` check runs the script through [`tests/unit/test_eval_offline_replay.py`](tests/unit/test_eval_offline_replay.py), and the standalone `Offline replay` job in [`eval-gate.yml`](.github/workflows/eval-gate.yml) runs it on eval-relevant pull requests, on pushes to `main` and daily ([recorded failing run](https://github.com/ChunkyTortoise/docextract/actions/runs/29670515963)). The replay covers 28 of the 72 lookup cases and scores frozen predictions, so a prompt or model change still needs the paid live eval.
+On a deterministic replay of 28 committed extraction outputs it scores 0.9551 weighted field-level accuracy (0.9555 before 2026-12-23, when the scorer began counting missing and extra rows, unexpected fields and invented values as wrong), and 474 of 482 extracted values (98.3%) are found in the source text. The replay fails if the score drops below 0.85 or more than 0.03 under baseline, and a pull request to `main` cannot pass CI with a failing replay: the required `test` check runs the script through [`tests/unit/test_eval_offline_replay.py`](tests/unit/test_eval_offline_replay.py), and the standalone `Offline replay` job in [`eval-gate.yml`](.github/workflows/eval-gate.yml) runs it on eval-relevant pull requests, on pushes to `main` and daily ([recorded failing run](https://github.com/ChunkyTortoise/docextract/actions/runs/29670515963)). The replay covers 28 of the 72 lookup cases and scores frozen predictions, so a prompt or model change still needs the paid live eval.
 
 Reproduce the headline number with no install and no API key (Python 3.12, standard library only):
 
@@ -37,7 +37,7 @@ Every number below comes from a committed artifact and a command that needs no A
 
 | Metric | Value | n | Dataset | Date | Model | Baseline | Reproduce |
 |---|---|---|---|---|---|---|---|
-| Weighted field-level extraction score (critical fields 2x, partial credit for near matches; not F1) | **0.9555** | 28 fixtures (of 72 lookup cases) | [`autoresearch/golden_responses/`](autoresearch/golden_responses/) scored against [`eval_dataset_72.json`](autoresearch/eval_dataset_72.json) | rerun 2026-11-17 | claude-sonnet-4-6 (id stored in each fixture) | 0.95546 in [`baseline.json`](autoresearch/baseline.json); CI floor 0.85, max drop 0.03, enforced by the required CI `test` check (through `tests/unit/test_eval_offline_replay.py`) and by the path-filtered `Offline replay` job | `python3 scripts/eval_offline_replay.py --floor 0.85` |
+| Weighted field-level extraction score (critical fields 2x, partial credit for near matches; not F1) | **0.9551** | 28 fixtures (of 72 lookup cases) | [`autoresearch/golden_responses/`](autoresearch/golden_responses/) scored against [`eval_dataset_72.json`](autoresearch/eval_dataset_72.json) | rerun 2026-12-23 | claude-sonnet-4-6 (id stored in each fixture) | 0.95508 in [`baseline.json`](autoresearch/baseline.json); CI floor 0.85, max drop 0.03, enforced by the required CI `test` check (through `tests/unit/test_eval_offline_replay.py`) and by the path-filtered `Offline replay` job | `python3 scripts/eval_offline_replay.py --floor 0.85` |
 | Extracted values found in the source text (faithfulness) | **0.9834** (8 unsupported) | 482 values, 28 cases | same 28 fixtures | rerun 2026-11-17 | claude-sonnet-4-6 (id stored in each fixture) | gate: hallucination rate at most 0.05 | `python3 scripts/eval_hallucination.py` |
 | Planted hallucinations caught by the grounding scorer | **46/46** | 46 planted values | self-test inside the same script | rerun 2026-11-17 | none (synthetic) | none | `python3 scripts/eval_hallucination.py` |
 | Prompt-injection cases flagged by the regex scan (detection only, no model call) | **6/11** (0 of 189 other cases flagged) | 200 corpus cases | [`evals/adversarial_set.jsonl`](evals/adversarial_set.jsonl), [`evals/golden_set.jsonl`](evals/golden_set.jsonl); per case in [injection-scan-results.md](docs/injection-scan-results.md) | 2026-11-17 | none | none | `python3 scripts/eval_injection_scan.py` |
@@ -59,7 +59,7 @@ python3 scripts/eval_offline_replay.py --floor 0.85
 python3 scripts/eval_hallucination.py
 ```
 
-The first script ends with a `PASS: replayed 28/72 corpus cases` line reporting combined field accuracy 0.9555, and the second with `PASS: hallucination rate 0.0166 <= 0.05; self-test 46/46`. Both write JSON to `eval_artifacts/`. To browse the 28 replay fixtures field by field, run `streamlit run space_app.py` in the demo environment set up below ([docs/deploy-hf-space.md](docs/deploy-hf-space.md) has the steps to host it as a Space). The [UI explorer](#explore-stored-extractions-in-the-ui) shows three separate stored samples (invoice, contract, receipt), not the replay fixtures.
+The first script ends with a `PASS: replayed 28/72 corpus cases` line reporting combined field accuracy 0.9551, and the second with `PASS: hallucination rate 0.0166 <= 0.05; self-test 46/46`. Both write JSON to `eval_artifacts/`. To browse the 28 replay fixtures field by field, run `streamlit run space_app.py` in the demo environment set up below ([docs/deploy-hf-space.md](docs/deploy-hf-space.md) has the steps to host it as a Space). The [UI explorer](#explore-stored-extractions-in-the-ui) shows three separate stored samples (invoice, contract, receipt), not the replay fixtures.
 
 ### Explore stored extractions in the UI
 
@@ -155,10 +155,10 @@ The chart is generated from the replay output by `python scripts/render_eval_cha
 
 | Document type | Score | Replayed fixtures |
 |---|---|---|
-| invoice | 0.9669 | 13 |
+| invoice | 0.9667 | 13 |
 | receipt | 0.9091 | 4 |
-| purchase_order | 0.9745 | 3 |
-| bank_statement | 0.9613 | 4 |
+| purchase_order | 0.9733 | 3 |
+| bank_statement | 0.9602 | 4 |
 | medical_record | 0.9923 | 3 |
 | identity_document | 0.8139 | 1 |
 
@@ -223,8 +223,8 @@ The ADRs live in [docs/adr/](docs/adr/). The key ones:
 <summary>What each number covers, and what is not measured yet</summary>
 
 **Extraction score**
-- The Results score is a weighted field-level score (critical fields count 2×) from a deterministic replay of 28 committed prediction fixtures. It gives partial credit: strings by normalized Levenshtein similarity, numbers that match within one percent, and half credit when a value is extracted where null was expected ([`autoresearch/eval.py`](autoresearch/eval.py)). Unrounded values and the historical baseline are in the [evidence note](docs/retrieval-extraction-evidence.md#extraction-replay). It is not F1 (output recorded before 2026-09 used `f1` key names; current output uses `field_acc`), and it is not a live-model grade.
-- The replayed outputs are frozen, so a prompt or model change does not move the replay score. The replay catches scorer, schema and fixture regressions at zero cost; prompt and model changes are measured by the paid live eval job, which runs only when an API key is configured in CI.
+- The Results score is a weighted field-level score (critical fields count 2×) from a deterministic replay of 28 committed prediction fixtures. It gives partial credit: strings by normalized Levenshtein similarity, and numbers that match within one percent. List rows are matched one to one, and a missing row, an extra row, an unexpected field or a value where null was expected earns nothing ([`autoresearch/eval.py`](autoresearch/eval.py)). Unrounded values and the historical baseline are in the [evidence note](docs/retrieval-extraction-evidence.md#extraction-replay). It is not F1 (output recorded before 2026-09 used `f1` key names; current output uses `field_acc`), and it is not a live-model grade.
+- The replayed outputs are frozen, so a prompt or model change does not move the replay score. The replay catches scorer and fixture regressions at zero cost. A separate check, `python scripts/eval_schema_replay.py`, validates the same outputs against the production schemas: 27 of 28 pass, and the one that fails (`invoice_02`, currency `EURO`) is a named known failure; prompt and model changes are measured by the paid live eval job, which runs only when an API key is configured in CI.
 - Three populations are separate and must not be summed: 28 committed prediction fixtures (the score population), 72 lookup cases in `autoresearch/eval_dataset_72.json` (44 have no committed prediction fixture yet), and the authoring corpus. See [three separate denominators](docs/retrieval-extraction-evidence.md#three-separate-denominators).
 - The authoring corpus is stored as 202 JSONL lines; two of them are `_meta` rows, which the Results case count excludes. It is not the replay fixture total and not the score population.
 - Retrieval recall, support (faithfulness) and abstention are **unmeasured**. The replay does not execute retrieval. See [retrieval measures are separate](docs/retrieval-extraction-evidence.md#retrieval-measures-are-separate).
