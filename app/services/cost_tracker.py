@@ -14,6 +14,14 @@ if TYPE_CHECKING:
 # autoresearch/eval.py and scripts/bench_caching.py all read it.
 # https://platform.claude.com/docs/en/about-claude/pricing (checked 2026-12-23)
 COST_PER_1K_TOKENS: dict[str, dict[str, Decimal]] = {
+    # Used by scripts/recorded_run.py, whose spend cap also needs the prompt cache prices.
+    "claude-sonnet-5-6": {
+        "input": Decimal("0.002"),
+        "output": Decimal("0.010"),
+        "cache_write_5m": Decimal("0.0025"),
+        "cache_write_1h": Decimal("0.004"),
+        "cache_read": Decimal("0.0001"),
+    },
     "claude-sonnet-4-6": {
         "input": Decimal("0.003"),
         "output": Decimal("0.015"),
