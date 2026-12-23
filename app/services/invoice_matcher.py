@@ -22,6 +22,7 @@ from app.schemas.document_types import InvoiceSchema, LineItem, PurchaseOrderSch
 CENT = Decimal("0.01")
 SIMILAR = 0.6
 _COMPANY_SUFFIXES = {"inc", "llc", "ltd", "co", "corp", "company", "limited", "incorporated"}
+_PLACEHOLDER_CODES = {"na", "none", "null", "nil", "tbd", "unknown"}
 
 
 class Status(StrEnum):
@@ -42,6 +43,7 @@ class _Line:
     description: str
     quantity: Decimal | None
     unit_price: Decimal | None
+    amount: Decimal | None = None
     problems: list[str] = field(default_factory=list)
 
     @property
@@ -84,10 +86,10 @@ class ComparisonResult:
             inv, po = line.invoice, line.order
             if line.status in (Status.CHECK, Status.MATCH) or inv is None:
                 continue
-            if inv.quantity is None or inv.unit_price is None:
-                continue
             if po is None:
-                total += inv.quantity * inv.unit_price
+                total += max(inv.amount or Decimal(0), Decimal(0))
+            elif inv.quantity is None or inv.unit_price is None:
+                continue
             elif po.quantity is not None and po.unit_price is not None:
                 total += max((inv.unit_price - po.unit_price) * inv.quantity, Decimal(0))
                 total += max((inv.quantity - po.quantity) * po.unit_price, Decimal(0))
@@ -102,21 +104,46 @@ def _decimal(value: float | None) -> Decimal | None:
 
 
 def _sku_key(sku: str | None) -> str:
-    return re.sub(r"[\W_]+", "", sku or "").casefold()
+    key = re.sub(r"[\W_]+", "", sku or "").casefold()
+    return "" if key in _PLACEHOLDER_CODES else key
 
 
 def _tokens(text: str | None) -> Counter[str]:
-    return Counter(re.findall(r"\d+(?:\.\d+)?|[^\W\d_]+", (text or "").casefold()))
+    return Counter(_words(text))
 
 
-def _similarity(a: Counter[str], b: Counter[str]) -> float:
-    """1.0 for the same words in any order; 0 when a number differs (7 in is not 9 in)."""
+def _words(text: str | None) -> list[str]:
+    """Words in order. A letter prefix stays on its number (M8), as does an inch or foot mark."""
+    return re.findall(
+        r"""[^\W\d_]*\d+(?:[.,/]\d+)*|(?<=\d)["'\u2019\u201d\u2032\u2033]|[^\W\d_]+""",
+        (text or "").casefold(),
+    )
+
+
+def _sizes(text: str | None) -> tuple[tuple[str, str], ...]:
+    """Each number with the word after it, in order: 10 ft 6 in is not 6 ft 10 in."""
+    words = _words(text)
+    return tuple(
+        (word, following)
+        for word, following in zip(words, [*words[1:], ""], strict=True)
+        if _has_digit(word)
+    )
+
+
+def _has_digit(word: str) -> bool:
+    return any(c.isdigit() for c in word)
+
+
+def _similarity(first: str, second: str) -> float:
+    """1.0 for the same words and sizes; 0 when a number differs (7 in is not 9 in)."""
+    a, b = _tokens(first), _tokens(second)
     if not a or not b:
         return 0.0
     if a == b:
-        return 1.0
-    if {t: n for t, n in a.items() if t[0].isdigit()} != {
-        t: n for t, n in b.items() if t[0].isdigit()
+        # Same words, but the sizes may belong to different parts, so a person decides.
+        return 1.0 if _sizes(first) == _sizes(second) else 0.99
+    if {t: n for t, n in a.items() if _has_digit(t)} != {
+        t: n for t, n in b.items() if _has_digit(t)
     }:
         return 0.0
     return (a & b).total() / (a | b).total()
@@ -126,7 +153,8 @@ def _group(items: Iterable[LineItem]) -> list[_Line]:
     """Add up repeated lines for one item, keeping any problem found on a single line."""
     groups: dict[object, list[LineItem]] = {}
     for index, item in enumerate(items):
-        key: object = _sku_key(item.sku) or frozenset(_tokens(item.description).items()) or index
+        words = frozenset(_tokens(item.description).items())
+        key: object = _sku_key(item.sku) or (words and (words, _sizes(item.description))) or index
         groups.setdefault(key, []).append(item)
 
     lines = []
@@ -134,13 +162,18 @@ def _group(items: Iterable[LineItem]) -> list[_Line]:
         quantities = [_decimal(m.quantity) for m in members]
         prices = [_decimal(m.unit_price) for m in members]
         problems = []
+        amounts = []
         for member, qty, price in zip(members, quantities, prices, strict=True):
             total = _decimal(member.total)
-            if qty is not None and price is not None and total is not None:
-                if abs(qty * price - total) > CENT:
-                    problems.append(f"line total {total} is not {qty} x {price}")
+            product = qty * price if qty is not None and price is not None else None
+            amounts.append(total if total is not None else product)
+            if product is not None and total is not None and abs(product - total) > CENT:
+                problems.append(f"line total {total} is not {qty} x {price}")
         if len(set(prices)) > 1:
             problems.append("listed at more than one price")
+        if len({(m.sku or "").strip().casefold() for m in members}) > 1:
+            problems.append("has item codes that differ in punctuation")
+        known_amounts = [a for a in amounts if a is not None]
         known = [q for q in quantities if q is not None]
         lines.append(
             _Line(
@@ -148,6 +181,9 @@ def _group(items: Iterable[LineItem]) -> list[_Line]:
                 description=next((m.description for m in members if m.description), ""),
                 quantity=sum(known, Decimal(0)) if len(known) == len(members) else None,
                 unit_price=prices[0] if len(set(prices)) == 1 else None,
+                amount=(
+                    sum(known_amounts, Decimal(0)) if len(known_amounts) == len(members) else None
+                ),
                 problems=problems,
             )
         )
@@ -157,6 +193,9 @@ def _group(items: Iterable[LineItem]) -> list[_Line]:
 def _compare_pair(inv: _Line, po: _Line, matched_by: str, tolerance: Decimal) -> LineComparison:
     notes = [f"invoice {p}" for p in inv.problems] + [f"order {p}" for p in po.problems]
     undecided = False
+    if matched_by == "sku" and inv.tokens and po.tokens and not inv.tokens & po.tokens:
+        undecided = True
+        notes.append("same item code, but the descriptions share no words")
 
     price_differs = quantity_differs = False
     if inv.unit_price is None or po.unit_price is None:
@@ -203,7 +242,7 @@ def _compare_lines(
             if i in results:
                 continue
             scores = {
-                j: _similarity(inv.tokens, po.tokens)
+                j: _similarity(inv.description, po.description)
                 for j, po in open_po.items()
                 if not (inv.sku_key and po.sku_key)
             }
@@ -238,6 +277,14 @@ def _header_warnings(invoice: InvoiceSchema, order: PurchaseOrderSchema) -> list
     def company(name: str | None) -> set[str]:
         return set(_tokens(name)) - _COMPANY_SUFFIXES
 
+    for label, on_invoice, on_order in (
+        ("Currency", invoice.currency, order.currency),
+        ("Supplier name", invoice.vendor_name, order.vendor_name),
+    ):
+        if bool(on_invoice) != bool(on_order):
+            source = "invoice" if on_invoice else "order"
+            warnings.append(f"{label} was read only on the {source}, so it was not compared")
+
     a, b = company(invoice.vendor_name), company(order.vendor_name)
     if a and b and a != b:
         warnings.append(
@@ -248,19 +295,20 @@ def _header_warnings(invoice: InvoiceSchema, order: PurchaseOrderSchema) -> list
     subtotal = _decimal(invoice.subtotal)
     totals = [_decimal(item.total) for item in invoice.line_items]
     known = [t for t in totals if t is not None]
-    if subtotal is not None and totals and len(known) == len(totals):
-        line_sum = sum(known, Decimal(0))
+    line_sum = sum(known, Decimal(0)) if totals and len(known) == len(totals) else None
+    if subtotal is not None and line_sum is not None:
         if abs(line_sum - subtotal) > CENT:
             warnings.append(f"Invoice lines add up to {line_sum}, but the subtotal is {subtotal}")
 
     total = _decimal(invoice.total_amount)
-    if subtotal is not None and total is not None:
+    base = subtotal if subtotal is not None else line_sum
+    if base is not None and total is not None:
         tax = _decimal(invoice.tax_amount) or Decimal(0)
         discount = abs(_decimal(invoice.discount_amount) or Decimal(0))
-        expected = subtotal + tax - discount
+        expected = base + tax - discount
         if abs(expected - total) > CENT:
             warnings.append(
-                f"Invoice total is {total}, but subtotal, tax and discount give {expected} "
+                f"Invoice total is {total}, but the lines or subtotal, with tax and discount, give {expected} "
                 "(shipping or a fee may explain it)"
             )
     return warnings

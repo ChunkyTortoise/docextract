@@ -252,3 +252,120 @@ def test_long_pdf_is_reported_as_possibly_incomplete(tmp_path, monkeypatch):
     path.write_bytes(b"%PDF-1.4")
     _, warnings = compare_invoice_po.load(path, "invoice", InvoiceSchema)
     assert any("too long" in w for w in warnings)
+
+
+@pytest.mark.parametrize("code", ["N/A", "none", "-", "TBD"])
+def test_placeholder_codes_do_not_merge_different_items(code):
+    result = run(
+        [item(code, "Red hat", qty=5), item(code, "Blue scarf", qty=5)],
+        [item(code, "Green sock", qty=10)],
+    )
+    assert statuses(result) == [Status.NOT_ON_PO, Status.NOT_ON_PO, Status.NOT_ON_INVOICE]
+
+
+def test_codes_that_differ_only_in_punctuation_are_not_merged_silently():
+    result = run([item("A-1-10", qty=5), item("A-11-0", qty=5)], [item("A-1-10", qty=10)])
+    assert statuses(result) == [Status.CHECK]
+
+
+def test_same_code_with_unrelated_descriptions_is_checked():
+    assert statuses(run([item("A", "Red hat")], [item("A", "Copper pipe")])) == [Status.CHECK]
+
+
+def test_total_is_checked_against_the_lines_when_there_is_no_subtotal():
+    result = run([item("A")], [item("A")], invoice={"total_amount": 500})
+    assert result.needs_review
+    assert "500" in result.warnings[0]
+
+
+def test_extra_cost_includes_a_charge_that_has_only_a_total():
+    freight = LineItem(description="Freight", total=45)
+    credit = LineItem(description="Goodwill credit", total=-30)
+    result = run([item("A"), freight, credit], [item("A")])
+    assert str(result.extra_billed) == "45.00"
+
+
+def test_provider_error_is_not_reported_as_a_difference(tmp_path, monkeypatch, capsys):
+    from app.services import claude_extractor
+    from scripts import compare_invoice_po
+
+    async def failing_extract(*args, **kwargs):
+        raise RuntimeError("provider unavailable")
+
+    monkeypatch.setattr(claude_extractor, "extract", failing_extract)
+    _pdf(tmp_path / "inv.pdf", "Invoice INV-7781 for Example Wholesale Co, cotton twill and zippers")
+    argv = ["compare", str(tmp_path / "inv.pdf"), str(SAMPLES / "purchase_order.json")]
+    monkeypatch.setattr(sys, "argv", argv)
+    assert compare_invoice_po.main() == 2
+    assert "provider unavailable" in capsys.readouterr().err
+
+
+def test_unwritable_output_is_not_reported_as_a_difference(tmp_path, monkeypatch, capsys):
+    from scripts import compare_invoice_po
+
+    argv = ["compare", str(SAMPLES / "invoice.json"), str(SAMPLES / "purchase_order.json")]
+    monkeypatch.setattr(sys, "argv", [*argv, "--out", str(tmp_path / "missing" / "out.csv")])
+    assert compare_invoice_po.main() == 2
+    assert "could not write" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    ("invoiced", "ordered"),
+    [
+        ("M8 bolt 10", "M10 bolt 8"),
+        ("Pipe 6'", 'Pipe 6"'),
+        ("Pipe 10 ft 6 in", "Pipe 6 ft 10 in"),
+        ("Hats 10 black 5 white", "Hats 10 white 5 black"),
+    ],
+)
+def test_different_sizes_with_the_same_words_are_never_a_match(invoiced, ordered):
+    result = run([item(None, invoiced)], [item(None, ordered)])
+    assert Status.MATCH not in statuses(result)
+    assert result.needs_review
+
+
+def test_different_sizes_on_one_invoice_are_not_added_together():
+    result = run(
+        [item(None, "M8 bolt 10", qty=5), item(None, "M10 bolt 8", qty=5)],
+        [item(None, "M8 bolt 10", qty=10)],
+    )
+    assert Status.MATCH not in statuses(result)
+
+
+@pytest.mark.parametrize("field", ["currency", "vendor_name"])
+@pytest.mark.parametrize("side", ["invoice", "po"])
+def test_value_read_on_only_one_document_is_reported(field, side):
+    value = "CAD" if field == "currency" else "Sample Co"
+    result = run([item("A")], [item("A")], **{side: {field: value}})
+    assert result.needs_review
+    assert "only" in result.warnings[0]
+
+
+def test_pdf_pages_past_the_limit_are_reported(tmp_path, monkeypatch):
+    from app.services import claude_extractor, ingestion
+    from app.services.pdf_extractor import ExtractedContent
+    from scripts import compare_invoice_po
+
+    async def fake_ingest(*args, **kwargs):
+        return ExtractedContent(text="short", metadata={"truncated": True})
+
+    async def fake_extract(*args, **kwargs):
+        return claude_extractor.ExtractionResult(data={}, confidence=1.0)
+
+    monkeypatch.setattr(ingestion, "ingest", fake_ingest)
+    monkeypatch.setattr(claude_extractor, "extract", fake_extract)
+    path = tmp_path / "many.pdf"
+    path.write_bytes(b"%PDF-1.4")
+    _, warnings = compare_invoice_po.load(path, "invoice", InvoiceSchema)
+    assert any("too long" in w for w in warnings)
+
+
+def test_printed_csv_has_no_summary_mixed_in(monkeypatch, capsys):
+    from scripts import compare_invoice_po
+
+    argv = ["compare", str(SAMPLES / "invoice.json"), str(SAMPLES / "purchase_order.json")]
+    monkeypatch.setattr(sys, "argv", argv)
+    assert compare_invoice_po.main() == 1
+    captured = capsys.readouterr()
+    assert len(list(csv.DictReader(io.StringIO(captured.out)))) == 5
+    assert "116.00" not in captured.out and "116.00" in captured.err
