@@ -10,7 +10,7 @@ DocExtract uses a golden eval harness to catch scorer and fixture regressions. T
 autoresearch/
 ├── eval.py                 # Scoring engine: weighted field score, Brier score, calibration
 ├── eval_dataset.json       # 28 test fixtures (16 standard + 12 adversarial)
-├── golden_responses/       # 28 fixture files, origin not established (see eval-boundary.md)
+├── golden_responses/       # 28 fixture files, origin unconfirmed (see eval-boundary.md)
 ├── fixtures.py             # Golden response loader
 ├── reporter.py             # Report generation (JSON, Markdown, delta comparison)
 └── baseline.json           # Current score baseline for CI regression gate
@@ -86,15 +86,16 @@ python scripts/run_eval_ci.py --update-baseline
 
 ### Step 2: Create a Fixture File
 
-A file made this way is a test fixture, not a model recording. To save real model output, use a live run that keeps the raw response and request id.
+A file you write yourself is a test fixture, not model output, so label it as one. Never give it a model id or a recording time. To save real model output, use a live run that keeps the raw response and request id.
 
 Create `autoresearch/golden_responses/my_new_fixture.json`:
 
 ```json
 {
   "case_id": "my_new_fixture",
-  "model": "claude-sonnet-4-6",
-  "recorded_at": "2026-03-24T00:00:00Z",
+  "origin": "hand-written fixture, not model output",
+  "model": "hand-written",
+  "recorded_at": null,
   "raw_response": "{\"invoice_number\": \"INV-001\", ...}",
   "parsed_extraction": {
     "invoice_number": "INV-001",

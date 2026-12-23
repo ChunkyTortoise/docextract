@@ -57,6 +57,6 @@ def render_comparison(doc_type: str) -> str:
 <p>Source of values: {doc_type}_sample.json. Reconstructed on October 1, 2026
  with scripts/render_comparison_samples.py. Layout and wording are newly authored;
  no original document layout, signature or extraction correctness is established.
- This comparison does not change the separate 95.5% offline evaluation score.</p>
+ This comparison does not change the separate scorer regression test.</p>
 </article></body></html>
 """

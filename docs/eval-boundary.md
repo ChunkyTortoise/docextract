@@ -191,14 +191,12 @@ Null illustration on a single non-critical field: expected `None` and extracted 
 
 `scripts/benchmark.py` writes this same JSON shape from a live `extract()` call (side effect: `autoresearch/golden_responses/<id>.json`).
 
-**Open / unknown:** whether each of the 28 files was originally produced by a live extractor run, then committed, versus written or edited by hand. Evidence that keeps this open:
+**Unconfirmed:** the origin of these 28 files. Nothing in this repository shows that they came from a model run, so treat them as test fixtures and their score as a test of the scorer only. This page makes no claim about how they were made. What the repository does show:
 
-- `docs/eval-guide.md` documents creating a fixture file by hand with this same shape, including a sample `recorded_at` of `2026-03-24T00:00:00Z`.
-- Twelve adversarial fixtures store midnight UTC timestamps (`2026-03-24T00:00:00Z` or `2026-03-25T00:00:00Z`). Sixteen others store 1-minute increments on `2026-01-15`. Claude Sonnet 4.6 was [released on February 17, 2026](https://platform.claude.com/docs/en/models/sonnet-4-6/overview), so in those sixteen the model id or the date is wrong.
-- Fourteen of the 28 files (the twelve adversarial ones, `doc_empty` and `doc_truncated`) equal the expected values exactly.
 - No raw API log or request id is committed for any of them.
-
-Nothing here proves a live run, and nothing here proves the files were written any other way.
+- Fourteen of the 28 (the twelve adversarial files, `doc_empty` and `doc_truncated`) equal the expected values exactly.
+- Twelve adversarial files store midnight UTC timestamps (`2026-03-24T00:00:00Z` or `2026-03-25T00:00:00Z`). Sixteen others store 1-minute increments on `2026-01-15`. Neither the stamps nor the stored `model` value establish how a file was made.
+- Until 2026-12-23, `docs/eval-guide.md` showed a hand-written example of this shape that carried a model id and a timestamp. The guide now labels such a file as hand-written.
 
 How to verify a given fixture:
 
@@ -226,5 +224,5 @@ When citing eval results:
 1. Name the command: `python scripts/eval_offline_replay.py --floor 0.85`
 2. Name the artifact: `autoresearch/baseline.json` (`overall_score` 0.95508, `case_count` 28)
 3. Name the metric: weighted field score (critical fields 2x), a regression test for the scorer
-4. Name the denominator: 28 fixture files of unestablished origin
+4. Name the denominator: 28 fixture files of unconfirmed origin
 5. Keep the 200-case (202-line) corpus labeled as authoring coverage, not the measured population

@@ -7,7 +7,7 @@
 
 DocExtract is a FastAPI service that turns invoices, receipts, statements and other PDFs or scans into validated structured records, using a two-pass Claude extraction pipeline, pgvector, and agentic RAG for questions over stored documents.
 
-CI runs a regression test for the scorer, on 28 fixture files. The replay score is 0.9551 (0.9555 before 2026-12-23, when the scorer began counting missing and extra rows, unexpected fields and invented values as wrong), and 474 of 482 fixture values are found in the source text. Neither number says how well a live model extracts: where the fixture files came from is not established ([fixture provenance](docs/eval-boundary.md#fixture-provenance)). The replay fails if the score drops below 0.85 or more than 0.03 under baseline, and a pull request to `main` cannot pass CI with a failing replay: the required `test` check runs the script through [`tests/unit/test_eval_offline_replay.py`](tests/unit/test_eval_offline_replay.py), and the standalone `Offline replay` job in [`eval-gate.yml`](.github/workflows/eval-gate.yml) runs it on eval-relevant pull requests, on pushes to `main` and daily ([recorded failing run](https://github.com/ChunkyTortoise/docextract/actions/runs/29670515963)). The replay covers 28 of the 72 lookup cases and calls no model, so a prompt or model change still needs the paid live eval.
+CI runs a regression test for the scorer, on 28 fixture files. The replay score is 0.9551 (0.9555 before 2026-12-23, when the scorer began counting missing and extra rows, unexpected fields and invented values as wrong), and 474 of 482 fixture values are found in the source text. Neither number says how well a live model extracts: the origin of the fixture files is unconfirmed ([fixture provenance](docs/eval-boundary.md#fixture-provenance)). The replay fails if the score drops below 0.85 or more than 0.03 under baseline, and a pull request to `main` cannot pass CI with a failing replay: the required `test` check runs the script through [`tests/unit/test_eval_offline_replay.py`](tests/unit/test_eval_offline_replay.py), and the standalone `Offline replay` job in [`eval-gate.yml`](.github/workflows/eval-gate.yml) runs it on eval-relevant pull requests, on pushes to `main` and daily ([recorded failing run](https://github.com/ChunkyTortoise/docextract/actions/runs/29670515963)). The replay covers 28 of the 72 lookup cases and calls no model, so a prompt or model change still needs the paid live eval.
 
 Reproduce the replay score with no install and no API key (Python 3.12, standard library only):
 
@@ -33,7 +33,7 @@ To see the UI with no API key, use the [fixture explorer](#explore-stored-extrac
 
 ## Results
 
-Every number below comes from a committed artifact and a command that needs no API key. The first two rows test the scorers on fixture files. They do not measure a model: each file names a model id, but where the files came from is not established ([fixture provenance](docs/eval-boundary.md#fixture-provenance)). The scorers themselves are deterministic and call no model.
+Every number below comes from a committed artifact and a command that needs no API key. The first two rows test the scorers on fixture files. They do not measure a model: each file names a model id, but the origin of the files is unconfirmed ([fixture provenance](docs/eval-boundary.md#fixture-provenance)). The scorers themselves are deterministic and call no model.
 
 | Metric | Value | n | Dataset | Date | Model | Baseline | Reproduce |
 |---|---|---|---|---|---|---|---|

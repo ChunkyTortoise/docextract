@@ -87,7 +87,7 @@ They do not establish resistance to every prompt-injection attempt.
 ## Evaluation
 
 The [offline replay script](scripts/eval_offline_replay.py) is a regression test for the scorer, on 28 fixture files.
-Its score is **0.9551**. That is not a measurement of the model: where the files came from is not established ([fixture provenance](docs/eval-boundary.md#fixture-provenance)).
+Its score is **0.9551**. That is not a measurement of the model: the origin of the files is unconfirmed ([fixture provenance](docs/eval-boundary.md#fixture-provenance)).
 The files cover 28 of 72 lookup cases; the remaining 44 are pending and excluded from scoring.
 
 | Replay population | Fixtures scored | Case-weighted field score |
