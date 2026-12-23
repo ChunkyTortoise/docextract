@@ -11,6 +11,7 @@ RUN pip install --no-cache-dir \
     httpx==0.27.2 \
     pydantic==2.9.2
 
+COPY .streamlit/config.toml ./.streamlit/config.toml
 COPY frontend/ ./frontend/
 
 EXPOSE 8501

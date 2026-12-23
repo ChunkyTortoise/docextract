@@ -8,8 +8,8 @@ from unittest.mock import MagicMock, patch
 def _import_page():
     stubs = {name: MagicMock(name=name) for name in ("streamlit", "plotly", "plotly.graph_objects")}
     with patch.dict(sys.modules, stubs):
-        sys.modules.pop("frontend.pages.quality_monitor", None)
-        import frontend.pages.quality_monitor as page
+        sys.modules.pop("frontend.views.quality_monitor", None)
+        import frontend.views.quality_monitor as page
 
         return page
 

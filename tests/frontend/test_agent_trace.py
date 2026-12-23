@@ -146,7 +146,7 @@ class TestLoadTraceApiAvailable:
         mock_api.agent_search.return_value = _MINIMAL_RESULT
 
         with patch.dict(sys.modules, {"frontend.api_client": mock_api}):
-            from frontend.pages.agent_trace import _load_trace
+            from frontend.views.agent_trace import _load_trace
             result = _load_trace("What is the total?", 3)
 
         mock_api.agent_search.assert_called_once_with(
@@ -159,7 +159,7 @@ class TestLoadTraceApiAvailable:
         mock_api.agent_search.return_value = _MINIMAL_RESULT
 
         with patch.dict(sys.modules, {"frontend.api_client": mock_api}):
-            from frontend.pages.agent_trace import _load_trace
+            from frontend.views.agent_trace import _load_trace
             _load_trace("Any question?", 5)
 
         mock_api.agent_search.assert_called_once_with("Any question?", max_iterations=5)
@@ -178,7 +178,7 @@ class TestLoadTraceApiFallback:
         mock_api.agent_search.side_effect = Exception("connection refused")
 
         with patch.dict(sys.modules, {"frontend.api_client": mock_api}):
-            from frontend.pages.agent_trace import _load_trace
+            from frontend.views.agent_trace import _load_trace
             result = _load_trace("Any question?", 3)
 
         # Should have fallen back to demo data
@@ -190,7 +190,7 @@ class TestLoadTraceApiFallback:
         mock_api = MagicMock()
 
         with patch.dict(sys.modules, {"frontend.api_client": mock_api}):
-            from frontend.pages.agent_trace import _load_trace
+            from frontend.views.agent_trace import _load_trace
             result = _load_trace(None, 3)
 
         mock_api.agent_search.assert_not_called()
@@ -204,7 +204,7 @@ class TestLoadTraceApiFallback:
 
 def _capture_col_metrics(st_stub: MagicMock, result: dict) -> list[tuple]:
     """Run _render_trace and collect all (label, value) metric calls from columns."""
-    from frontend.pages.agent_trace import _render_trace
+    from frontend.views.agent_trace import _render_trace
 
     captured_cols: list[list[MagicMock]] = []
 
@@ -254,7 +254,7 @@ class TestRenderTraceExpanders:
 
     def test_expander_called_for_each_step(self):
         st = sys.modules["streamlit"]
-        from frontend.pages.agent_trace import _render_trace
+        from frontend.views.agent_trace import _render_trace
 
         _render_trace(_MINIMAL_RESULT)
 
@@ -262,7 +262,7 @@ class TestRenderTraceExpanders:
 
     def test_expander_called_for_sources(self):
         st = sys.modules["streamlit"]
-        from frontend.pages.agent_trace import _render_trace
+        from frontend.views.agent_trace import _render_trace
 
         result = dict(_MINIMAL_RESULT)
         result["sources"] = [
@@ -284,7 +284,7 @@ class TestRenderTraceEdgeCases:
         _fresh_modules()
 
     def test_empty_trace_no_error(self):
-        from frontend.pages.agent_trace import _render_trace
+        from frontend.views.agent_trace import _render_trace
 
         result = {
             "answer": "Some answer",
@@ -305,7 +305,7 @@ class TestRenderTraceEdgeCases:
     def test_single_step_no_trajectory_chart(self):
         """With only 1 step, the confidence trajectory chart should NOT be rendered."""
         st = sys.modules["streamlit"]
-        from frontend.pages.agent_trace import _render_trace
+        from frontend.views.agent_trace import _render_trace
 
         result = dict(_MINIMAL_RESULT)
         result["reasoning_trace"] = [_MINIMAL_RESULT["reasoning_trace"][0]]
@@ -325,7 +325,7 @@ class TestRenderTraceEdgeCases:
     def test_three_steps_renders_trajectory_chart(self):
         """With 3 steps, the confidence trajectory chart IS rendered."""
         st = sys.modules["streamlit"]
-        from frontend.pages.agent_trace import _render_trace
+        from frontend.views.agent_trace import _render_trace
 
         three_step_result = dict(_MINIMAL_RESULT)
         three_step_result["reasoning_trace"] = [
@@ -351,7 +351,7 @@ class TestRenderTraceEdgeCases:
 
     def test_missing_fields_no_key_error(self):
         """A result dict with minimal fields must not raise KeyError."""
-        from frontend.pages.agent_trace import _render_trace
+        from frontend.views.agent_trace import _render_trace
 
         st = sys.modules["streamlit"]
         _render_trace({})  # completely empty
@@ -361,7 +361,7 @@ class TestRenderTraceEdgeCases:
 
     def test_empty_answer_shows_warning(self):
         st = sys.modules["streamlit"]
-        from frontend.pages.agent_trace import _render_trace
+        from frontend.views.agent_trace import _render_trace
 
         result = dict(_MINIMAL_RESULT)
         result["answer"] = ""
@@ -371,7 +371,7 @@ class TestRenderTraceEdgeCases:
 
     def test_non_empty_answer_shows_success(self):
         st = sys.modules["streamlit"]
-        from frontend.pages.agent_trace import _render_trace
+        from frontend.views.agent_trace import _render_trace
 
         _render_trace(_MINIMAL_RESULT)
 
@@ -392,7 +392,7 @@ class TestRenderTraceEdgeCases:
 
     def test_empty_sources_no_sources_section(self):
         st = sys.modules["streamlit"]
-        from frontend.pages.agent_trace import _render_trace
+        from frontend.views.agent_trace import _render_trace
 
         result = dict(_MINIMAL_RESULT)
         result["sources"] = []
@@ -403,7 +403,7 @@ class TestRenderTraceEdgeCases:
 
     def test_multiple_sources_renders_expanders(self):
         st = sys.modules["streamlit"]
-        from frontend.pages.agent_trace import _render_trace
+        from frontend.views.agent_trace import _render_trace
 
         result = dict(_MINIMAL_RESULT)
         result["reasoning_trace"] = []  # keep expander count clean

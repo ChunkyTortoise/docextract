@@ -8,7 +8,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from frontend.dashboard_helpers import guard_demo_mode_dashboard, show_synthetic_seed_banner
-from frontend.theme import PLOTLY_DARK
+from frontend.theme import MUTED, PLOTLY_LAYOUT, SERIES
 
 # ---------------------------------------------------------------------------
 # Mock data helpers
@@ -214,12 +214,11 @@ def render() -> None:
             model_labels.append(short)
             model_costs.append(round(total, 6))
 
-        colors = ["#3498db", "#2ecc71", "#e74c3c", "#9b59b6"]
         fig_bar = go.Figure(
             go.Bar(
                 x=model_labels,
                 y=model_costs,
-                marker_color=colors[: len(model_labels)],
+                marker_color=SERIES[0],
                 text=[f"${c:.4f}" for c in model_costs],
                 textposition="outside",
             )
@@ -229,7 +228,7 @@ def render() -> None:
             xaxis_title="Model",
             height=350,
             margin=dict(t=30),
-            **PLOTLY_DARK,
+            **PLOTLY_LAYOUT,
         )
         st.plotly_chart(fig_bar, use_container_width=True)
 
@@ -239,10 +238,16 @@ def render() -> None:
         if model_comparison:
             fig_scatter = go.Figure()
             operation_colors = {
-                "extract": "#3498db",
-                "classify": "#2ecc71",
-                "rerank": "#e67e22",
-                "llm_judge": "#9b59b6",
+                "extract": SERIES[0],
+                "classify": SERIES[1],
+                "rerank": SERIES[2],
+                "llm_judge": SERIES[3],
+            }
+            # Classify and rerank sit close together, so their labels go opposite ways.
+            label_positions = {
+                "extract": "middle left",
+                "classify": "top right",
+                "rerank": "bottom right",
             }
             for row in model_comparison:
                 op = row.get("operation", "other")
@@ -259,12 +264,13 @@ def render() -> None:
                         mode="markers+text",
                         marker=dict(
                             size=max(8, min(24, row.get("call_count", 10) // 10)),
-                            color=operation_colors.get(op, "#95a5a6"),
+                            color=operation_colors.get(op, MUTED),
                         ),
                         text=[f"{short_model}/{op}"],
-                        textposition="top center",
+                        textposition=label_positions.get(op, "top center"),
+                        cliponaxis=False,
                         name=f"{short_model} / {op}",
-                        showlegend=True,
+                        showlegend=False,
                     )
                 )
             fig_scatter.update_layout(
@@ -272,8 +278,7 @@ def render() -> None:
                 yaxis_title="Avg Cost per Request (USD)",
                 height=350,
                 margin=dict(t=30),
-                legend=dict(orientation="h", yanchor="bottom", y=-0.4),
-                **PLOTLY_DARK,
+                **PLOTLY_LAYOUT,
             )
             st.plotly_chart(fig_scatter, use_container_width=True)
         else:

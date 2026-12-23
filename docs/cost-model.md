@@ -40,4 +40,4 @@ Illustrative planning estimates, not measured workload averages. Prices, model-p
 
 Cost monitoring: `/metrics` (Prometheus), `/api/v1/metrics/llm` (JSON) and the Cost Dashboard in the Streamlit frontend.
 
-Track live cost-per-query in the [Cost Dashboard](../frontend/pages/cost_dashboard.py).
+Track live cost-per-query in the [Cost Dashboard](../frontend/views/cost_dashboard.py).

@@ -156,14 +156,14 @@ class TestRoiApiClient:
 
 class TestRoiPageRender:
     def setup_method(self):
-        sys.modules.pop("frontend.pages.roi", None)
+        sys.modules.pop("frontend.views.roi", None)
         sys.modules.pop("frontend.api_client", None)
 
     def _render(self, demo_mode: bool, mock_api: MagicMock, st_stub: MagicMock) -> None:
         sys.modules["streamlit"] = st_stub
         import importlib
 
-        import frontend.pages.roi as mod
+        import frontend.views.roi as mod
         importlib.reload(mod)
         env = {"DEMO_MODE": "true" if demo_mode else "false"}
         with patch.dict("os.environ", env):

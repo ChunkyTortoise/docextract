@@ -6,28 +6,11 @@ import time
 from collections import Counter
 from datetime import UTC, datetime, timedelta
 
-import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 
 import frontend.api_client as api
-from frontend.theme import PLOTLY_DARK
-
-try:
-    from streamlit_extras.stylable_container import stylable_container as _stylable
-
-    _HAS_EXTRAS = True
-except ImportError:
-    _HAS_EXTRAS = False
-
-_METRIC_CSS = """
-{
-    background: rgba(99, 102, 241, 0.08);
-    border: 1px solid rgba(99, 102, 241, 0.2);
-    border-radius: 10px;
-    padding: 0.75rem 0.5rem;
-}
-"""
+from frontend.theme import BAD, GOOD, MUTED, PLOTLY_LAYOUT, SERIES
 
 
 def _compute_processing_times(jobs: list[dict]) -> list[float]:
@@ -102,11 +85,7 @@ def render() -> None:
         cols = st.columns(len(_metrics))
         for i, (label, value) in enumerate(_metrics):
             with cols[i]:
-                if _HAS_EXTRAS:
-                    with _stylable(key=f"kpi_{i}", css_styles=_METRIC_CSS):
-                        st.metric(label, value)
-                else:
-                    st.metric(label, value)
+                st.metric(label, value)
 
         st.divider()
 
@@ -117,11 +96,23 @@ def render() -> None:
             # Document type breakdown
             type_data = stats.get("doc_type_breakdown", {})
             if type_data:
-                fig = px.pie(
-                    values=list(type_data.values()),
-                    names=[k.replace("_", " ").title() for k in type_data.keys()],
-                    title="Document Type Distribution",
-                    template="plotly_dark",
+                ranked = sorted(type_data.items(), key=lambda item: item[1])
+                fig = go.Figure(
+                    go.Bar(
+                        x=[count for _, count in ranked],
+                        y=[name.replace("_", " ").capitalize() for name, _ in ranked],
+                        orientation="h",
+                        marker_color=SERIES[0],
+                        text=[count for _, count in ranked],
+                        textposition="outside",
+                        cliponaxis=False,
+                    )
+                )
+                # Leave room for the count beside the longest bar.
+                fig.update_layout(
+                    title="Documents by type",
+                    xaxis=dict(range=[0, ranked[-1][1] * 1.15 or 1]),
+                    **PLOTLY_LAYOUT,
                 )
                 st.plotly_chart(fig, use_container_width=True)
             else:
@@ -139,10 +130,10 @@ def render() -> None:
                     go.Bar(
                         x=["Completed", "Failed", "In Progress"],
                         y=[completed, failed, max(0, in_progress)],
-                        marker_color=["#2ecc71", "#e74c3c", "#3498db"],
+                        marker_color=[GOOD, BAD, MUTED],
                     )
                 )
-                fig.update_layout(title="Job Status Overview", **PLOTLY_DARK)
+                fig.update_layout(title="Job Status Overview", **PLOTLY_LAYOUT)
                 st.plotly_chart(fig, use_container_width=True)
             else:
                 st.info("No job data yet")
@@ -164,13 +155,13 @@ def render() -> None:
                     go.Bar(
                         x=list(buckets.keys()),
                         y=list(buckets.values()),
-                        marker_color="#9b59b6",
+                        marker_color=SERIES[0],
                     )
                 )
                 fig.update_layout(
                     xaxis_title="Duration",
                     yaxis_title="Jobs",
-                    **PLOTLY_DARK,
+                    **PLOTLY_LAYOUT,
                 )
                 st.plotly_chart(fig, use_container_width=True)
             else:
@@ -185,13 +176,13 @@ def render() -> None:
                         x=list(daily.keys()),
                         y=list(daily.values()),
                         mode="lines+markers",
-                        line=dict(color="#3498db"),
+                        line=dict(color=SERIES[0]),
                     )
                 )
                 fig.update_layout(
                     xaxis_title="Date",
                     yaxis_title="Jobs Submitted",
-                    **PLOTLY_DARK,
+                    **PLOTLY_LAYOUT,
                 )
                 st.plotly_chart(fig, use_container_width=True)
             else:

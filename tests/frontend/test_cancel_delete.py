@@ -132,7 +132,7 @@ class TestDeleteDocumentApiClient:
 
 class TestProgressPageCancelButton:
     def setup_method(self):
-        sys.modules.pop("frontend.pages.progress", None)
+        sys.modules.pop("frontend.views.progress", None)
         sys.modules.pop("frontend.api_client", None)
         sys.modules.pop("frontend.components.progress_bar", None)
 
@@ -140,7 +140,7 @@ class TestProgressPageCancelButton:
         sys.modules["streamlit"] = st_stub
         import importlib
 
-        import frontend.pages.progress as mod
+        import frontend.views.progress as mod
         importlib.reload(mod)
 
         mock_api = MagicMock()
@@ -195,7 +195,7 @@ class TestProgressPageCancelButton:
 
 class TestRecordsDeleteDemoGuard:
     def setup_method(self):
-        sys.modules.pop("frontend.pages.records", None)
+        sys.modules.pop("frontend.views.records", None)
         sys.modules.pop("frontend.api_client", None)
 
     def test_delete_button_hidden_in_demo_mode(self):
@@ -217,7 +217,7 @@ class TestRecordsDeleteDemoGuard:
 
         import importlib
 
-        import frontend.pages.records as mod
+        import frontend.views.records as mod
         importlib.reload(mod)
 
         mock_api = MagicMock()

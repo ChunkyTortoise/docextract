@@ -9,7 +9,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 import frontend.api_client as api
-from frontend.theme import PLOTLY_DARK
+from frontend.theme import PLOTLY_LAYOUT, SERIES
 
 
 def render() -> None:
@@ -70,11 +70,11 @@ def render() -> None:
                             x=[t.get("period") for t in trend_items],
                             y=[t.get("dollars_saved", 0) for t in trend_items],
                             mode="lines+markers",
-                            line=dict(color="#2ecc71"),
+                            line=dict(color=SERIES[0]),
                         )
                     )
                     fig.update_layout(
-                        xaxis_title="Period", yaxis_title="Dollars Saved ($)", **PLOTLY_DARK
+                        xaxis_title="Period", yaxis_title="Dollars Saved ($)", **PLOTLY_LAYOUT
                     )
                     st.plotly_chart(fig, use_container_width=True)
                 else:
@@ -88,11 +88,11 @@ def render() -> None:
                             x=[t.get("period") for t in trend_items],
                             y=[t.get("net_value", 0) for t in trend_items],
                             mode="lines+markers",
-                            line=dict(color="#3498db"),
+                            line=dict(color=SERIES[0]),
                         )
                     )
                     fig.update_layout(
-                        xaxis_title="Period", yaxis_title="Net Value ($)", **PLOTLY_DARK
+                        xaxis_title="Period", yaxis_title="Net Value ($)", **PLOTLY_LAYOUT
                     )
                     st.plotly_chart(fig, use_container_width=True)
                 else:
