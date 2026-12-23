@@ -21,6 +21,7 @@ from anthropic import AsyncAnthropic
 from pydantic import BaseModel
 
 from app.config import settings
+from app.services.llm_response import text_of, thinking_kwargs
 
 logger = logging.getLogger(__name__)
 
@@ -171,10 +172,11 @@ class LLMJudge:
             client = self._get_claude_client()
             response = await client.messages.create(
                 model=claude_model,
-                max_tokens=512,
+                max_tokens=700,
+                **thinking_kwargs(claude_model),
                 messages=[{"role": "user", "content": prompt}],
             )
-            raw = response.content[0].text
+            raw = text_of(response)
             data = _parse_judge_json(raw)
             score = max(0.0, min(1.0, float(data.get("score", 0.0))))
             return JudgeResult(

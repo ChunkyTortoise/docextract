@@ -6,6 +6,8 @@ import re
 from dataclasses import dataclass, field
 from enum import StrEnum
 
+from app.services.llm_response import text_of, thinking_kwargs
+
 
 class EntityType(StrEnum):
     PERSON = "PERSON"
@@ -129,12 +131,14 @@ class EntityExtractor:
         )
 
         try:
+            model = settings.classification_models[0]
             response = client.messages.create(
-                model="claude-haiku-4-5-20251001",
-                max_tokens=512,
+                model=model,
+                max_tokens=700,
+                **thinking_kwargs(model),
                 messages=[{"role": "user", "content": prompt}],
             )
-            result_text = response.content[0].text
+            result_text = text_of(response)
         except Exception:
             return self._extract_with_regex(text, chunk_id)
 

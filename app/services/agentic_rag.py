@@ -19,6 +19,7 @@ from pydantic import BaseModel
 
 from app.services import injection_guard
 from app.services.cost_tracker import CostTracker
+from app.services.llm_response import text_of, thinking_kwargs
 from app.services.rag_tools import RagTools, SearchResult
 
 if TYPE_CHECKING:
@@ -413,6 +414,7 @@ class AgenticRAG:
                     response = await client.messages.create(
                         model=model,
                         max_tokens=1024,
+                        **thinking_kwargs(model),
                         system=system,
                         messages=[{"role": "user", "content": user}],
                     )
@@ -421,6 +423,7 @@ class AgenticRAG:
                 response = await client.messages.create(
                     model=model,
                     max_tokens=1024,
+                    **thinking_kwargs(model),
                     system=system,
                     messages=[{"role": "user", "content": user}],
                 )
@@ -428,7 +431,7 @@ class AgenticRAG:
                 self._record_cost(
                     state, model, response, operation, (time.monotonic() - start) * 1000
                 )
-            return response.content[0].text
+            return text_of(response)
 
         try:
             result, _ = await self._router.call_with_fallback(

@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING
 
 from pydantic import BaseModel
 
+from app.services.llm_response import text_of, thinking_kwargs
 from app.services.rag_tools import RagTools
 
 if TYPE_CHECKING:
@@ -172,10 +173,11 @@ class MultiDocSynthesizer:
             response = await client.messages.create(
                 model=model,
                 max_tokens=1024,
+                **thinking_kwargs(model),
                 system=system,
                 messages=[{"role": "user", "content": user}],
             )
-            return response.content[0].text
+            return text_of(response)
 
         try:
             result, _ = await self._router.call_with_fallback(

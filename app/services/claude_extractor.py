@@ -18,6 +18,7 @@ from app.config import settings
 from app.schemas.citations import CitationGrounding, ExtractionCitation
 from app.schemas.document_types import DOCUMENT_TYPE_MAP
 from app.services import injection_guard
+from app.services.llm_response import text_of, thinking_kwargs
 from app.services.prompt_config import config as prompt_config
 
 if TYPE_CHECKING:
@@ -191,6 +192,7 @@ async def extract(
             response = await client.messages.create(
                 model=model,
                 max_tokens=4096,
+                **thinking_kwargs(model),
                 system=system_blocks,
                 messages=[{"role": "user", "content": user_content}],
                 **extract_kwargs,
@@ -226,7 +228,7 @@ async def extract(
         schema_valid, validation_errors = True, []
         validation_stats.record(True)
     else:
-        raw_text = response.content[0].text
+        raw_text = text_of(response)
 
         # Parse JSON from response
         extracted = _parse_json_response(raw_text)
@@ -373,6 +375,7 @@ async def _apply_corrections_pass(
                 response = await client.messages.create(
                     model=model,
                     max_tokens=2048,
+                    **thinking_kwargs(model),
                     system=[
                         {
                             "type": "text",
@@ -463,6 +466,7 @@ async def _ground_with_citations(
             response = await raw_client.messages.create(
                 model=model,
                 max_tokens=1024,
+                **thinking_kwargs(model),
                 messages=[
                     {
                         "role": "user",
@@ -580,6 +584,7 @@ async def _reflect_and_revise(
             response = await raw_client.messages.create(
                 model=model,
                 max_tokens=2048,
+                **thinking_kwargs(model),
                 system=[
                     {
                         "type": "text",
@@ -592,7 +597,7 @@ async def _reflect_and_revise(
             )
             trace_ctx.record_response(response)
 
-        revised_text = response.content[0].text
+        revised_text = text_of(response)
         revised = _parse_json_response(revised_text)
         if revised:
             new_confidence = float(revised.pop("_confidence", confidence))

@@ -25,6 +25,7 @@ from app.schemas.extraction_models import (
     ReceiptExtraction,
     StructuredExtractionResponse,
 )
+from app.services.llm_response import text_of, thinking_kwargs
 
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
@@ -197,6 +198,7 @@ class StructuredExtractor:
             return await client.messages.create(
                 model=model,
                 max_tokens=4096,
+                **thinking_kwargs(model),
                 system=_SYSTEM_PROMPT,
                 messages=[{"role": "user", "content": prompt}],
             )
@@ -206,7 +208,7 @@ class StructuredExtractor:
             chain=settings.extraction_models,
             call_fn=_call_fn,
         )
-        raw_text: str = response.content[0].text
+        raw_text: str = text_of(response)
         return raw_text, model_used
 
     async def _fetch_doc(
