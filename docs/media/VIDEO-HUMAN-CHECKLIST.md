@@ -25,7 +25,7 @@ Referenced from [DEMO.md](../../DEMO.md) and the README reviewer path.
 2. **Extract (25s)** - Sample invoice or receipt; structured fields and confidence.
 3. **Progress (15s)** - SSE stages or demo-mode equivalent.
 4. **Agentic RAG (25s)** - Search / agent trace: ReAct reasoning visible.
-5. **Eval proof (20s)** - Evaluation view or README metrics; state 95.5% is 28-case offline replay.
+5. **Eval proof (20s)** - Evaluation view or README metrics; state that the replay score is a regression test for the scorer, on 28 fixture files.
 6. **Close (10s)** - Link to repo, methodology doc, live demo.
 
 ## After recording

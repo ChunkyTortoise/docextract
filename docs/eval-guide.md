@@ -2,18 +2,18 @@
 
 ## Overview
 
-DocExtract uses a golden eval harness to measure extraction quality and prevent regressions. The harness runs without API calls by replaying recorded model responses against ground-truth fixtures.
+DocExtract uses a golden eval harness to catch scorer and fixture regressions. The harness runs without API calls by scoring fixture files against expected values. It is a regression test for the scorer, not a model measurement.
 
 ## Architecture
 
 ```
 autoresearch/
-├── eval.py                 # Scoring engine: field-level accuracy, Brier score, calibration
+├── eval.py                 # Scoring engine: weighted field score, Brier score, calibration
 ├── eval_dataset.json       # 28 test fixtures (16 standard + 12 adversarial)
-├── golden_responses/       # Recorded model outputs (one JSON per fixture)
+├── golden_responses/       # 28 fixture files, origin not established (see eval-boundary.md)
 ├── fixtures.py             # Golden response loader
 ├── reporter.py             # Report generation (JSON, Markdown, delta comparison)
-└── baseline.json           # Current accuracy baseline for CI regression gate
+└── baseline.json           # Current score baseline for CI regression gate
 
 scripts/
 └── run_eval_ci.py          # CI gate: runs golden eval, checks regression, outputs markdown
@@ -41,7 +41,7 @@ eval_dataset.json ──► eval.py loads cases
 ## How to Run
 
 ```bash
-# Golden eval (no API calls, uses recorded responses)
+# Golden eval (no API calls, uses the fixture files)
 python -m autoresearch.eval --golden
 
 # Dry-run (mock extractions for testing runner changes)
@@ -84,7 +84,9 @@ python scripts/run_eval_ci.py --update-baseline
 - `input_text`: Raw text as received from OCR/extraction
 - `expected`: Ground truth extraction output
 
-### Step 2: Create Golden Response
+### Step 2: Create a Fixture File
+
+A file made this way is a test fixture, not a model recording. To save real model output, use a live run that keeps the raw response and request id.
 
 Create `autoresearch/golden_responses/my_new_fixture.json`:
 
@@ -117,7 +119,7 @@ python scripts/run_eval_ci.py --update-baseline
 
 ## Metric Definitions
 
-### Field-Level Accuracy (0.0-1.0)
+### Weighted Field Score (0.0-1.0)
 - **Scalars**: Normalized Levenshtein similarity for strings; 1% tolerance for numerics
 - **Lists**: Best-pair alignment (each expected item matched to best extracted item)
 - **Critical field weighting**: Critical fields weighted 2x, others 1x

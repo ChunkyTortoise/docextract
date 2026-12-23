@@ -1,6 +1,6 @@
 # Deploy the offline replay demo to a Hugging Face Space
 
-`space_app.py` is a Streamlit page that re-scores the 28 committed prediction fixtures and shows, per fixture, the source text, the frozen prediction, the expected output and any values not found in the source. It calls no model and needs no API key or Space secret. The numbers it shows are computed by the same scorers as `scripts/eval_offline_replay.py` and `scripts/eval_hallucination.py`; `tests/unit/test_space_app.py` fails if they diverge.
+`space_app.py` is a Streamlit page that re-scores the 28 fixture files and shows, per fixture, the source text, the fixture values, the expected output and any values not found in the source. It calls no model and needs no API key or Space secret. The numbers it shows are computed by the same scorers as `scripts/eval_offline_replay.py` and `scripts/eval_hallucination.py`; `tests/unit/test_space_app.py` fails if they diverge.
 
 Nothing here has been deployed. These are the steps for the repository owner.
 
@@ -12,7 +12,7 @@ python3 -m venv .venv-demo
 .venv-demo/bin/python -m streamlit run space_app.py
 ```
 
-The page should show a weighted field-level score of 0.9551 and 474/482 values grounded.
+The page should show a replay score of 0.9551 and 474/482 values grounded.
 
 ## 2. Build the Space folder
 

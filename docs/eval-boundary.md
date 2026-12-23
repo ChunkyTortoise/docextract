@@ -1,6 +1,6 @@
 # Eval Boundary: 28-Fixture Replay vs 200-Case Authoring Corpus
 
-This note states what the published **Measured 95.5%** result is, how it is scored, and what it does not prove. It does not introduce a new accuracy number.
+This note states what the replay score (0.9551, rounded to 95.5%) is, how it is computed, and what it does not prove. It is a regression test for the scorer, on 28 fixture files.
 
 Related: [eval-methodology.md](eval-methodology.md) (always-on vs paid live paths), [eval-guide.md](eval-guide.md) (eval runner runbook).
 
@@ -9,8 +9,8 @@ Related: [eval-methodology.md](eval-methodology.md) (always-on vs paid live path
 | Asset | Size | Role | Scored by the CI badge? |
 |---|---:|---|---|
 | Authoring corpus | 200 cases (202 lines) | Hand-authored inputs and expected outputs | No |
-| Offline replay fixtures | 28 JSON files | Committed predictions scored in CI | Yes |
-| Accepted baseline | 95.5% | Weighted field-level accuracy on those 28 | Yes (compared, not recomputed as a live grade) |
+| Offline replay fixtures | 28 JSON files | Fixture files scored in CI | Yes |
+| Accepted baseline | 95.5% | Weighted field score on those 28 | Yes (compared, not recomputed as a live grade) |
 
 The authoring corpus is **200 cases** (150 golden + 50 adversarial) stored in 202 JSONL lines:
 
@@ -26,7 +26,7 @@ The 28-fixture score lives in `autoresearch/baseline.json`:
 "case_count": 28
 ```
 
-Public docs round that to **95.5%**. Call it **weighted field-level accuracy**. Do not call it F1. Script output keys were renamed from `extraction_f1_*` to `field_acc_*` in 2026-09; artifacts recorded before that keep the old names.
+Call it the **replay score** or **weighted field score**. Do not call it accuracy or F1. Script output keys were renamed from `extraction_f1_*` to `field_acc_*` in 2026-09; artifacts recorded before that keep the old names.
 
 Reproduce:
 
@@ -52,7 +52,7 @@ autoresearch/eval_dataset_72.json   72 cases (51 golden + 21 adversarial)
                       |  script iterates this file
                       v
 autoresearch/golden_responses/<id>.json   28 committed fixtures
-        parsed_extraction used as the prediction
+        parsed_extraction is what gets scored
                       |
                       v
 score_extraction(parsed, expected, critical_fields)
@@ -79,7 +79,7 @@ Intentional red demo of the gate: [PR #32](https://github.com/ChunkyTortoise/doc
 
 ## Scoring: `score_extraction`
 
-Implementation: `autoresearch/eval.py`. The docstring there already names the metric **weighted field-level accuracy**.
+Implementation: `autoresearch/eval.py`. The metric is the **weighted field score**.
 
 The function scores every expected key. An extracted key that is not in `expected` and is not blank is added with weight 1.0 and score `0.0`. Blank means null, empty text, or a container of only blanks.
 
@@ -177,7 +177,7 @@ case_score = (2.0*1.0 + 2.0*0.0 + 1.0*1.0) / (2.0 + 2.0 + 1.0)
 
 Null illustration on a single non-critical field: expected `None` and extracted `None` scores `1.0`; expected `None` and extracted `"Acme"` scores `0.0`.
 
-## Prediction provenance
+## Fixture provenance
 
 **Known (CI behavior):** the offline job does not call a model. It reads committed JSON.
 
@@ -189,12 +189,16 @@ Null illustration on a single non-critical field: expected `None` and extracted 
 - `raw_response`
 - `parsed_extraction` (this is what the scorer reads)
 
-The replay script docstring calls these **prediction fixtures** and says that whether each committed file is an unedited live recording is not established. `scripts/benchmark.py` writes this same JSON shape from a live `extract()` call (side effect: `autoresearch/golden_responses/<id>.json`).
+`scripts/benchmark.py` writes this same JSON shape from a live `extract()` call (side effect: `autoresearch/golden_responses/<id>.json`).
 
 **Open / unknown:** whether each of the 28 files was originally produced by a live extractor run, then committed, versus written or edited by hand. Evidence that keeps this open:
 
 - `docs/eval-guide.md` documents creating a fixture file by hand with this same shape, including a sample `recorded_at` of `2026-03-24T00:00:00Z`.
-- Twelve adversarial fixtures store midnight UTC timestamps (`2026-03-24T00:00:00Z` or `2026-03-25T00:00:00Z`). Sixteen others store 1-minute increments on `2026-01-15`. Those stamps are consistent with recording, hand authoring, or later edits. They do not prove a live two-pass run on the current prompts.
+- Twelve adversarial fixtures store midnight UTC timestamps (`2026-03-24T00:00:00Z` or `2026-03-25T00:00:00Z`). Sixteen others store 1-minute increments on `2026-01-15`. Claude Sonnet 4.6 was [released on February 17, 2026](https://platform.claude.com/docs/en/models/sonnet-4-6/overview), so in those sixteen the model id or the date is wrong.
+- Fourteen of the 28 files (the twelve adversarial ones, `doc_empty` and `doc_truncated`) equal the expected values exactly.
+- No raw API log or request id is committed for any of them.
+
+Nothing here proves a live run, and nothing here proves the files were written any other way.
 
 How to verify a given fixture:
 
@@ -207,13 +211,13 @@ Do not describe CI replay as a live two-pass Claude grade.
 
 ## What this does NOT prove
 
-- **A 200-case score.** The authoring corpus is not the replay denominator. There is no published 200-case accuracy figure here.
-- **Live model grade.** CI replay does not call Anthropic (or any other provider). A change to prompts or the extractor can still pass offline replay until fixtures are re-recorded.
-- **Held-out freshness.** The 28 predictions are committed files. They are not a fresh sample drawn at eval time. Procedure for a funded live run on an untouched partition (performance unmeasured until that run is logged): [held-out-live-eval-protocol.md](held-out-live-eval-protocol.md).
+- **A 200-case score.** The authoring corpus is not the replay denominator. There is no published 200-case score here.
+- **Live model grade.** CI replay does not call Anthropic (or any other provider). A change to prompts or the extractor can still pass offline replay until a new run is recorded.
+- **Held-out freshness.** The 28 fixture files are not a fresh sample drawn at eval time. Procedure for a funded live run on an untouched partition (performance unmeasured until that run is logged): [held-out-live-eval-protocol.md](held-out-live-eval-protocol.md).
 - **The 44 pending cases in `eval_dataset_72.json`.** No fixture means not scored, not failed.
 - **Generalization** to new vendors, layouts, languages, or document types outside these 28.
 - **Cost or latency.** Those remain modeled until a metered `scripts/benchmark.py` artifact is committed (`docs/cost-model.md`).
-- **F1 / precision / recall.** The scorer is weighted field-level accuracy, even where an older recorded artifact says `extraction_f1_*`.
+- **F1 / precision / recall.** The metric is a weighted field score, even where an older recorded artifact says `extraction_f1_*`.
 
 ## Claim checklist
 
@@ -221,6 +225,6 @@ When citing eval results:
 
 1. Name the command: `python scripts/eval_offline_replay.py --floor 0.85`
 2. Name the artifact: `autoresearch/baseline.json` (`overall_score` 0.95508, `case_count` 28)
-3. Name the metric: weighted field-level accuracy (critical fields 2x)
-4. Name the denominator: 28 committed fixtures
+3. Name the metric: weighted field score (critical fields 2x), a regression test for the scorer
+4. Name the denominator: 28 fixture files of unestablished origin
 5. Keep the 200-case (202-line) corpus labeled as authoring coverage, not the measured population

@@ -1,6 +1,6 @@
-# Error taxonomy: unsupported extracted values
+# Error taxonomy: unsupported fixture values
 
-Source run: `python3 scripts/eval_hallucination.py --verbose` on 2026-11-17, over the 28 committed prediction fixtures in `autoresearch/golden_responses/` (each file stores model id claude-sonnet-4-6; see [eval-boundary.md](eval-boundary.md#prediction-provenance), Prediction provenance). The scorer checks each extracted field value against the document text in `autoresearch/eval_dataset_72.json` and calls no model.
+Source run: `python3 scripts/eval_hallucination.py --verbose` on 2026-11-17, over the 28 fixture files in `autoresearch/golden_responses/`. Their origin is not established ([fixture provenance](eval-boundary.md#fixture-provenance)), so this describes the files, not a model. The scorer checks each fixture value against the document text in `autoresearch/eval_dataset_72.json` and calls no model.
 
 Result: 482 values scored, 474 grounded (450 exact, 22 within OCR tolerance, 1 by segment match, 1 by token match), 8 unsupported. 24 of 28 cases are fully grounded.
 
