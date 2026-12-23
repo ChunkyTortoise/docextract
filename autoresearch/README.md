@@ -8,7 +8,7 @@ file the running service loads. Paths below are written from the repo root.
 
 | Path | What it is | Who reads it |
 |---|---|---|
-| `autoresearch/golden_responses/` | 28 prediction fixtures, one JSON file per case | Read by `scripts/eval_offline_replay.py`, `scripts/eval_hallucination.py`, `space_app.py`, `scripts/eval_braintrust.py`, `scripts/langfuse_demo.py`, `scripts/migrate_fixtures_to_jsonl.py`. Written by `scripts/benchmark.py` and `scripts/eval_run_72.py` |
+| `autoresearch/golden_responses/` | 28 prediction fixtures, one JSON file per case | Read by `scripts/eval_offline_replay.py`, `scripts/eval_hallucination.py`, `space_app.py`, `scripts/eval_braintrust.py`, `scripts/langfuse_demo.py`, `scripts/migrate_fixtures_to_jsonl.py`. Written by `scripts/eval_run_72.py`. The benchmark writes separate predictions |
 | `autoresearch/eval_dataset_72.json` | 72 lookup cases with expected values (51 golden, 21 adversarial); 28 of them have a fixture | Read by `scripts/eval_offline_replay.py`, `scripts/eval_hallucination.py`, `space_app.py`, `scripts/eval_braintrust.py`, `scripts/langfuse_demo.py`, `scripts/benchmark.py`, `scripts/eval_run_72.py`. Written by `scripts/build_eval_dataset_72.py` |
 | `autoresearch/eval_dataset.json` | 28 cases with the same ids as the fixtures | `scripts/run_eval_ci.py`, which the CI job `eval-golden` runs |
 | `autoresearch/baseline.json` | Stored comparison score (`overall_score` 0.95546, `case_count` 28) | `scripts/eval_offline_replay.py` and `scripts/run_eval_ci.py` compare against it; `scripts/eval_gate.py` and `space_app.py` also read it |

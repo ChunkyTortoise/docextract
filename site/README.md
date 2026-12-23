@@ -1,16 +1,18 @@
 # Project page (static preview, `site/`)
 
-Static preview page for DocExtract AI. Not the live app. Plain HTML + CSS, no build step.
+Open [replay.html](replay.html) directly from a checkout. The browser reads local data and needs no server, key or build step. Select any bar to compare the original input with the expected and extracted fields.
+
+The Python scorer runs twice, once with stored predictions and once with `total` and `total_amount` removed. After changing the scorer or fixtures, preview the new data with `python3 -m scripts.build_replay_demo` from the repo root. The generated output belongs in `site/replay-data.js`. Verify it with `python3 -m pytest tests/unit/test_replay_demo.py`.
 
 ## Serve locally
 
 From the repo root:
 
 ```bash
-python -m http.server 4173 --directory site
+python -m http.server 4173 --bind 127.0.0.1 --directory site
 ```
 
-Open http://localhost:4173
+Open http://127.0.0.1:4173 and choose **Simulate a regression**. The replay opens at 0.9555. Choose **Simulate missing totals** to see 0.8624 and a failed gate. Use **Overview** to return. Keep all assets together so relative URLs work under a project subdirectory.
 
 ## Alternatives
 

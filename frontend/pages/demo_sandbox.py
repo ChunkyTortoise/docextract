@@ -19,7 +19,31 @@ def _set_recorded_search_complete(completed: bool) -> None:
     st.session_state["recorded_search_complete"] = completed
 
 
-def show() -> None:
+def _show_replay(rows: list[dict]) -> None:
+    cases = {row["id"]: row for row in rows}
+    with st.container(border=True):
+        st.subheader("Where did the extractor lose credit?")
+        st.caption("Frozen predictions, lowest scores first. Critical fields count twice.")
+        case = cases[st.selectbox("Replay case", list(cases))]
+        source, comparison = st.columns(2)
+        with source:
+            st.markdown("**Source text**")
+            st.code(case["source"], language=None, wrap_lines=True)
+        with comparison:
+            st.markdown(f"**Weighted case score {case['score']:.4f}**")
+            for field in sorted(case["fields"], key=lambda item: item["score"]):
+                name = field["field"].replace("_", " ").title()
+                if field["critical"]:
+                    name += " (critical)"
+                score = field["score"]
+                label = "Full credit" if score == 1 else f"{score:.0%} credit"
+                with st.expander(f"{name} · {label}", expanded=score < 1):
+                    for title, key in (("Expected", "expected"), ("Extracted", "predicted")):
+                        value = field[key]
+                        st.text(f"{title}: {value if value is not None else 'null'}")
+
+
+def show(rows: list[dict] | None = None) -> None:
     st.title("Document to data.")
     st.caption("DOCEXTRACT / FIXTURE EXPLORER")
     st.info("Fixture mode: inspect stored JSON outputs. No upload, model call, or database.")
@@ -28,6 +52,9 @@ def show() -> None:
     )
 
     with extract_tab:
+        if rows:
+            _show_replay(rows)
+            st.subheader("Separate examples with confidence scores")
         doc_type = st.selectbox("Document sample", list_demo_doc_types(), format_func=str.title)
         result = load_demo_extraction(doc_type)
         st.subheader(f"{result['document_type'].title()} / structured result")

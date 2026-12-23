@@ -43,6 +43,9 @@ class TraceContext:
         """Extract token counts, cache stats, and output text from Anthropic response."""
         try:
             usage = getattr(response, "usage", None)
+            if usage is None:
+                # Instructor wraps the provider message in the validated model.
+                usage = getattr(getattr(response, "_raw_response", None), "usage", None)
             if usage:
                 self._input_tokens = getattr(usage, "input_tokens", None)
                 self._output_tokens = getattr(usage, "output_tokens", None)

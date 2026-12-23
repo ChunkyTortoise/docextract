@@ -5,9 +5,17 @@
 [![Python 3.12+](https://img.shields.io/badge/python-3.12+-blue.svg)](https://python.org)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-DocExtract is a FastAPI service that turns invoices, receipts, statements and other PDFs or scans into validated structured records, using a two-pass Claude extraction pipeline, pgvector, and agentic RAG for questions over stored documents.
+DocExtract turns PDFs and scans into validated records. A FastAPI service runs two passes with Claude, stores the results in PostgreSQL, and uses pgvector to retrieve evidence for questions about the documents.
 
-On a deterministic replay of 28 committed extraction outputs it scores 0.9555 weighted field-level accuracy, and 474 of 482 extracted values (98.3%) are found in the source text. The replay fails if the score drops below 0.85 or more than 0.03 under baseline, and a pull request to `main` cannot pass CI with a failing replay: the required `test` check runs the script through [`tests/unit/test_eval_offline_replay.py`](tests/unit/test_eval_offline_replay.py), and the standalone `Offline replay` job in [`eval-gate.yml`](.github/workflows/eval-gate.yml) runs it on eval-relevant pull requests, on pushes to `main` and daily ([recorded failing run](https://github.com/ChunkyTortoise/docextract/actions/runs/29670515963)). The replay covers 28 of the 72 lookup cases and scores frozen predictions, so a prompt or model change still needs the paid live eval.
+**What happens if the extractor stops returning totals?** The weighted field score falls from **0.9555 to 0.8624** in a controlled replay. That still clears the 0.85 floor. CI catches the regression because the drop from baseline exceeds 0.03.
+
+![Replay explorer showing a receipt with a correct total and a missed transaction date](docs/screenshots/replay-explorer.png)
+
+Open [site/replay.html](site/replay.html) in a browser from a local checkout and choose **Simulate missing totals**. Inspect the source, predictions and field scores for any of the 28 fixtures. [Simulation code](scripts/build_replay_demo.py) · [Recorded CI failure from a separate experiment](https://github.com/ChunkyTortoise/docextract/actions/runs/29670515963)
+
+For a field-by-field walkthrough in Streamlit, run `python -m streamlit run streamlit_demo.py` with the demo dependencies installed. Start with `receipt_sparse` and compare the printed date with the missing prediction.
+
+The replay scores frozen predictions for 28 of 72 lookup cases. A prompt or model change needs a fresh live eval. The [required test](tests/unit/test_eval_offline_replay.py) and [offline replay workflow](.github/workflows/eval-gate.yml) enforce the gate.
 
 Reproduce the headline number with no install and no API key (Python 3.12, standard library only):
 
@@ -237,7 +245,7 @@ The ADRs live in [docs/adr/](docs/adr/). The key ones:
 
 **Tests, cost and latency**
 - The Results table carries no test count; the suite size changes as tests are added. The 83% coverage figure is the CI floor over `app` and `worker`; the measured value and date are in [portfolio-metrics.yaml](docs/portfolio-metrics.yaml).
-- Cost and latency are modeled only; no metered `scripts/benchmark.py` run is committed yet ([cost-model.md](docs/cost-model.md)).
+- Cost and latency are modeled only; no metered `scripts/benchmark.py` run is committed yet ([cost model](docs/cost-model.md), [benchmark procedure](docs/metering-runbook.md)).
 
 **Demo and screenshots**
 - The screenshot shows the local fixture explorer with stored invoice output. It makes no live model call. Sample confidence values are stored metadata, not calibrated accuracy or the replay score. The walkthrough GIF is three actual browser states, not continuous video ([provenance](docs/screenshots/PROVENANCE.md)).

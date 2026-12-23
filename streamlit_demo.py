@@ -21,6 +21,7 @@ os.environ["DEMO_MODE"] = "true"
 import streamlit as st
 
 from frontend.pages.demo_sandbox import show
+from scripts.build_replay_demo import replay_data
 
 st.set_page_config(
     page_title="DocExtract AI | Fixture explorer",
@@ -49,7 +50,7 @@ st.markdown(
 )
 
 # Run the demo sandbox
-show()
+show(st.cache_data(replay_data)()["rows"])
 
 col_links = st.columns(3)
 with col_links[0]:

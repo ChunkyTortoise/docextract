@@ -16,7 +16,7 @@
 <body>
   <div class="atmosphere" aria-hidden="true"></div>
   <header class="site-header">
-    <a class="logo" href="/">DocExtract <span>AI</span></a>
+    <a class="logo" href="#top">DocExtract <span>AI</span></a>
     <nav aria-label="Primary">
       <a href="https://github.com/ChunkyTortoise/docextract#results">Eval gate</a>
       <a href="https://github.com/ChunkyTortoise/docextract/blob/main/docs/eval-methodology.md">Methodology</a>
@@ -29,12 +29,12 @@
       <p class="eyebrow">Static preview of the project page (not the live app)</p>
       <h1>DocExtract AI: document extraction with an offline eval gate</h1>
       <p class="lede">
-        The stack puts a <strong>versioned eval corpus</strong> and
-        <strong>an offline replay gate with a 0.85 floor and 0.03 max drop</strong> at the front door -
-        then two-pass Claude extraction, pgvector search, and an agentic ReAct retrieval loop.
+        A receipt shows the date, but the extractor missed it. Inspect that error and
+        27 other cases, then remove every total. The score still clears the
+        <strong>0.85 floor</strong>. The <strong>0.03 maximum drop</strong> catches the regression.
       </p>
       <div class="hero-actions">
-        <a class="btn primary" href="https://github.com/ChunkyTortoise/docextract/blob/main/DEMO.md">Run local demo</a>
+        <a class="btn primary" href="replay.html">Simulate a regression</a>
         <a class="btn ghost" href="https://github.com/ChunkyTortoise/docextract">View on GitHub</a>
       </div>
       <figure class="proof-visual">
@@ -81,7 +81,7 @@
             check fail on purpose. The check fails; main requires the CI test check, which
             runs the same replay.
           </p>
-          <p class="muted"><a href="https://github.com/ChunkyTortoise/docextract/pull/32">PR #32</a>: intentional failing eval check (do not merge).</p>
+          <p class="muted"><a href="https://github.com/ChunkyTortoise/docextract/pull/32">PR #32</a>: intentional failing eval check, closed without merging.</p>
         </aside>
       </div>
     </section>

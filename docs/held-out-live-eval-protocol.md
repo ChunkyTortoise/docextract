@@ -13,7 +13,7 @@ Related:
 - Credit / metering gate: [metering-runbook.md](metering-runbook.md)
 - Ledger after an approved publish of a logged run: `docs/portfolio-metrics.yaml` (METRICS-SOT)
 
-This PR does **not** run live API evals. `docs/metering-runbook.md` records that `scripts/benchmark.py --limit 1` previously failed solely with HTTP 400 `credit balance is too low`. Funding is not authorized here.
+Live API evals require separate funding approval. See the [metering runbook](metering-runbook.md).
 
 ## 1. Purpose
 
@@ -152,7 +152,7 @@ Do not run these steps in this protocol-only change. Credit is not authorized.
 Follow [metering-runbook.md](metering-runbook.md). The metering smoke historically is:
 
 ```bash
-.venv/bin/python scripts/benchmark.py --limit 1
+.venv/bin/python scripts/benchmark.py --limit 1 --output-dir ../doc-benchmark-smoke
 ```
 
 That command loads `autoresearch/eval_dataset_72.json` and is **not** the held-out test. Use it only as a credit/runner check. A credit-balance error means stop; do not invent numbers.
@@ -184,7 +184,7 @@ python -m autoresearch.eval --dataset evals/held_out_live/test.json
 
 Do **not** pass `--golden` (that replays fixtures). Do **not** pass `--dry-run` (that uses mocks). Do **not** write held-out predictions into `autoresearch/golden_responses/`; that directory is the 28-fixture CI denominator.
 
-`scripts/benchmark.py` is the cost/latency metering harness for the 72-case file. It also **writes** `autoresearch/golden_responses/<id>.json`. Do not run it unchanged against the 72-case corpus and call the output held-out live. For held-out cost and latency, reuse its measurement method (in-memory `llm_tracer` traces priced by `app.services.cost_tracker.CostTracker`, wall clock per document) on the locked test partition, and write a **separate** artifact.
+`scripts/benchmark.py` is the cost/latency metering harness for the 72-case file. It writes predictions under the new output directory. Do not run it unchanged against the 72-case corpus and call the output held-out live. For held-out cost and latency, reuse its measurement method (in-memory `llm_tracer` traces priced by `app.services.cost_tracker.CostTracker`, wall clock per document) on the locked test partition, and write a **separate** artifact.
 
 ### 6.4 Artifact (required fields)
 

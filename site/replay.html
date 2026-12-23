@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DocExtract | Replay the CI gate</title>
+<link rel="stylesheet" href="replay.css">
+<header><strong><i aria-hidden="true"></i>DocExtract</strong>
+<nav><a href="index.html">Overview</a><a href="https://github.com/ChunkyTortoise/docextract/blob/main/scripts/eval_offline_replay.py">Python scorer ↗</a></nav></header>
+<main>
+<h1>What gets past the eval gate?</h1>
+<p>Inspect frozen extractions, then remove every total to test the regression check. No model calls.</p>
+<noscript>Enable JavaScript to explore the local replay data.</noscript>
+<section>
+<div class="gate">
+<div aria-live="polite"><b id="verdict"></b><output id="score"></output></div>
+<button id="toggle">Simulate missing totals</button>
+<p id="reason"></p>
+</div>
+<div class="plot">
+<div class="row"><strong>Case scores</strong><span id="count"></span></div>
+<div id="bars" role="group" aria-label="Select a replay case"></div>
+<small>Choose a bar to inspect a case. Order follows the original scores.</small>
+</div>
+</section>
+<article>
+<div class="toolbar"><select aria-label="Replay case" id="cases"></select><span id="details"></span></div>
+<div class="grid">
+<div class="paper"><h2>Source text</h2><pre id="source"></pre></div>
+<div class="fields"><h2>Field comparison</h2>
+<table><thead><tr><th>Field</th><th>Expected</th><th id="prediction">Extracted</th><th>Score</th></tr></thead>
+<tbody></tbody></table>
+<p>Critical fields count twice. Shaded rows lost credit.</p></div>
+</div>
+</article>
+<details><summary>How to reproduce the scores</summary>
+<p>Run <code>python3 scripts/eval_offline_replay.py --floor 0.85</code> from the repository root. CI needs at least 28 fixtures. It weights each case by its dataset weight, then checks the rounded combined score against both limits.</p>
+<p>The simulation drops <code>total</code> and <code>total_amount</code> from each stored prediction before scoring. Both views are precomputed by <code>scripts/build_replay_demo.py</code>. Testing a changed prompt requires fresh model outputs.</p></details>
+</main>
+<script src="replay-data.js"></script>
+<script src="replay.js"></script>
+</html>

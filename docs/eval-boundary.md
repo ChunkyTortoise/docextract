@@ -190,7 +190,7 @@ Null illustration on a single non-critical field: expected `None` and extracted 
 - `raw_response`
 - `parsed_extraction` (this is what the scorer reads)
 
-The replay script docstring calls these **prediction fixtures** and says that whether each committed file is an unedited live recording is not established. `scripts/benchmark.py` writes this same JSON shape from a live `extract()` call (side effect: `autoresearch/golden_responses/<id>.json`).
+The replay script docstring calls these **prediction fixtures** and says that whether each committed file is an unedited live recording is not established. `scripts/benchmark.py` writes this same JSON shape from a live `extract()` call (under `<output-dir>/predictions/<id>.json`).
 
 **Open / unknown:** whether each of the 28 files was originally produced by a live extractor run, then committed, versus written or edited by hand. Evidence that keeps this open:
 

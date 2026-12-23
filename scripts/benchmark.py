@@ -1,31 +1,14 @@
-"""Portfolio benchmark: real accuracy / latency / cost / straight-through over the 72-case corpus.
+"""Sequential live extraction benchmark. See docs/metering-runbook.md.
 
-Every headline number in the README must trace to a reproducible measurement, not a
-design-doc estimate. This driver runs the real two-pass extractor over the committed
-corpus and reports:
-
-  - weighted field-level accuracy (combined / golden / adversarial / per-doc-type) via
-    the SAME weighted field scorer used by the 28-case baseline (`autoresearch.eval.score_extraction`)
-  - end-to-end latency p50/p95 — wall-clock per document, measured sequentially so the
-    numbers reflect a single user's request, not contended throughput
-  - average cost/document — MEASURED: real input/output token counts captured per LLM
-    call via the in-memory llm_tracer, priced with the in-repo pricing table
-    (`app.services.cost_tracker`). Not modeled from a static cost doc.
-  - straight-through rate — fraction of docs that needed neither a Pass-2 correction
-    nor a self-reflection pass
-
-Side effect: records `autoresearch/golden_responses/<id>.json` fixtures (raw + parsed)
-so CI can replay the corpus deterministically with no API key. Scoring/pricing logic
-is imported, never reimplemented.
-
-Run:  .venv/bin/python scripts/benchmark.py            # full 72-case live run
-      .venv/bin/python scripts/benchmark.py --limit 3  # smoke (first 3 cases)
+Wall time and observed token counts are measurements. USD is a table estimate.
+A new output directory keeps live predictions separate from the CI fixtures.
 """
 
 from __future__ import annotations
 
 import argparse
 import asyncio
+import hashlib
 import json
 import statistics
 import sys
@@ -62,14 +45,9 @@ def _load_env() -> None:
             os.environ[k] = v
 
 
-_load_env()
-
 from autoresearch.eval import score_extraction  # noqa: E402
 
 DATASET = REPO / "autoresearch" / "eval_dataset_72.json"
-FIXTURE_DIR = REPO / "autoresearch" / "golden_responses"
-STAMP = datetime.now().strftime("%Y%m%d")
-RUN_OUT = REPO / "autoresearch" / f"benchmark_{STAMP}.json"
 
 
 def _weighted_acc(rows: list[dict]) -> float:
@@ -77,17 +55,54 @@ def _weighted_acc(rows: list[dict]) -> float:
     return sum(r["score"] * r["weight"] for r in rows) / tw if tw else 0.0
 
 
-async def _run_case(case: dict) -> dict:
-    """Run one extraction sequentially, capturing measured cost + wall latency."""
+def price_traces(traces: list[dict]) -> dict:
+    """Preserve pricing inputs without storing prompts or provider errors."""
+    from app.services.cost_tracker import COST_PER_1K_TOKENS, CostTracker
+
+    calls = []
+    costs = []
+    tracker = CostTracker()
+    for trace in traces:
+        call = {
+            key: trace.get(key)
+            for key in (
+                "model",
+                "operation",
+                "input_tokens",
+                "output_tokens",
+                "cache_read_tokens",
+                "cache_creation_tokens",
+                "status",
+                "retries",
+            )
+        }
+        calls.append(call)
+        model = call["model"]
+        rate = COST_PER_1K_TOKENS.get(model)
+        if not rate or call["cache_read_tokens"] or call["cache_creation_tokens"]:
+            continue
+        if call["status"] == "error" or call["retries"]:
+            continue
+        it, ot = call["input_tokens"], call["output_tokens"]
+        if it is None or ot is None:
+            continue
+        call["usd_per_1k"] = {key: str(value) for key, value in rate.items()}
+        costs.append(tracker.compute_cost(model, it, ot, call["operation"], 0).total_cost_usd)
+    return {
+        "calls": calls,
+        "priced_calls": len(costs),
+        "estimated_cost_usd": float(sum(costs)) if calls and len(costs) == len(calls) else None,
+    }
+
+
+async def _run_case(case: dict, fixture_dir: Path) -> dict:
+    """Run one extraction sequentially, capturing observed usage and wall time."""
     import time
 
     from app.services.claude_extractor import extract
-    from app.services.cost_tracker import COST_PER_1K_TOKENS, CostTracker
     from app.services.llm_tracer import clear_in_memory_traces, get_in_memory_traces
 
     clear_in_memory_traces()
-    tracker = CostTracker()
-
     t0 = time.perf_counter()
     try:
         # db=None -> traces go in-memory, active-learning few-shot is skipped
@@ -97,7 +112,7 @@ async def _run_case(case: dict) -> dict:
         raw = getattr(result, "raw_response", "") or ""
         corrections = bool(getattr(result, "corrections_applied", False))
         reflection = bool(getattr(result, "reflection_applied", False))
-        err = None
+        err = None if result.schema_valid else "SchemaValidationError"
     except Exception as e:  # record, never abort the sweep
         extracted, model, raw, corrections, reflection, err = (
             {},
@@ -105,29 +120,18 @@ async def _run_case(case: dict) -> dict:
             "",
             False,
             False,
-            f"{type(e).__name__}: {e}",
+            type(e).__name__,
         )
     wall_ms = (time.perf_counter() - t0) * 1000.0
 
-    cost_usd = 0.0
-    priced_calls = 0
-    for tr in get_in_memory_traces():
-        it, ot, m = tr.get("input_tokens"), tr.get("output_tokens"), tr.get("model")
-        if it is None or ot is None or m not in COST_PER_1K_TOKENS:
-            continue
-        rc = tracker.compute_cost(
-            m, it, ot, tr.get("operation", "extract"), float(tr.get("latency_ms") or 0)
-        )
-        cost_usd += float(rc.total_cost_usd)
-        priced_calls += 1
-
+    pricing = price_traces(get_in_memory_traces())
     score = (
         score_extraction(extracted, case["expected"], case["critical_fields"]) if not err else 0.0
     )
     straight_through = (not err) and (not corrections) and (not reflection)
 
     if not err:
-        (FIXTURE_DIR / f"{case['id']}.json").write_text(
+        (fixture_dir / f"{case['id']}.json").write_text(
             json.dumps(
                 {
                     "case_id": case["id"],
@@ -148,8 +152,7 @@ async def _run_case(case: dict) -> dict:
         "score": score,
         "model": model,
         "latency_ms": round(wall_ms, 1),
-        "cost_usd": round(cost_usd, 6),
-        "priced_calls": priced_calls,
+        **pricing,
         "corrections_applied": corrections,
         "reflection_applied": reflection,
         "straight_through": straight_through,
@@ -157,19 +160,34 @@ async def _run_case(case: dict) -> dict:
     }
 
 
-async def main(limit: int | None) -> None:
-    FIXTURE_DIR.mkdir(parents=True, exist_ok=True)
-    dataset = json.loads(DATASET.read_text())
+async def main(limit: int | None, output: Path) -> None:
+    fixture_dir = output / "predictions"
+    output.mkdir(parents=True, exist_ok=False)
+    fixture_dir.mkdir()
+    _load_env()
+    content = DATASET.read_bytes()
+    dataset = json.loads(content)
     if limit:
         dataset = dataset[:limit]
 
     rows: list[dict] = []
     for i, case in enumerate(dataset, 1):
-        r = await _run_case(case)
+        r = await _run_case(case, fixture_dir)
         rows.append(r)
-        flag = r["error"] or f"acc={r['score']:.3f} {r['latency_ms']:.0f}ms ${r['cost_usd']:.4f}"
+        flag = r["error"] or f"acc={r['score']:.3f} {r['latency_ms']:.0f}ms"
         print(f"[{i:>2}/{len(dataset)}] {r['id']:<28} {flag}")
 
+    summary = summarize(rows)
+    summary["timestamp"] = datetime.now(UTC).isoformat()
+    summary["dataset_sha256"] = hashlib.sha256(content).hexdigest()
+    report = output / "report.json"
+    report.write_text(json.dumps(summary, indent=2))
+    print(report)
+    if summary["errors"]:
+        raise SystemExit(1)
+
+
+def summarize(rows: list[dict]) -> dict:
     ok = [r for r in rows if not r["error"]]
     golden = [r for r in ok if r["split"] == "golden"]
     adv = [r for r in ok if r["split"] == "adversarial"]
@@ -184,56 +202,40 @@ async def main(limit: int | None) -> None:
         idx = min(len(vals) - 1, int(round(q * (len(vals) - 1))))
         return round(vals[idx], 1)
 
-    summary = {
-        "timestamp": datetime.now(UTC).isoformat(),
+    prices = [r["estimated_cost_usd"] for r in ok if r["estimated_cost_usd"] is not None]
+    return {
         "dataset": str(DATASET.relative_to(REPO)),
         "case_count": len(rows),
         "scored_ok": len(ok),
         "errors": [r["id"] for r in rows if r["error"]],
-        "field_acc_combined": round(_weighted_acc(ok), 4),
-        "field_acc_golden": round(_weighted_acc(golden), 4),
-        "field_acc_adversarial": round(_weighted_acc(adv), 4),
+        "field_acc_all_attempts": round(_weighted_acc(rows), 4) if rows else None,
+        "field_acc_combined": round(_weighted_acc(ok), 4) if ok else None,
+        "field_acc_golden": round(_weighted_acc(golden), 4) if golden else None,
+        "field_acc_adversarial": round(_weighted_acc(adv), 4) if adv else None,
         "n_golden": len(golden),
         "n_adversarial": len(adv),
-        "latency_ms_p50": _pct(lat, 0.50),
-        "latency_ms_p95": _pct(lat, 0.95),
-        "latency_s_p95": round(_pct(lat, 0.95) / 1000.0, 2),
-        "avg_cost_per_doc_usd": round(statistics.mean([r["cost_usd"] for r in ok]), 4)
-        if ok
-        else 0.0,
+        "latency_ms_p50": _pct(lat, 0.50) if ok else None,
+        "latency_ms_p95": _pct(lat, 0.95) if ok else None,
+        "priced_documents": len(prices),
+        "estimated_avg_cost_per_doc_usd": statistics.mean(prices)
+        if prices and len(prices) == len(ok)
+        else None,
         "straight_through_rate": round(sum(r["straight_through"] for r in ok) / len(ok), 4)
         if ok
-        else 0.0,
+        else None,
         "per_doc_type": {
             dt: {"field_acc": round(_weighted_acc(rs), 4), "count": len(rs)}
             for dt, rs in sorted(per_doc.items())
         },
-        "per_case": [
-            {
-                k: r[k]
-                for k in (
-                    "id",
-                    "split",
-                    "doc_type",
-                    "score",
-                    "latency_ms",
-                    "cost_usd",
-                    "straight_through",
-                    "error",
-                )
-            }
-            for r in sorted(rows, key=lambda x: x["id"])
-        ],
+        "per_case": rows,
     }
-    RUN_OUT.write_text(json.dumps(summary, indent=2))
-    print("\n" + json.dumps({k: v for k, v in summary.items() if k != "per_case"}, indent=2))
-    print(
-        f"\nwrote {RUN_OUT.relative_to(REPO)}  +  {len(ok)} fixtures in autoresearch/golden_responses/"
-    )
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--limit", type=int, default=None, help="run only the first N cases (smoke)")
+    ap.add_argument("--output-dir", type=Path, required=True, help="new directory for live results")
     args = ap.parse_args()
-    asyncio.run(main(args.limit))
+    if args.limit is not None and args.limit < 1:
+        ap.error("--limit must be positive")
+    asyncio.run(main(args.limit, args.output_dir))
