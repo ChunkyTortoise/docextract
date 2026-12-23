@@ -1,5 +1,9 @@
 # Eval Corpus Changelog
 
+## Out-of-scope set [1.0.0] - 2026-12-22
+
+New file `out_of_scope_set.jsonl`: 22 synthetic cases (`oos_*`) with doc_type `unknown`, for measuring false accepts in document classification. 13 are near misses for a supported type (two of those also carry a prompt injection) and 9 are unrelated documents. The golden and adversarial sets are unchanged.
+
 ## [2.0.0] - 2026-07-18
 
 **Phase B hireability expansion** 120 → 200 cases. All new `ground_truth_contexts` are verbatim spans from `input_text`.
