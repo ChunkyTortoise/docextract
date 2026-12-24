@@ -15,7 +15,7 @@ Assumed tokens per extraction for planning (Sonnet primary model, single-page do
 | Medical Record | ~1,500 | ~500 | ~2,000 | Diagnoses/medications add complexity |
 | Identity Document | ~400 | ~200 | ~600 | Shortest documents, fixed fields |
 
-**Two-pass planning assumption**: Assume correction on ~15-20% of extractions with ~800 additional input and ~300 output tokens. Neither trigger rate nor token overhead is established by a committed live run.
+**Two-pass planning assumption**: The correction pass does not run with the current Instructor client ([ADR-0003](adr/0003-two-pass-extraction.md)), so these figures and the Pass 2 share in the latency table describe the design. Assume correction on ~15-20% of extractions with ~800 additional input and ~300 output tokens. Neither trigger rate nor token overhead is established by a committed live run.
 
 ## Latency Distribution (planning targets)
 

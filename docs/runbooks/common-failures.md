@@ -77,16 +77,16 @@ grep POOL_SIZE .env
 **Diagnosis**:
 ```bash
 # Check queue depth
-redis-cli -u "$REDIS_URL" zcard "${WORKER_QUEUE:-arq:queue}"
+redis-cli -u "$REDIS_URL" zcard "${WORKER_QUEUE:-docextract}"
 
 # Check worker status
-redis-cli -u "$REDIS_URL" get "${WORKER_QUEUE:-arq:queue}:health-check"
+redis-cli -u "$REDIS_URL" get "${WORKER_QUEUE:-docextract}:health-check"
 ```
 
 **Resolution**:
 1. Check if worker process is running. Restart if crashed.
 2. If queue is deep: scale workers horizontally (K8s: increase replica count in `deploy/k8s/overlays/production/`).
-3. If a single job is stuck: check for model timeout. Default `EXTRACTION_TIMEOUT=120s`.
+3. If a single job is stuck: check for a model timeout. The whole job is limited by `JOB_TIMEOUT_SECONDS`.
 
 **Prevention**: Alert on queue depth > 100. Auto-scale workers based on queue length in K8s HPA.
 

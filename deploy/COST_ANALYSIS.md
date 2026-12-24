@@ -115,14 +115,14 @@ Pass 2 is designed to run only when Pass 1 confidence falls below the threshold 
 
 ### Semantic Cache Impact
 
-`app/services/semantic_cache.py` caches extraction responses by embedding similarity. For repeated or near-duplicate documents:
+**Not in use today.** `app/services/semantic_cache.py` can cache extraction responses by embedding similarity, but it is off by default and nothing on the extraction path calls it. Every document costs a cache miss, so use the "0% cache" column in the tables below. The other figures model what a connected cache could save:
 
 | Cache State | Cost per Document |
 |-------------|-----------------|
 | Cache miss (fresh document) | ~$0.003 |
 | Cache hit | ~$0.0003 (embedding lookup only) |
 
-Cache hit rate approaches 90%+ after a warmup period for document libraries with recurring templates (invoices, standard contracts, form letters). For fully unique document corpora (e.g., one-off research papers), expect low hit rates.
+The 90% hit rate is an assumption for libraries with many repeated documents. No hit rate has been measured.
 
 ---
 
@@ -159,7 +159,7 @@ At this volume, K8s autoscaling is required. Worker HPA (2-6 replicas) handles d
 | C (AWS EKS) | $190 | $660 | $99 | **$289/mo** |
 | D (GKE Autopilot) | $133+ | $660 | $99 | **$232+/mo** |
 
-At 90% cache hit rate, the cache saves ~$560/month in API costs at 10,000 docs/day.
+If the cache were connected and reached a 90% hit rate, it would save ~$560/month in API costs at 10,000 docs/day.
 
 ---
 

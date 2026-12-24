@@ -5,7 +5,7 @@
 [![Python 3.12+](https://img.shields.io/badge/python-3.12+-blue.svg)](https://python.org)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-DocExtract is a FastAPI service that turns invoices, receipts, statements and other PDFs or scans into validated structured records, using a two-pass Claude extraction pipeline, pgvector, and agentic RAG for questions over stored documents.
+DocExtract is a FastAPI service that turns invoices, receipts, statements and other PDFs or scans into validated structured records, using Claude extraction, pgvector, and agentic RAG for questions over stored documents.
 
 CI runs a regression test for the scorer, on 28 fixture files. The replay score is 0.9551 (0.9555 before 2026-12-23, when the scorer began counting missing and extra rows, unexpected fields and invented values as wrong), and 474 of 482 fixture values are found in the source text. Neither number says how well a live model extracts: the origin of the fixture files is unconfirmed ([fixture provenance](docs/eval-boundary.md#fixture-provenance)). The replay fails if the score drops below 0.85 or more than 0.03 under baseline, and a pull request to `main` cannot pass CI with a failing replay: the required `test` check runs the script through [`tests/unit/test_eval_offline_replay.py`](tests/unit/test_eval_offline_replay.py), and the standalone `Offline replay` job in [`eval-gate.yml`](.github/workflows/eval-gate.yml) runs it on eval-relevant pull requests, on pushes to `main` and daily ([recorded failing run](https://github.com/ChunkyTortoise/docextract/actions/runs/29670515963)). The replay covers 28 of the 72 lookup cases and calls no model, so a prompt or model change still needs the paid live eval.
 

@@ -147,10 +147,8 @@ passing the two named cases stays unmeasured.
 
 [SECURITY.md](SECURITY.md) records the known limitations:
 
-- **Authorization:** Write routes accept any authenticated API key, including viewer keys.
-- **Webhook delivery:** Inline retries can outlast the worker job timeout, preventing later attempts and the dead-letter path from completing.
-- **Deduplication:** The lookup is a soft check without a unique constraint, so duplicates can cause later normal uploads to fail.
-- **Redaction:** Even when redaction is enabled, embedding text and the optional entity graph still receive original text, and error logs can contain fragments of model output.
+- **Deduplication:** The lookup is a soft check without a unique constraint, so `?force=true` creates duplicate rows and a later normal upload returns one of them.
+- **Redaction:** Redaction is off by default and pattern-based. When enabled, it does not cover error messages, which can contain model output.
 
 ## What is next
 

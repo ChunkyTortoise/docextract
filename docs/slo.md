@@ -17,7 +17,7 @@ These are targets, not measurements. No committed load test, metered run or prod
 | Metric | Target | Conditions |
 |--------|--------|------------|
 | Single-page extraction (p50) | < 3s | Sonnet primary, no correction pass |
-| Single-page extraction (p95) | < 8s | Includes ~20% correction pass probability |
+| Single-page extraction (p95) | < 8s | Design target; assumes a ~20% correction pass rate, which is 0% for now |
 | Single-page extraction (p99) | < 15s | Design target; the first extraction pass has no failover |
 | Multi-page extraction (p95) | < 45s | 10-page PDF, page-by-page streaming |
 | Semantic search (p95) | < 200ms | pgvector HNSW, 768-dim embeddings |

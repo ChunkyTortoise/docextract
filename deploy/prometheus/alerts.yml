@@ -1,3 +1,6 @@
+# These rules are examples. Nothing in this repo exports arq_queue_length or
+# docextract_eval_accuracy, and the worker does not export the llm_* metrics, so an
+# outage during document processing does not fire them.
 groups:
   - name: docextract_slo_alerts
     rules:
@@ -22,7 +25,7 @@ groups:
         annotations:
           summary: "Extraction p95 latency exceeds 10s SLO"
           description: "p95 extraction latency is {{ $value }}ms (SLO target: 8000ms for single-page). Check model response times and queue depth."
-          runbook: "docs/runbooks/common-failures.md#4-queue-backlog"
+          runbook: "docs/runbooks/common-failures.md#4-queue-backlog-arq-worker-lag"
 
       # Error rate SLO breach (> 5% of requests failing)
       - alert: ErrorRateHigh
@@ -44,7 +47,7 @@ groups:
         annotations:
           summary: "ARQ queue depth exceeds 50 jobs"
           description: "{{ $value }} jobs pending in extraction queue. Consider scaling workers."
-          runbook: "docs/runbooks/common-failures.md#4-queue-backlog"
+          runbook: "docs/runbooks/common-failures.md#4-queue-backlog-arq-worker-lag"
 
       # Queue depth critical (> 100 pending jobs)
       - alert: QueueDepthCritical
@@ -55,7 +58,7 @@ groups:
         annotations:
           summary: "ARQ queue depth exceeds 100 jobs"
           description: "{{ $value }} jobs backed up. Workers may be down or model provider unresponsive."
-          runbook: "docs/runbooks/common-failures.md#4-queue-backlog"
+          runbook: "docs/runbooks/common-failures.md#4-queue-backlog-arq-worker-lag"
 
       # Eval quality regression
       - alert: EvalQualityDegraded
