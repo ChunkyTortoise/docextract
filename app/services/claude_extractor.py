@@ -150,17 +150,7 @@ async def extract(
 
     if schema_class is None:
         schema_class = DOCUMENT_TYPE_MAP.get(doc_type)
-
-    from app.services.model_router import get_shared_router
-
-    # instructor.from_anthropic wraps the client transparently and adds
-    # automatic retry on schema validation failure (Pydantic-backed).
-    raw_client = AsyncAnthropic(api_key=settings.anthropic_api_key)
-    client = instructor.from_anthropic(raw_client)
-    # Shared router: breaker cooldowns persist across requests and jobs.
-    router = get_shared_router("extract")
-
-    # Flag known injection markers in the text the model will see. Observability
+    # Flag known injection markers in the text. Observability
     # only: a hit is logged (pattern names, never document text) and does not
     # block, because the output is sanitized whether or not the scan fires.
     scan_hits = injection_guard.scan(text[: prompt_config.params.extract_text_limit])
@@ -171,6 +161,25 @@ async def extract(
             doc_type,
             scan_hits,
         )
+
+    if schema_class is None:
+        # There are no fields to ask for, and nothing could check an answer.
+        reason = f"No fields were extracted: no schema for document type '{doc_type}'"
+        return ExtractionResult(
+            data={},
+            confidence=0.0,
+            schema_valid=False,
+            validation_errors=[reason],
+        )
+
+    from app.services.model_router import get_shared_router
+
+    # instructor.from_anthropic wraps the client transparently and adds
+    # automatic retry on schema validation failure (Pydantic-backed).
+    raw_client = AsyncAnthropic(api_key=settings.anthropic_api_key)
+    client = instructor.from_anthropic(raw_client)
+    # Shared router: breaker cooldowns persist across requests and jobs.
+    router = get_shared_router("extract")
 
     # Inject few-shot correction examples if active learning enabled
     few_shot_prefix = ""
@@ -183,17 +192,12 @@ async def extract(
             few_shot_prefix = f"Previous corrections for {doc_type} documents:\n{examples_json}\n\n"
 
     # Pass 1: Extract using model router with automatic fallback.
-    # When schema_class is available, instructor handles Pydantic validation
-    # and retries (max_retries=3) automatically before raising InstructorRetryException.
-    extract_kwargs: dict[str, Any] = {}
-    if schema_class is not None:
-        extract_kwargs["response_model"] = with_confidence(schema_class)
-        extract_kwargs["max_retries"] = 3
+    # Instructor handles Pydantic validation and retries (max_retries=3)
+    # automatically before raising InstructorRetryException.
+    response_model = with_confidence(schema_class)
 
     async def _extract_call(model: str) -> Any:
-        answer_format = (
-            tool_instruction(model, with_confidence(schema_class).__name__) if schema_class else ""
-        )
+        answer_format = tool_instruction(model, response_model.__name__)
         async with trace_llm_call(db, model, "extract") as trace_ctx:
             # Cached system prompt — stable across doc_type calls.
             # claude-3-5+ caches blocks ≥1024 tokens; schema injection by
@@ -230,10 +234,11 @@ async def extract(
 
             response = await client.messages.create(
                 model=model,
-                **request_kwargs(model, max_tokens=4096, typed=schema_class is not None),
+                **request_kwargs(model, max_tokens=4096, typed=True),
                 system=system_blocks,
                 messages=[{"role": "user", "content": user_content}],
-                **extract_kwargs,
+                response_model=response_model,
+                max_retries=3,
             )
             trace_ctx.record_response(response)
         return response

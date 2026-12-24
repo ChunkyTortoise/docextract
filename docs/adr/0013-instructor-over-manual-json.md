@@ -9,7 +9,7 @@ DocExtract's Claude extraction pass receives structured document data as a JSON 
 
 ## Decision
 
-Use the `instructor` library to wrap the Anthropic client for Pass 1 extraction when a Pydantic schema class is known. Pass `response_model=schema_class, max_retries=3` to `client.messages.create()`. Fall back to the manual JSON path when no schema class is registered for the document type.
+Use the `instructor` library to wrap the Anthropic client for Pass 1 extraction when a Pydantic schema class is known. Pass `response_model=schema_class, max_retries=3` to `client.messages.create()`. A document type with no schema class gets no model call: the record goes to review with no fields. (Until 2026-12-24 such documents were meant to use the manual JSON path, but that call failed on the wrapped client.)
 
 ## Alternatives Considered
 
@@ -21,4 +21,4 @@ Use the `instructor` library to wrap the Anthropic client for Pass 1 extraction 
 
 **Why:** `instructor` handles retry logic, JSON repair, and Pydantic validation in a single call. `max_retries=3` means transient malformed responses are retried before surfacing an error. The typed response from `response.model_dump()` replaces manual parsing and eliminates the fence-stripping regex. When no attempt validates, Instructor raises `InstructorRetryException`, which the extraction pipeline catches and converts to `schema_valid=False` with `confidence=0.0` - a clean signal for HITL escalation.
 
-**Tradeoff:** Adds a dependency (`instructor>=1.0`) and couples extraction to instructor's release cadence. The raw-JSON path for unregistered document types is still in the code, but it calls the same wrapped client, which now requires a `response_model`, so those jobs fail. If instructor's API changes, the impact is contained to `claude_extractor.py`.
+**Tradeoff:** Adds a dependency (`instructor>=1.0`) and couples extraction to instructor's release cadence. If instructor's API changes, the impact is contained to `claude_extractor.py`.
