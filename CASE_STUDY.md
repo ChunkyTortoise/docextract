@@ -19,9 +19,9 @@ It is self-hosted with [Docker Compose](docker-compose.yml).
 ### Two-pass extraction with structured correction
 
 [claude_extractor.py](app/services/claude_extractor.py) carries document-level confidence into a per-type threshold check.
-Below that threshold, it calls Claude again with a `tool_use` correction request.
-The `apply_corrections` tool returns field edits, which are merged into the original extraction.
-This keeps the correction step inspectable as a change to the extracted record.
+Below that threshold, it is written to call Claude again with a `tool_use` correction request.
+The `apply_corrections` tool is meant to return field edits, to be merged into the original extraction.
+That design keeps the correction step inspectable as a change to the extracted record.
 It does not run with the current Instructor client; [ADR-0003](docs/adr/0003-two-pass-extraction.md) has the reason.
 
 Schema checks and business validation have separate jobs.

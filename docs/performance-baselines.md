@@ -29,7 +29,7 @@ Illustrative latency design estimates, not empirical percentiles. No committed l
 | Semantic search | 45ms | 120ms | 180ms | pgvector HNSW, 768-dim, ~10K documents |
 | Embedding generation | 0.3s | 0.8s | 1.2s | Gemini embedding, single document |
 
-**Circuit breaker planning assumption**: Allow ~2-4s additional latency during provider failover. This is not an observed p99 change.
+**Circuit breaker planning assumption**: Allow ~2-4s additional latency when classification fails over to Sonnet; the first extraction pass does not fail over. This is not an observed p99 change.
 
 ## Cost per Extraction (planning targets)
 

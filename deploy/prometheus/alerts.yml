@@ -1,7 +1,8 @@
 groups:
   - name: docextract_slo_alerts
     rules:
-      # Circuit breaker stuck OPEN for > 2 minutes
+      # Circuit breaker stuck OPEN for > 2 minutes.
+      # Nothing sets circuit_breaker_state yet, so this alert cannot fire.
       - alert: CircuitBreakerOpen
         expr: circuit_breaker_state == 2
         for: 2m

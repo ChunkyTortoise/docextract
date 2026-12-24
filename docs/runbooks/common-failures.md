@@ -3,9 +3,9 @@
 ## 1. Model Provider Down
 
 **Symptoms**:
-- Haiku failing: classification falls back to Sonnet, and the logs show `failed for 'classify'` with `trying next`. After 5 failures in a row the breaker skips Haiku until the recovery window ends.
+- Haiku failing with temporary errors (429, 5xx, connection): classification falls back to Sonnet, and the logs show `failed for 'classify'` with `trying next`. After 5 failures in a row the breaker skips Haiku until the recovery window ends.
 - Sonnet failing: extraction jobs are marked failed. The first extraction pass has no fallback, and its errors do not open the circuit breaker.
-- Both failing: classification returns `unknown`, and the job then fails with a missing `response_model` error instead of the API error.
+- Both failing, or a 4xx error such as an unknown model ID: classification returns `unknown`, and the job then fails with a missing `response_model` error instead of the API error.
 
 The `circuit_breaker_state` metric is defined but nothing sets it yet, so use the logs and the failed jobs.
 
@@ -140,7 +140,8 @@ echo $OTEL_EXPORTER_OTLP_ENDPOINT
 
 ## Escalation Path
 
-1. **Automated recovery**: Circuit breaker, extraction queue retry, Redis reconnect.
+1. **Automated recovery**: Circuit breaker for classification, extraction queue retry, Redis reconnect.
+   Anthropic errors in the first extraction pass are not retried by the queue; the job fails.
    Extraction retries `httpx.TimeoutException`, built-in `ConnectionError`, and
    `OSError` for at most 3 attempts total. Attempts 1 and 2 request ARQ retry
    after 1 and 2 seconds, without marking the job failed. Attempt 3 attempts to record a

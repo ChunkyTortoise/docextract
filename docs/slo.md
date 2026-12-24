@@ -18,7 +18,7 @@ These are targets, not measurements. No committed load test, metered run or prod
 |--------|--------|------------|
 | Single-page extraction (p50) | < 3s | Sonnet primary, no correction pass |
 | Single-page extraction (p95) | < 8s | Includes ~20% correction pass probability |
-| Single-page extraction (p99) | < 15s | Includes circuit breaker failover |
+| Single-page extraction (p99) | < 15s | Design target; the first extraction pass has no failover |
 | Multi-page extraction (p95) | < 45s | 10-page PDF, page-by-page streaming |
 | Semantic search (p95) | < 200ms | pgvector HNSW, 768-dim embeddings |
 | Classification (p95) | < 2s | Haiku primary |
@@ -51,7 +51,7 @@ These are targets, not measurements. No committed load test, metered run or prod
 ## Monitoring
 
 These SLOs are tracked via:
-- **Prometheus metrics**: `llm_call_duration_ms`, `llm_calls_total` (`circuit_breaker_state` is defined but nothing sets it yet)
+- **Prometheus metrics**: `llm_call_duration_ms`, `llm_calls_total`, for calls made in the API process only; the worker does not set up telemetry (`circuit_breaker_state` is defined but nothing sets it yet)
 - **Golden eval CI gate**: Runs on eval-gated PRs, fails the check on regression (merge enforcement depends on branch settings)
 - **RAGAS evaluation**: Context recall, faithfulness, answer relevancy (paid live job only; skipped when no API key is configured)
 - **Cost tracker**: Per-request USD computation via `llm_traces`

@@ -15,7 +15,7 @@ Run up to two Claude passes per document. Pass 1 extracts the fields and returns
 
 ## Consequences
 
-**Why:** A cheap signal is needed to decide which documents get a second call. The score is not an independent measurement: the model reports it about its own answer in the same Pass 1 call, and it is not calibrated, so a confident mistake skips Pass 2. Pass 2 is given the start of the original text (the first 3,000 characters by default; Pass 1 reads the first 8,000) *and* the Pass 1 result so the model focuses on fixing specific fields rather than re-extracting the whole document. Documents at or above the threshold skip Pass 2, so they pay for one extraction call.
+**Why:** A cheap signal is needed to decide which documents get a second call. The score is not an independent measurement: the model reports it about its own answer in the same Pass 1 call, and it is not calibrated, so a confident mistake skips Pass 2. Pass 2 is given the start of the original text (the first 3,000 characters by default; Pass 1 reads the first 8,000) *and* the Pass 1 result so the model focuses on fixing specific fields rather than re-extracting the whole document. Documents at or above the threshold skip Pass 2, so they pay for one extraction pass, plus repeat calls if an answer fails validation.
 
 **Current behavior:** Pass 2 does not run with the current Instructor client (seen with 1.17.0). Its call has no `response_model`, which that client requires, so it raises a `TypeError`; the error is logged and the Pass 1 result is kept.
 

@@ -184,7 +184,7 @@ Query text → Gemini embedding (768-dim)
 
 ## Observability
 
-- **Prometheus**: `llm_call_duration_ms`, `llm_calls_total`, custom extraction metrics (`circuit_breaker_state` is defined but nothing sets it yet)
+- **Prometheus**: `llm_call_duration_ms`, `llm_calls_total`, custom extraction metrics, from the API process only; the worker does not set up telemetry (`circuit_breaker_state` is defined but nothing sets it yet)
 - **OpenTelemetry**: Feature-flagged span export to Jaeger/Tempo (`OTEL_ENABLED=true`)
 - **Grafana**: Pre-built dashboard (`deploy/grafana/docextract-dashboard.json`) with 7 panels in 4 rows
 - **Cost tracking**: Per-request USD via `cost_tracker.py`, exposed on `/stats` endpoint
