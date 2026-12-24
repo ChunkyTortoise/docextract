@@ -16,9 +16,14 @@ python3 scripts/eval_offline_replay.py --floor 0.85
 ```
 
 <p align="center">
-  <img src="./docs/screenshots/demo-hero.png" width="720" alt="DocExtract fixture explorer showing stored invoice fields, sample values, and explicitly labeled sample confidence." />
+  <picture>
+    <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/assets/hero/invoice-narrow-dark.png">
+    <source media="(max-width: 600px)" srcset="docs/assets/hero/invoice-narrow-light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero/invoice-wide-dark.png">
+    <img src="docs/assets/hero/invoice-wide-light.png" width="880" alt="A sample invoice with its vendor, invoice number, client, dates, subtotal, tax and total marked in yellow, beside the same eight values listed as saved fields.">
+  </picture>
 </p>
-<p align="center"><sub>Fixture explorer, runnable with no API key (<a href="#explore-stored-extractions-in-the-ui">UI explorer</a>). <a href="docs/screenshots/fixture-walkthrough.gif">9-second walkthrough</a> · <a href="docs/screenshots/demo-mobile.png">mobile view</a> · <a href="docs/screenshots/PROVENANCE.md">capture provenance</a></sub></p>
+<p align="center"><sub>Yellow is the text behind each saved field. Made-up sample data drawn from <a href="frontend/demo_data/invoice_sample.json">a stored file</a>, not a live run. See it in the app: <a href="docs/screenshots/demo-hero.png">screenshot</a>, <a href="docs/screenshots/fixture-walkthrough.gif">9-second walkthrough</a>, <a href="docs/screenshots/demo-mobile.png">mobile view</a>, <a href="docs/screenshots/PROVENANCE.md">how these were made</a>.</sub></p>
 
 ## Where to look first
 

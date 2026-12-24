@@ -18,3 +18,7 @@ The previous image showed controls before results. These replacements show actua
 ## Optional walkthrough
 
 `fixture-walkthrough.gif` is a 9-second loop of three actual browser captures at 900 x 1000: Invoice fields, Contract fields, and Search replay after clicking its button. Each state lasts 3 seconds. It is a step-by-step screenshot sequence, not continuous video. The system ffmpeg converted these captures using a shared GIF palette. No generated UI or altered results. Final Search capture preserves literal currency values after fixing Markdown math interpretation. The README links to motion rather than autoplaying it.
+
+## README hero
+
+`docs/assets/hero/invoice-*.png` are drawn, not captured. `python scripts/render_readme_hero.py` builds a page from `frontend/demo_data/invoice_sample.json` and saves it with headless Chrome in four versions: wide and narrow, light and dark. The invoice layout is newly written and is not a scan of a real document. No extraction ran, and the yellow marks were placed by the script, not by a model.
