@@ -6,7 +6,7 @@ import json
 import re
 from dataclasses import dataclass, field
 from functools import cache
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, get_args
 
 import anthropic
 import instructor
@@ -18,8 +18,9 @@ from app.config import settings
 from app.schemas.citations import CitationGrounding, ExtractionCitation
 from app.schemas.document_types import DOCUMENT_TYPE_MAP
 from app.services import injection_guard
-from app.services.llm_response import text_of, thinking_kwargs
+from app.services.llm_response import request_kwargs, text_of, tool_instruction
 from app.services.prompt_config import config as prompt_config
+from app.services.response_validator import validation_messages
 
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
@@ -27,6 +28,10 @@ if TYPE_CHECKING:
     from app.services.model_router import ModelRouter
 
 logger = structlog.get_logger(__name__)
+
+
+class InvalidExtractionError(ValueError):
+    """The model's output does not fit the schema of its document type."""
 
 
 @dataclass
@@ -40,6 +45,17 @@ class ExtractionResult:
     model_used: str = ""
     grounding: CitationGrounding | None = None
     reflection_applied: bool = False
+    # Reasons a person should look at this record even when the data fits the schema.
+    review_notes: list[str] = field(default_factory=list)
+
+    def require_valid(self) -> ExtractionResult:
+        """Return self, or raise when the data does not fit the schema.
+
+        For callers that score an extraction and have no review step.
+        """
+        if not self.schema_valid:
+            raise InvalidExtractionError("; ".join(self.validation_errors) or "schema check failed")
+        return self
 
 
 # Field the model fills in on the typed (Instructor) path. Pydantic drops leading-underscore
@@ -69,6 +85,24 @@ def with_confidence(schema_class: type[BaseModel]) -> type[BaseModel]:
             )
         },
     )
+
+
+def _retry_failure(error: Exception) -> str | None:
+    """Say why every attempt failed validation, or None when *error* is something else.
+
+    Instructor raises InstructorRetryException for output that never validated, but also for
+    any API error. Only the first is a bad extraction; the second has to fail the job.
+    """
+    if type(error).__name__ not in ("InstructorRetryException", "InstructorRetryError"):
+        return None
+    attempts = getattr(error, "failed_attempts", None)
+    if attempts is None:
+        return f"Instructor retry exhausted after 3 attempts: {error}"
+    if not attempts or error.__cause__ is not attempts[-1].exception:
+        return None
+    # str(error) repeats each raw answer, so report the messages only.
+    reasons = "; ".join(validation_messages(attempts[-1].exception))
+    return f"Instructor retry exhausted after {len(attempts)} attempts: {reasons}"
 
 
 # Re-exported for backwards compatibility (tests may import these)
@@ -121,7 +155,8 @@ async def extract(
 
     # instructor.from_anthropic wraps the client transparently and adds
     # automatic retry on schema validation failure (Pydantic-backed).
-    client = instructor.from_anthropic(AsyncAnthropic(api_key=settings.anthropic_api_key))
+    raw_client = AsyncAnthropic(api_key=settings.anthropic_api_key)
+    client = instructor.from_anthropic(raw_client)
     # Shared router: breaker cooldowns persist across requests and jobs.
     router = get_shared_router("extract")
 
@@ -149,13 +184,16 @@ async def extract(
 
     # Pass 1: Extract using model router with automatic fallback.
     # When schema_class is available, instructor handles Pydantic validation
-    # and retries (max_retries=3) automatically before raising InstructorRetryError.
+    # and retries (max_retries=3) automatically before raising InstructorRetryException.
     extract_kwargs: dict[str, Any] = {}
     if schema_class is not None:
         extract_kwargs["response_model"] = with_confidence(schema_class)
         extract_kwargs["max_retries"] = 3
 
     async def _extract_call(model: str) -> Any:
+        answer_format = (
+            tool_instruction(model, with_confidence(schema_class).__name__) if schema_class else ""
+        )
         async with trace_llm_call(db, model, "extract") as trace_ctx:
             # Cached system prompt — stable across doc_type calls.
             # claude-3-5+ caches blocks ≥1024 tokens; schema injection by
@@ -165,7 +203,8 @@ async def extract(
                 {
                     "type": "text",
                     "text": prompt_config.extract_system_prompt
-                    + injection_guard.DEFENSE_SYSTEM_CLAUSE,
+                    + injection_guard.DEFENSE_SYSTEM_CLAUSE
+                    + answer_format,
                     "cache_control": {"type": "ephemeral"},
                 }
             ]
@@ -191,8 +230,7 @@ async def extract(
 
             response = await client.messages.create(
                 model=model,
-                max_tokens=4096,
-                **thinking_kwargs(model),
+                **request_kwargs(model, max_tokens=4096, typed=schema_class is not None),
                 system=system_blocks,
                 messages=[{"role": "user", "content": user_content}],
                 **extract_kwargs,
@@ -207,13 +245,14 @@ async def extract(
             call_fn=_extract_call,
         )
     except Exception as e:
-        if type(e).__name__ == "InstructorRetryError":
-            logger.warning("instructor retry exhausted for %s: %s", doc_type, e)
+        failure = _retry_failure(e)
+        if failure is not None:
+            logger.warning("%s (%s)", failure, doc_type)
             return ExtractionResult(
                 data={},
                 confidence=0.0,
                 schema_valid=False,
-                validation_errors=[f"Instructor retry exhausted after 3 attempts: {e}"],
+                validation_errors=[failure],
             )
         raise
 
@@ -261,18 +300,21 @@ async def extract(
 
     # Pass 2: Correction if low confidence
     corrections_applied = False
+    review_notes: list[str] = []
     threshold = settings.confidence_thresholds.get(
         doc_type, settings.extraction_confidence_threshold
     )
     if confidence < threshold:
+        # The raw client: Instructor's create() requires a response_model, and this pass has none.
         extracted, corrections_applied = await _apply_corrections_pass(
-            client,
+            raw_client,
             text,
             doc_type,
             extracted,
             confidence,
             db=db,
             router=router,
+            review_notes=review_notes,
         )
         extracted = _sanitize(extracted)
 
@@ -292,6 +334,8 @@ async def extract(
     # no longer describes this data. validation_stats keeps counting pass 1 only.
     if corrections_applied or reflection_applied:
         final = validate_extraction(extracted, doc_type)
+        # Typed values when valid ("120.00" becomes 120.0); the unchanged data when not.
+        extracted = final.validated_data
         schema_valid = final.schema_valid
         validation_errors = final.validation_errors
 
@@ -315,6 +359,7 @@ async def extract(
         model_used=model_used,
         grounding=grounding,
         reflection_applied=reflection_applied,
+        review_notes=review_notes,
     )
 
 
@@ -359,15 +404,25 @@ async def _apply_corrections_pass(
     confidence: float,
     db: AsyncSession | None = None,
     router: ModelRouter | None = None,
+    review_notes: list[str] | None = None,
 ) -> tuple[dict[str, Any], bool]:
-    """Pass 2: Use tool_use to correct low-confidence extractions."""
+    """Pass 2: Use tool_use to correct low-confidence extractions.
+
+    A correction that is cut off, or a corrected list that lost content, is not used. The
+    reason is added to *review_notes*.
+    """
     from app.services.llm_tracer import trace_llm_call
     from app.services.model_router import get_shared_router
 
     if router is None:
         router = get_shared_router("extract")
+    if review_notes is None:
+        review_notes = []
 
-    text_limit = prompt_config.params.correction_text_limit
+    # A corrected list replaces the whole list, so this pass must read at least what pass 1 read.
+    text_limit = max(
+        prompt_config.params.correction_text_limit, prompt_config.params.extract_text_limit
+    )
     correction_prompt = prompt_config.correction_prompt.format(
         doc_type=doc_type,
         confidence=confidence,
@@ -382,8 +437,8 @@ async def _apply_corrections_pass(
             async with trace_llm_call(db, model, "correct") as trace_ctx:
                 response = await client.messages.create(
                     model=model,
-                    max_tokens=2048,
-                    **thinking_kwargs(model),
+                    # As much room as pass 1: a corrected list comes back whole.
+                    **request_kwargs(model, max_tokens=4096),
                     system=[
                         {
                             "type": "text",
@@ -404,10 +459,24 @@ async def _apply_corrections_pass(
             call_fn=_correct_call,
         )
 
+        if response.stop_reason in ("max_tokens", "model_context_window_exceeded"):
+            # The tool input may be incomplete, and nothing in it says where it stops.
+            logger.warning("Correction pass was cut off for %s", doc_type)
+            review_notes.append("The correction was cut off, so the first extraction was kept")
+            return original, False
+
         # Find tool_use block
         for block in response.content:
             if block.type == "tool_use" and block.name == "apply_corrections":
-                corrections = block.input.get("corrections", {})
+                corrections: Any = block.input.get("corrections", {})
+                lost = _lists_that_lost_content(original, corrections, doc_type)
+                if lost:
+                    logger.warning("Correction pass lost rows for %s: %s", doc_type, lost)
+                    review_notes.append(
+                        "The correction left out rows or values that the first extraction had, "
+                        f"so the first extraction was kept for: {', '.join(lost)}"
+                    )
+                    corrections = {k: v for k, v in corrections.items() if k not in lost}
                 if corrections:
                     merged = apply_corrections(original, corrections)
                     return merged, True
@@ -417,6 +486,52 @@ async def _apply_corrections_pass(
     except Exception as e:
         logger.warning("Correction pass failed: %s", e)
         return original, False
+
+
+def _lists_that_lost_content(
+    original: dict[str, Any], corrections: dict[str, Any], doc_type: str
+) -> list[str]:
+    """Names of corrected lists that hold less than the list they would replace."""
+    schema = DOCUMENT_TYPE_MAP.get(doc_type)
+    lost = []
+    for name, before in original.items():
+        if name not in corrections or not isinstance(before, list):
+            continue
+        schema_field = schema.model_fields.get(name) if schema else None
+        row_types = get_args(schema_field.annotation) if schema_field else ()
+        columns = [
+            column
+            for row_type in row_types
+            if isinstance(row_type, type) and issubclass(row_type, BaseModel)
+            for column in row_type.model_fields
+        ]
+        if _lost_content(before, corrections[name], columns):
+            lost.append(name)
+    return lost
+
+
+def _lost_content(before: list[Any], after: Any, columns: list[str]) -> bool:
+    """True when *after* has fewer rows with content, or omits a column that *before* filled.
+
+    A null is an answer; a missing key is not. *columns* are the keys the schema reads, so a
+    value under any other key would be dropped. Rows that are not objects count as filled:
+    the schema check rejects them.
+    """
+
+    def has_content(row: Any) -> bool:
+        if not isinstance(row, dict):
+            return row not in (None, "")
+        return any(row.get(key) not in (None, "") for key in columns or row)
+
+    if not isinstance(after, list):
+        return any(map(has_content, before))
+    if sum(map(has_content, after)) < sum(map(has_content, before)):
+        return True
+    return any(
+        sum(not isinstance(row, dict) or column in row for row in after)
+        < sum(isinstance(row, dict) and row.get(column) not in (None, "") for row in before)
+        for column in columns
+    )
 
 
 def apply_corrections(original: dict[str, Any], corrections: dict[str, Any]) -> dict[str, Any]:
@@ -473,8 +588,7 @@ async def _ground_with_citations(
         async with trace_llm_call(db, model, "citations_grounding") as trace_ctx:
             response = await raw_client.messages.create(
                 model=model,
-                max_tokens=1024,
-                **thinking_kwargs(model),
+                **request_kwargs(model, max_tokens=1024),
                 messages=[
                     {
                         "role": "user",
@@ -591,8 +705,7 @@ async def _reflect_and_revise(
         async with trace_llm_call(db, model, "reflect") as trace_ctx:
             response = await raw_client.messages.create(
                 model=model,
-                max_tokens=2048,
-                **thinking_kwargs(model),
+                **request_kwargs(model, max_tokens=2048),
                 system=[
                     {
                         "type": "text",

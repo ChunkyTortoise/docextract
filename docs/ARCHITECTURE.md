@@ -55,7 +55,7 @@ graph TB
     W --> CLASS -->|Haiku primary| CB1 --> HAIKU
     CB1 -.->|fallback| SONNET
     W --> EXT -->|Sonnet primary| CB2 --> SONNET
-    CB2 -.->|fallback, not on pass 1| HAIKU
+    CB2 -.->|pass 2 fallback, or breaker open| HAIKU
     W --> EMB --> GEMINI
     W --> WH --> C
     W --> PG
@@ -95,10 +95,13 @@ graph TB
                      reported by the model itself
                    Pass 2 (if confidence is below the threshold for the
                    document type, 0.75 to 0.90): tool_use correction call
-                   (does not run with the current Instructor client, see ADR-0003)
                    → Returns apply_corrections tool call, merged into Pass 1
+                   → A correction that is cut off or leaves out rows is not used,
+                     and the record goes to review
                    Circuit breaker per model. On temporary API errors Pass 1 does
-                   not fall back and the job fails
+                   not fall back and the job fails; Pass 2 falls back to Haiku.
+                   Both passes share the breaker: after repeated Pass 2 errors on
+                   Sonnet, Pass 1 also goes to Haiku until Sonnet is tried again
 
 6. Embed           gemini-embedding-2-preview (768-dim)
                    Store in pgvector HNSW index
@@ -138,7 +141,7 @@ Query text → Gemini embedding (768-dim)
 
 | Failure | Detection | Recovery | Impact |
 |---------|-----------|----------|--------|
-| Sonnet unavailable | API error on the first extraction pass | No fallback for that pass (see [ADR-0006](adr/0006-circuit-breaker-model-fallback.md)); the job fails | No record is stored and the job stays failed; upload the file again with `?force=true` (see [SECURITY.md](../SECURITY.md#known-limitations-internal-audit-2026-09-23) for its duplicate-row limit) |
+| Sonnet unavailable | API error on the first extraction pass | No fallback for that pass, except while repeated correction errors keep the shared breaker open (see [ADR-0006](adr/0006-circuit-breaker-model-fallback.md)); the job fails | No record is stored and the job stays failed; upload the file again with `?force=true` (see [SECURITY.md](../SECURITY.md#known-limitations-internal-audit-2026-09-23) for its duplicate-row limit) |
 | Haiku unavailable | Circuit breaker opens | Failover to Sonnet for classification | Cost increases ~3x for classification |
 | Redis down | Connection error on queue/rate-limit | API returns 503; queued jobs survive only if Redis persistence is enabled (not set in `docker-compose.yml`) | No new jobs accepted; existing jobs resume on recovery |
 | PostgreSQL down | Connection pool exhaustion | API returns 503; worker retries with backoff | Full outage until DB recovery |

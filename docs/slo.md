@@ -9,7 +9,7 @@ These are targets, not measurements. No committed load test, metered run or prod
 | Metric | Target (not measured) | Measurement | Rationale |
 |--------|--------|-------------|-----------|
 | Field-level accuracy | >= 92% | A live run over labeled documents; none is committed yet | The CI replay tests the scorer on 28 fixture files and does not measure this target |
-| Pass 2 correction rate | 15-20% of extractions | Two-pass pipeline metrics | Below 10% suggests thresholds too lenient; above 30% suggests prompt degradation. Pass 2 does not run with the current Instructor client ([ADR-0003](adr/0003-two-pass-extraction.md)), so the rate is 0% for now |
+| Pass 2 correction rate | 15-20% of extractions | Two-pass pipeline metrics | Below 10% suggests thresholds too lenient; above 30% suggests prompt degradation. No rate has been measured |
 | Confidence calibration | Brier score < 0.15 | Per-document-type confidence vs actual accuracy | Confidence scores should be meaningful, not inflated |
 
 ## Latency
@@ -17,7 +17,7 @@ These are targets, not measurements. No committed load test, metered run or prod
 | Metric | Target | Conditions |
 |--------|--------|------------|
 | Single-page extraction (p50) | < 3s | Sonnet primary, no correction pass |
-| Single-page extraction (p95) | < 8s | Design target; assumes a ~20% correction pass rate, which is 0% for now |
+| Single-page extraction (p95) | < 8s | Design target; assumes a ~20% correction pass rate, which is unmeasured |
 | Single-page extraction (p99) | < 15s | Design target; the first extraction pass has no failover |
 | Multi-page extraction (p95) | < 45s | 10-page PDF, page-by-page streaming |
 | Semantic search (p95) | < 200ms | pgvector HNSW, 768-dim embeddings |
@@ -36,7 +36,7 @@ These are targets, not measurements. No committed load test, metered run or prod
 | Metric | Target |
 |--------|--------|
 | Recovery time (model restoration) | < 60s after provider recovery |
-| Fallback success rate (classification) | > 95% of requests served via fallback model |
+| Fallback success rate (classification and correction pass) | > 95% of requests served via fallback model |
 | False-open rate | < 1% (circuit should not open on transient errors) |
 
 ## Cost
@@ -44,8 +44,8 @@ These are targets, not measurements. No committed load test, metered run or prod
 | Metric | Target |
 |--------|--------|
 | Cost per extraction (Sonnet) | < $0.03 per single-page document |
-| Cost per extraction (Haiku) | < $0.005 per single-page document; design target only, the first extraction pass does not fall back to Haiku ([ADR-0006](adr/0006-circuit-breaker-model-fallback.md)) |
-| Cost per 1,000 documents | < $25 (blended design target, assuming 80% Sonnet / 20% Haiku; worker extraction currently uses Sonnet only) |
+| Cost per extraction (Haiku) | < $0.005 per single-page document; design target only, the first extraction pass does not fall back to Haiku, except while repeated correction errors keep the shared breaker open ([ADR-0006](adr/0006-circuit-breaker-model-fallback.md)) |
+| Cost per 1,000 documents | < $25 (blended design target, assuming 80% Sonnet / 20% Haiku; first extraction passes use Sonnet, except while repeated correction errors keep the shared breaker open) |
 | Embedding cost per document | < $0.001 (Gemini embedding) |
 
 ## Monitoring

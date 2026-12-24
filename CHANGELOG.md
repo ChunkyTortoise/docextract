@@ -2,6 +2,35 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- **The low-confidence correction pass runs again.** With the installed Instructor client the
+  second call raised a `TypeError` that was logged and swallowed, so no correction was applied.
+  A test now runs both passes through the real client on a fake transport.
+- **A bad correction no longer fails the job.** Values of the wrong type are stored for review, and
+  a number returned as text is stored as a number. The correction pass now reads the same text as
+  the first pass, so it cannot drop rows it never saw. Business rules run only on data that fits the
+  schema, so a wrong type in any field cannot stop the job.
+- **A correction can no longer remove rows unnoticed.** A correction that was cut off, or a corrected
+  list with fewer rows or missing columns, is not used. The first extraction is kept and the record
+  goes to review. The correction pass may now write as many tokens as the first pass.
+- **The docs now say when extraction uses Haiku.** Classification falls back to Sonnet and the
+  correction pass falls back to Haiku; an error in the first extraction pass fails the job. Both
+  extraction passes share one breaker, so after repeated correction errors on Sonnet, first passes
+  also go to Haiku until the breaker lets Sonnet be tried again.
+- **A wrong-type invoice date goes to review.** It was turned into text and stored as the date.
+- **The benchmark and eval scripts count output that fails the schema as an error.** They no
+  longer write a replay fixture for it, and the benchmark does not count it as straight-through.
+- **Output that never validates goes to review.** The extractor looked for an exception name that
+  Instructor does not use, so the job failed. API errors still fail the job.
+- **The recorded run checks its answer key first.** It refuses to start while a perfect answer
+  could score below 1.0.
+
+### Added
+
+- **Request settings for models that always think** (Sonnet 5.5 and 5.6, Opus 5.5 and 5.6): no
+  forced tool call, room for thinking in `max_tokens`, and an explicit effort level.
+
 ### Changed
 
 - **One price table.** Metrics, the eval comparison table and the cache benchmark read

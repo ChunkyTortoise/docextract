@@ -128,3 +128,11 @@ def test_cache_benchmark_uses_the_shared_prices_and_refuses_unknown_models():
     )
     with pytest.raises(ValueError, match="no price"):
         _rates("mystery-model")
+
+
+def test_cache_benchmark_uses_the_listed_cache_prices():
+    from scripts.bench_caching import _rates
+
+    assert _rates("claude-sonnet-5-6") == pytest.approx(
+        {"input": 0.002, "output": 0.010, "cache_read": 0.0001, "cache_write": 0.0025}
+    )

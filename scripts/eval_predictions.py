@@ -237,7 +237,7 @@ def mean_agreement(cases: list[dict]) -> tuple[float, int]:
 async def _live_extract(text: str, doc_type: str) -> tuple[dict[str, Any], str]:
     from app.services.claude_extractor import extract
 
-    result = await extract(text, doc_type)
+    result = (await extract(text, doc_type)).require_valid()
     return (result.data or {}), (getattr(result, "model_used", "") or "")
 
 

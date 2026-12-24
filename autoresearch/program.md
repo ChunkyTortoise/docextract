@@ -38,7 +38,7 @@ You can change:
 - `correction_prompt` - the user message template for Pass 2 correction
 - `classify_prompt` - the classification prompt (affects doc_type routing)
 - `params.extract_text_limit` - how many chars of text Claude sees (default 8000)
-- `params.correction_text_limit` - chars visible in correction pass (default 3000)
+- `params.correction_text_limit` - chars visible in correction pass (8000; never less than `extract_text_limit`)
 - `params.classify_text_limit` - chars for classification (default 2000)
 - `params.extraction_confidence_threshold` - confidence below which correction fires (default 0.8)
 - `params.classification_confidence_threshold` - confidence below which "unknown" is returned (default 0.6)

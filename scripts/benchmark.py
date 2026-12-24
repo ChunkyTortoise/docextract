@@ -12,7 +12,7 @@ corpus and reports:
     call via the in-memory llm_tracer, priced with the in-repo pricing table
     (`app.services.cost_tracker`). Not modeled from a static cost doc.
   - straight-through rate — fraction of docs that needed neither a Pass-2 correction
-    nor a self-reflection pass
+    nor a self-reflection pass, and that no correction left for a person to check
 
 Side effect: records `autoresearch/golden_responses/<id>.json` fixtures (raw + parsed)
 so CI can replay the corpus deterministically with no API key. Scoring/pricing logic
@@ -62,8 +62,6 @@ def _load_env() -> None:
             os.environ[k] = v
 
 
-_load_env()
-
 from autoresearch.eval import score_extraction  # noqa: E402
 
 DATASET = REPO / "autoresearch" / "eval_dataset_72.json"
@@ -88,15 +86,17 @@ async def _run_case(case: dict) -> dict:
     clear_in_memory_traces()
     tracker = CostTracker()
 
+    held_for_review = False
     t0 = time.perf_counter()
     try:
         # db=None -> traces go in-memory, active-learning few-shot is skipped
-        result = await extract(case["input_text"], case["doc_type"])
+        result = (await extract(case["input_text"], case["doc_type"])).require_valid()
         extracted = result.data or {}
         model = getattr(result, "model_used", "") or ""
         raw = getattr(result, "raw_response", "") or ""
         corrections = bool(getattr(result, "corrections_applied", False))
         reflection = bool(getattr(result, "reflection_applied", False))
+        held_for_review = bool(getattr(result, "review_notes", None))
         err = None
     except Exception as e:  # record, never abort the sweep
         extracted, model, raw, corrections, reflection, err = (
@@ -124,7 +124,7 @@ async def _run_case(case: dict) -> dict:
     score = (
         score_extraction(extracted, case["expected"], case["critical_fields"]) if not err else 0.0
     )
-    straight_through = (not err) and (not corrections) and (not reflection)
+    straight_through = not (err or corrections or reflection or held_for_review)
 
     if not err:
         (FIXTURE_DIR / f"{case['id']}.json").write_text(
@@ -236,4 +236,5 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--limit", type=int, default=None, help="run only the first N cases (smoke)")
     args = ap.parse_args()
+    _load_env()
     asyncio.run(main(args.limit))

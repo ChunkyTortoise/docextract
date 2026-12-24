@@ -111,7 +111,7 @@ Separate from infrastructure. Charged per token by Anthropic.
 | Classification | claude-haiku-4-5 | ~$0.0002 |
 | **Average per document** | | **~$0.003** |
 
-Pass 2 is designed to run only when Pass 1 confidence falls below the threshold for the document type (0.75 to 0.90, `confidence_thresholds` in `app/config.py`). It does not run with the current Instructor client ([ADR-0003](../docs/adr/0003-two-pass-extraction.md)). The trigger rate is a design target of 15-20% of documents (unmeasured), which is factored into the per-document average above.
+Pass 2 is only triggered when Pass 1 confidence falls below the threshold for the document type (0.75 to 0.90, `confidence_thresholds` in `app/config.py`). Both passes read up to 8,000 characters of the document, so on a long document Pass 2 can cost more than the modeled figure above. The trigger rate is a design target of 15-20% of documents (unmeasured), which is factored into the per-document average above.
 
 ### Semantic Cache Impact
 

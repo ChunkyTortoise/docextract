@@ -139,7 +139,7 @@ async def _process(db: AsyncSession, redis: aioredis.Redis, job_id: str) -> dict
     from app.services.embedder import embed
     from app.services.ingestion import UnsupportedMimeType
     from app.services.pii_sanitizer import redact_pii
-    from app.services.validator import validate
+    from app.services.validator import ValidationResult, validate
     from app.services.webhook_sender import RETRY_DELAYS
     from app.utils.mime import detect_mime_type
     from worker.events import publish_event
@@ -224,12 +224,19 @@ async def _process(db: AsyncSession, redis: aioredis.Redis, job_id: str) -> dict
 
     # 7. Validate -> VALIDATING
     await _update_job_status(db, redis, job, JobStatus.VALIDATING)
-    validation_result = validate(doc_type, extraction_result.data, extraction_result.confidence)
     extraction_validation_errors: list[str] = []
-    if not extraction_result.schema_valid:
+    if extraction_result.schema_valid:
+        validation_result = validate(doc_type, extraction_result.data, extraction_result.confidence)
+    else:
+        # The rules read typed values, and output that fails the schema has no known types.
+        # It is stored as it came back, for a person to check.
+        validation_result = ValidationResult(
+            is_valid=False, needs_review=True, confidence=extraction_result.confidence
+        )
         extraction_validation_errors = extraction_result.validation_errors or [
             "Extraction output failed schema validation"
         ]
+    if extraction_result.review_notes:
         validation_result.needs_review = True
 
     # 7b. Guardrails — PII detection + hallucination grounding
@@ -267,6 +274,7 @@ async def _process(db: AsyncSession, redis: aioredis.Redis, job_id: str) -> dict
         reasons: list[str] = []
         if extraction_validation_errors:
             reasons.append("Extraction output failed schema validation")
+        reasons.extend(extraction_result.review_notes)
         if guardrail_result and guardrail_result.pii_detected:
             pii_types = {m.pattern_type for m in guardrail_result.pii_detected}
             reasons.append(f"PII detected: {', '.join(sorted(pii_types))}")
@@ -349,17 +357,21 @@ async def _process(db: AsyncSession, redis: aioredis.Redis, job_id: str) -> dict
             )
         )
 
-    for message in extraction_validation_errors:
-        db.add(
-            ValidationErrorModel(
-                id=str(uuid.uuid4()),
-                record_id=record.id,
-                field_name="extraction_output",
-                rule_name="SCHEMA_VALIDATION_FAILED",
-                message=message,
-                severity="error",
+    for rule_name, messages in (
+        ("SCHEMA_VALIDATION_FAILED", extraction_validation_errors),
+        ("CORRECTION_NOT_APPLIED", extraction_result.review_notes),
+    ):
+        for message in messages:
+            db.add(
+                ValidationErrorModel(
+                    id=str(uuid.uuid4()),
+                    record_id=record.id,
+                    field_name="extraction_output",
+                    rule_name=rule_name,
+                    message=message,
+                    severity="error",
+                )
             )
-        )
 
     # Store embedding
     db.add(

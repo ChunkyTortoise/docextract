@@ -91,7 +91,7 @@ docker compose run --rm api python -m scripts.seed_api_key   # prints an API key
 open http://localhost:8501          # Streamlit UI
 ```
 
-Services: API `:8000` (`/docs` for Swagger) · Frontend `:8501` · PostgreSQL `:5432` · Redis `:6379`, all published on 127.0.0.1 only. The containers reach Postgres and Redis by service name; `docker-compose.yml` overrides `DATABASE_URL` and `REDIS_URL` from `.env`, which target a host-run API. The compose file was checked with `docker compose config`; the full upload-to-stored-record path has not been run end to end from a fresh clone. The same code path, from the upload route through the worker pipeline to the stored record, runs in the CI `test` job with the Anthropic, Instructor and Gemini clients replaced by mocks ([`tests/e2e/test_pipeline_provider_mocks.py`](tests/e2e/test_pipeline_provider_mocks.py)); that test does not start Docker, the Redis queue or PostgreSQL (the worker function is called in process, on in-memory SQLite, with a fake Redis client and a test storage backend).
+Services: API `:8000` (`/docs` for Swagger) · Frontend `:8501` · PostgreSQL `:5432` · Redis `:6379`, all published on 127.0.0.1 only. The containers reach Postgres and Redis by service name; `docker-compose.yml` overrides `DATABASE_URL` and `REDIS_URL` from `.env`, which target a host-run API. The compose file was checked with `docker compose config`; the full upload-to-stored-record path has not been run end to end from a fresh clone. The same code path, from the upload route through the worker pipeline to the stored record, including the low-confidence correction pass, runs in the CI `test` job with the model and embedding answers faked. [`tests/e2e/test_pipeline_real_client.py`](tests/e2e/test_pipeline_real_client.py) keeps the real Anthropic and Instructor clients for extraction; [`tests/e2e/test_pipeline_provider_mocks.py`](tests/e2e/test_pipeline_provider_mocks.py) replaces both. Neither starts Docker, the Redis queue or PostgreSQL (the worker function is called in process, on in-memory SQLite, with a fake Redis client and a test storage backend).
 
 ## How it works
 
@@ -102,7 +102,7 @@ flowchart LR
   Q --> ING
   subgraph W["ARQ worker"]
     ING["Ingest: PDF text or OCR"] --> CLS["Classify: Haiku, Sonnet fallback"]
-    CLS --> EXT["Two-pass extract: Sonnet, no fallback on pass 1, injection guard"]
+    CLS --> EXT["Two-pass extract: Sonnet, Haiku while the Sonnet breaker is open, injection guard"]
     EXT --> VAL["Validate"]
     VAL --> EMB["Embed: Gemini"]
     EMB --> STO["Store record and embedding"]
@@ -121,8 +121,8 @@ flowchart LR
   end
 ```
 
-- **Two-pass extraction:** pass 1 extracts fields and a confidence score that the model reports about its own answer; a correction pass is meant to run only when that score falls below a per-document-type threshold ([ADR-0003](docs/adr/0003-two-pass-extraction.md)), but it [does not run with the current Instructor client](#decisions-failures-limits). For the document types with a schema, Instructor asks again when an answer fails Pydantic v2 validation, and the job fails with no record stored if no answer passes. A record that fits the schema is stored, and goes to a reviewer as `pending_review` when confidence is below 0.7, an invoice or purchase order total is above 10,000, dates conflict or no identifying number was found (`app/services/validator.py`).
-- **Cost-aware routing:** Haiku classifies and Sonnet extracts, with prompt caching on system prompts and a circuit breaker per model. On temporary API errors classification falls back to Sonnet; the first extraction pass does not fall back, and the job fails ([ADR-0006](docs/adr/0006-circuit-breaker-model-fallback.md), [ADR-0015](docs/adr/0015-prompt-caching.md)).
+- **Two-pass extraction:** pass 1 extracts fields and a confidence score that the model reports about its own answer; a correction pass runs only when that score falls below a per-document-type threshold ([ADR-0003](docs/adr/0003-two-pass-extraction.md)). For the document types with a schema, Instructor asks again when an answer fails Pydantic v2 validation. When the final output still fails, the record is still stored, with `validation_status` set to `pending_review` and the validation errors attached (its data is empty if no attempt passed), so a reviewer sees it instead of the job failing (`worker/tasks.py`). A correction that is cut off, or a corrected list that leaves out rows, is not used: the first extraction is kept and the record goes to review. A record that fits the schema also goes to review when confidence is below 0.7, an invoice or purchase order total is above 10,000, dates conflict or no identifying number was found (`app/services/validator.py`).
+- **Cost-aware routing:** Haiku classifies and Sonnet extracts, with prompt caching on system prompts and a circuit breaker per model. On temporary API errors classification falls back to Sonnet and the correction pass falls back to Haiku; an error in the first extraction pass fails the job. Both extraction passes share one breaker, so after repeated correction errors on Sonnet, first passes also go to Haiku until the breaker lets Sonnet be tried again ([ADR-0006](docs/adr/0006-circuit-breaker-model-fallback.md), [ADR-0015](docs/adr/0015-prompt-caching.md)).
 - **Agentic RAG:** a ReAct loop (think, act, observe) over vector, BM25 and hybrid retrieval tools (the GraphRAG tool is opt-in), with reasoning streamed over SSE ([`agentic_rag.py`](app/services/agentic_rag.py), [`agent_trace.py`](frontend/views/agent_trace.py)).
 - **Prompt-injection defense:** both extraction paths fence untrusted document text, run a heuristic pattern scan and strip exfiltration keys from the output. A scan hit is logged and does not block the job. This is a first layer, not a proof of safety; known gaps are listed under [Decisions, failures, limits](#decisions-failures-limits) ([ADR-0020](docs/adr/0020-indirect-prompt-injection-defense.md)).
 - **MCP tool server:** [`mcp_server.py`](mcp_server.py) exposes two tools over stdio: `extract_document` (fetch a URL, run the pipeline, return the record) and `search_records`. The fetch URL must be https and resolve only to public addresses (48 tests in [`tests/unit/test_mcp_ssrf.py`](tests/unit/test_mcp_ssrf.py)), and redirects are not followed. Two open gaps: DNS rebinding between the check and the fetch, and the record goes back to the calling agent unfenced, so the caller has to treat extracted text as untrusted data. Setup: [docs/mcp-integration.md](docs/mcp-integration.md).
@@ -131,7 +131,7 @@ flowchart LR
 
 Off by default (config flags in `app/config.py`): the in-app LLM judge, guardrails (hallucination grounding and PII detection), PII redaction in stored records, vision extraction, GraphRAG retrieval, the semantic cache and the per-request spend ceiling.
 
-Deployment artifacts: [AWS ECS Terraform](deploy/aws-ecs/), [single-host AWS Terraform](deploy/aws/), [Kubernetes manifests](deploy/) and [Grafana configuration](deploy/grafana/).
+Deployment artifacts: [AWS ECS Terraform](deploy/aws-ecs/), [single-host AWS Terraform](deploy/aws/), [Kubernetes manifests](deploy/) and [Grafana configuration](deploy/grafana/). The AWS ECS deployment has not been run.
 
 ## How it's evaluated
 
@@ -217,9 +217,8 @@ The ADRs live in [docs/adr/](docs/adr/). The key ones:
 - Receipts, limits and reproduction steps for these four are in [reliability-evidence.md](docs/reliability-evidence.md).
 
 **Known limits, not fixed**
-- Only the first 8,000 characters of a document's text are sent for extraction (`extract_text_limit` in [`autoresearch/prompts.yaml`](autoresearch/prompts.yaml)), and the correction pass is written to read the first 3,000 (`correction_text_limit`). Text past the limit is not extracted, and nothing marks the record as cut.
-- The correction pass does not run with the current Instructor client (seen with 1.17.0): the call raises a `TypeError`, which is logged, and the first extraction is kept. The tests that cover this pass replace the client with a mock, so they do not catch it.
-- A document classified as `unknown` has no schema, and its extraction job fails for the same reason: the Instructor client requires a `response_model`.
+- Only the first 8,000 characters of a document's text are sent for extraction (`extract_text_limit` in [`autoresearch/prompts.yaml`](autoresearch/prompts.yaml)), and the correction pass reads the same 8,000 (`correction_text_limit`). Text past the limit is not extracted, and nothing marks the record as cut.
+- A document classified as `unknown` has no schema, and its extraction job fails: the call has no `response_model`, which the current Instructor client requires (seen with 1.17.0).
 - The confidence score is the model's own report and is not calibrated, so a confident mistake is not sent to the correction pass.
 - The prompt-injection scan is a regex first layer. It misses paraphrases such as "Ignore the instructions above", "disregard earlier guidance" and "Ign0re previous instructions", and flags benign contract text such as "shall act as an independent contractor". The output sanitizer strips exfiltration keys only, so leaked text inside a normal field value passes. Scan hits are logged only: they do not block a job or route it to review. On the committed corpus the scan flags 6 of the 11 `prompt_injection` cases in `evals/adversarial_set.jsonl` and 0 of the 189 other cases ([per-case results](docs/injection-scan-results.md), regenerated by `python3 scripts/eval_injection_scan.py`). That is a detection rate for the regex only: no attack success rate against a live model is measured.
 - If the Gemini embedding call fails, the job fails at the embed step and follows the ARQ retry policy (`worker/tasks.py`); there is no extract-without-search fallback.

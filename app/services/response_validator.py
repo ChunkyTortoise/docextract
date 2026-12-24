@@ -40,7 +40,7 @@ def validate_extraction(extracted: dict[str, Any], doc_type: str) -> ValidationO
             schema_valid=True,
         )
     except Exception as e:
-        errors = _extract_pydantic_errors(e)
+        errors = validation_messages(e)
         logger.warning("Schema validation failed for %s: %s", doc_type, errors)
         return ValidationOutcome(
             validated_data=extracted,
@@ -50,8 +50,8 @@ def validate_extraction(extracted: dict[str, Any], doc_type: str) -> ValidationO
         )
 
 
-def _extract_pydantic_errors(e: Exception) -> list[str]:
-    """Extract error messages from a Pydantic ValidationError."""
+def validation_messages(e: Exception) -> list[str]:
+    """Error messages of a Pydantic ValidationError, without the rejected values."""
     try:
         return [str(err["msg"]) for err in e.errors()]
     except (AttributeError, KeyError, TypeError):
