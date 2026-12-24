@@ -55,7 +55,7 @@ graph TB
     W --> CLASS -->|Haiku primary| CB1 --> HAIKU
     CB1 -.->|fallback| SONNET
     W --> EXT -->|Sonnet primary| CB2 --> SONNET
-    CB2 -.->|fallback| HAIKU
+    CB2 -.->|fallback, correction pass only| HAIKU
     W --> EMB --> GEMINI
     W --> WH --> C
     W --> PG
@@ -95,7 +95,10 @@ graph TB
                    Pass 2 (if confidence is below the threshold for the
                    document type, 0.75 to 0.90): tool_use correction call
                    → Returns apply_corrections tool call, merged into Pass 1
-                   Circuit breaker with Sonnet → Haiku fallback chain
+                   → A correction that is cut off or leaves out rows is not used,
+                     and the record goes to review
+                   Circuit breaker per model. On temporary API errors Pass 1 does
+                   not fall back and the job fails; Pass 2 falls back to Haiku
 
 6. Embed           gemini-embedding-2-preview (768-dim)
                    Store in pgvector HNSW index

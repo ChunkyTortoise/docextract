@@ -34,14 +34,14 @@ def use_api(monkeypatch):
     return install
 
 
-def tool_answer(payload, tool_input):
+def tool_answer(payload, tool_input, stop_reason="tool_use"):
     name = payload["tools"][0]["name"]
     body = {
         "id": "msg_1",
         "type": "message",
         "role": "assistant",
         "model": payload["model"],
-        "stop_reason": "tool_use",
+        "stop_reason": stop_reason,
         "stop_sequence": None,
         "content": [{"type": "tool_use", "id": "t1", "name": name, "input": tool_input}],
         "usage": {"input_tokens": 1, "output_tokens": 1},
@@ -99,3 +99,75 @@ async def test_api_error_is_not_reported_as_invalid_output(use_api, bad_answers_
     with pytest.raises(Exception) as caught:
         await claude_extractor.extract("INVOICE", "invoice")
     assert isinstance(caught.value.__cause__, anthropic.AuthenticationError)
+
+
+ROWS = [
+    {"description": "Bolt", "quantity": 1.0, "unit_price": 2.0},
+    {"description": "Nut", "quantity": 3.0, "unit_price": 4.0},
+]
+
+
+async def correct(use_api, corrections, *, rows=ROWS, stop_reason="tool_use"):
+    """Extract an invoice with *rows*, then answer the correction pass with *corrections*."""
+    payloads = []
+
+    def answer(payload):
+        payloads.append(payload)
+        if payload["tools"][0]["name"] == "apply_corrections":
+            return tool_answer(payload, {"corrections": corrections}, stop_reason)
+        first = {"invoice_number": "INV-1", "line_items": rows, "extraction_confidence": 0.1}
+        return tool_answer(payload, first)
+
+    use_api(answer)
+    return await claude_extractor.extract("INVOICE", "invoice"), payloads
+
+
+@pytest.mark.parametrize(
+    "rows",
+    [
+        [],
+        None,
+        "Bolt, Nut",
+        ROWS[:1],
+        [*ROWS[:1], {"description": None}],  # a blank row is not a row
+        [{"quantity": 1.0}, {"quantity": 5.0}],  # only the changed field was sent back
+        [{**row, "unit_price": None, "price": 2.0} for row in ROWS[:1]] + [{"price": 4.0}],
+    ],
+)
+async def test_corrected_list_that_lost_content_is_not_used(use_api, rows):
+    result, _ = await correct(use_api, {"line_items": rows, "invoice_number": "INV-2"})
+    kept = [(r["description"], r["quantity"], r["unit_price"]) for r in result.data["line_items"]]
+    assert kept == [("Bolt", 1.0, 2.0), ("Nut", 3.0, 4.0)]
+    assert result.data["invoice_number"] == "INV-2"  # the other corrections still apply
+    assert result.corrections_applied is True
+    assert "line_items" in result.review_notes[0]
+
+
+@pytest.mark.parametrize(
+    "rows",
+    [
+        [{**ROWS[0], "quantity": 9.0}, ROWS[1]],
+        [*ROWS, {"description": "Washer"}],
+        [{**ROWS[0], "unit_price": None}, ROWS[1]],  # an explicit null is an answer
+    ],
+)
+async def test_corrected_list_with_every_row_replaces_the_first_one(use_api, rows):
+    result, _ = await correct(use_api, {"line_items": rows})
+    stored = [{k: v for k, v in r.items() if k in rows[0]} for r in result.data["line_items"]]
+    assert stored == [dict.fromkeys(rows[0]) | row for row in rows]
+    assert result.review_notes == []
+
+
+@pytest.mark.parametrize("stop_reason", ["max_tokens", "model_context_window_exceeded"])
+@pytest.mark.parametrize("corrections", [{}, {"invoice_number": "INV"}, {"line_items": ROWS}])
+async def test_correction_that_was_cut_off_is_not_used(use_api, corrections, stop_reason):
+    result, _ = await correct(use_api, corrections, stop_reason=stop_reason)
+    assert result.corrections_applied is False
+    assert result.data["invoice_number"] == "INV-1"
+    assert len(result.data["line_items"]) == 2
+    assert "cut off" in result.review_notes[0]
+
+
+async def test_correction_may_be_as_long_as_the_first_answer(use_api):
+    _, payloads = await correct(use_api, {})
+    assert payloads[1]["max_tokens"] >= payloads[0]["max_tokens"]

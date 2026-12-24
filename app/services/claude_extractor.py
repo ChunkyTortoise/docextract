@@ -6,7 +6,7 @@ import json
 import re
 from dataclasses import dataclass, field
 from functools import cache
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, get_args
 
 import anthropic
 import instructor
@@ -41,6 +41,8 @@ class ExtractionResult:
     model_used: str = ""
     grounding: CitationGrounding | None = None
     reflection_applied: bool = False
+    # Reasons a person should look at this record even when the data fits the schema.
+    review_notes: list[str] = field(default_factory=list)
 
 
 # Field the model fills in on the typed (Instructor) path. Pydantic drops leading-underscore
@@ -285,6 +287,7 @@ async def extract(
 
     # Pass 2: Correction if low confidence
     corrections_applied = False
+    review_notes: list[str] = []
     threshold = settings.confidence_thresholds.get(
         doc_type, settings.extraction_confidence_threshold
     )
@@ -298,6 +301,7 @@ async def extract(
             confidence,
             db=db,
             router=router,
+            review_notes=review_notes,
         )
         extracted = _sanitize(extracted)
 
@@ -342,6 +346,7 @@ async def extract(
         model_used=model_used,
         grounding=grounding,
         reflection_applied=reflection_applied,
+        review_notes=review_notes,
     )
 
 
@@ -386,13 +391,20 @@ async def _apply_corrections_pass(
     confidence: float,
     db: AsyncSession | None = None,
     router: ModelRouter | None = None,
+    review_notes: list[str] | None = None,
 ) -> tuple[dict[str, Any], bool]:
-    """Pass 2: Use tool_use to correct low-confidence extractions."""
+    """Pass 2: Use tool_use to correct low-confidence extractions.
+
+    A correction that is cut off, or a corrected list that lost content, is not used. The
+    reason is added to *review_notes*.
+    """
     from app.services.llm_tracer import trace_llm_call
     from app.services.model_router import get_shared_router
 
     if router is None:
         router = get_shared_router("extract")
+    if review_notes is None:
+        review_notes = []
 
     # A corrected list replaces the whole list, so this pass must read at least what pass 1 read.
     text_limit = max(
@@ -412,7 +424,8 @@ async def _apply_corrections_pass(
             async with trace_llm_call(db, model, "correct") as trace_ctx:
                 response = await client.messages.create(
                     model=model,
-                    **request_kwargs(model, max_tokens=2048),
+                    # As much room as pass 1: a corrected list comes back whole.
+                    **request_kwargs(model, max_tokens=4096),
                     system=[
                         {
                             "type": "text",
@@ -433,10 +446,24 @@ async def _apply_corrections_pass(
             call_fn=_correct_call,
         )
 
+        if response.stop_reason in ("max_tokens", "model_context_window_exceeded"):
+            # The tool input may be incomplete, and nothing in it says where it stops.
+            logger.warning("Correction pass was cut off for %s", doc_type)
+            review_notes.append("The correction was cut off, so the first extraction was kept")
+            return original, False
+
         # Find tool_use block
         for block in response.content:
             if block.type == "tool_use" and block.name == "apply_corrections":
-                corrections = block.input.get("corrections", {})
+                corrections: Any = block.input.get("corrections", {})
+                lost = _lists_that_lost_content(original, corrections, doc_type)
+                if lost:
+                    logger.warning("Correction pass lost rows for %s: %s", doc_type, lost)
+                    review_notes.append(
+                        "The correction left out rows or values that the first extraction had, "
+                        f"so the first extraction was kept for: {', '.join(lost)}"
+                    )
+                    corrections = {k: v for k, v in corrections.items() if k not in lost}
                 if corrections:
                     merged = apply_corrections(original, corrections)
                     return merged, True
@@ -446,6 +473,52 @@ async def _apply_corrections_pass(
     except Exception as e:
         logger.warning("Correction pass failed: %s", e)
         return original, False
+
+
+def _lists_that_lost_content(
+    original: dict[str, Any], corrections: dict[str, Any], doc_type: str
+) -> list[str]:
+    """Names of corrected lists that hold less than the list they would replace."""
+    schema = DOCUMENT_TYPE_MAP.get(doc_type)
+    lost = []
+    for name, before in original.items():
+        if name not in corrections or not isinstance(before, list):
+            continue
+        schema_field = schema.model_fields.get(name) if schema else None
+        row_types = get_args(schema_field.annotation) if schema_field else ()
+        columns = [
+            column
+            for row_type in row_types
+            if isinstance(row_type, type) and issubclass(row_type, BaseModel)
+            for column in row_type.model_fields
+        ]
+        if _lost_content(before, corrections[name], columns):
+            lost.append(name)
+    return lost
+
+
+def _lost_content(before: list[Any], after: Any, columns: list[str]) -> bool:
+    """True when *after* has fewer rows with content, or omits a column that *before* filled.
+
+    A null is an answer; a missing key is not. *columns* are the keys the schema reads, so a
+    value under any other key would be dropped. Rows that are not objects count as filled:
+    the schema check rejects them.
+    """
+
+    def has_content(row: Any) -> bool:
+        if not isinstance(row, dict):
+            return row not in (None, "")
+        return any(row.get(key) not in (None, "") for key in columns or row)
+
+    if not isinstance(after, list):
+        return any(map(has_content, before))
+    if sum(map(has_content, after)) < sum(map(has_content, before)):
+        return True
+    return any(
+        sum(not isinstance(row, dict) or column in row for row in after)
+        < sum(isinstance(row, dict) and row.get(column) not in (None, "") for row in before)
+        for column in columns
+    )
 
 
 def apply_corrections(original: dict[str, Any], corrections: dict[str, Any]) -> dict[str, Any]:

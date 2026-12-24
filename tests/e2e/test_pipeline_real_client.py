@@ -29,8 +29,11 @@ INVOICE = {"invoice_number": "INV-1", "subtotal": 100.0, "tax_amount": 20.0, "to
 ORDER = {"po_number": "PO-1", "line_items": [{"description": "Bolt", "quantity": 2}]}
 
 
-def _client_class(first: dict, corrections: dict | None = None):
-    """An AsyncAnthropic whose API answers pass 1 with *first*, pass 2 with *corrections*."""
+def _client_class(first: dict, corrections: dict | None = None, stop_reason: str = "tool_use"):
+    """An AsyncAnthropic whose API answers pass 1 with *first*, pass 2 with *corrections*.
+
+    *stop_reason* is how pass 2 ended.
+    """
 
     def answer(request):
         payload = json.loads(request.content)
@@ -41,7 +44,7 @@ def _client_class(first: dict, corrections: dict | None = None):
             "type": "message",
             "role": "assistant",
             "model": payload["model"],
-            "stop_reason": "tool_use",
+            "stop_reason": stop_reason if name == "apply_corrections" else "tool_use",
             "stop_sequence": None,
             "content": [{"type": "tool_use", "id": "t1", "name": name, "input": tool_input}],
             "usage": {"input_tokens": 1, "output_tokens": 1},
@@ -123,3 +126,60 @@ async def test_output_that_never_validates_is_stored_for_review(
     [message] = [e.message for e in errors if e.rule_name == "SCHEMA_VALIDATION_FAILED"]
     assert "retry exhausted after 4 attempts" in message
     assert "secret words" not in message
+
+
+DATED = {
+    "identity_document": ({"document_number": "1", "expiry_date": "2030-01-01"}, "issue_date"),
+    "purchase_order": ({"po_number": "PO-1", "order_date": "2026-01-01"}, "delivery_date"),
+    "medical_record": ({"mrn": "1", "patient_name": "A"}, "visit_date"),
+}
+
+
+@pytest.mark.parametrize("value", [{"value": "2020-01-01"}, ["2020-01-01"], 20200101])
+@pytest.mark.parametrize("doc_type", DATED)
+async def test_date_corrected_with_a_wrong_type_goes_to_review(
+    client, inline_worker, db_session, monkeypatch, doc_type, value
+):
+    first, field = DATED[doc_type]
+    api = _client_class(first | {"extraction_confidence": 0.1}, {field: value})
+    job, record, errors = await _process_upload(client, db_session, monkeypatch, doc_type, api)
+    assert job.status == "needs_review"
+    assert record.validation_status == "pending_review"
+    assert "SCHEMA_VALIDATION_FAILED" in {e.rule_name for e in errors}
+
+
+ROWS = [{"description": f"Bolt {i}", "quantity": 1.0, "sku": None} for i in range(80)]
+
+
+@pytest.mark.parametrize(
+    ("corrections", "stop_reason"),
+    [
+        ({"line_items": ROWS[:60]}, "tool_use"),
+        ({"line_items": ROWS[:60]}, "max_tokens"),
+        ({"line_items": [{"item": "Bolt", "qty": 1}] * 80}, "tool_use"),
+    ],
+)
+async def test_correction_that_loses_rows_keeps_them_and_goes_to_review(
+    client, inline_worker, db_session, monkeypatch, corrections, stop_reason
+):
+    first = INVOICE | {"total_amount": 120.0, "line_items": ROWS, "extraction_confidence": 0.75}
+    api = _client_class(first, corrections, stop_reason)
+    job, record, errors = await _process_upload(client, db_session, monkeypatch, "invoice", api)
+    stored = [row["description"] for row in record.extracted_data["line_items"]]
+    assert stored == [row["description"] for row in ROWS]
+    assert job.status == "needs_review"
+    assert record.validation_status == "pending_review"
+    assert "correction" in record.review_reason
+    assert [e.rule_name for e in errors] == ["CORRECTION_NOT_APPLIED"]
+
+
+async def test_correction_that_keeps_every_row_needs_no_review(
+    client, inline_worker, db_session, monkeypatch
+):
+    first = INVOICE | {"total_amount": 120.0, "line_items": ROWS, "extraction_confidence": 0.75}
+    corrected = [row | {"quantity": 2.0} for row in ROWS]
+    api = _client_class(first, {"line_items": corrected})
+    job, record, errors = await _process_upload(client, db_session, monkeypatch, "invoice", api)
+    assert [row["quantity"] for row in record.extracted_data["line_items"]] == [2.0] * 80
+    assert job.status == "completed"
+    assert errors == []
