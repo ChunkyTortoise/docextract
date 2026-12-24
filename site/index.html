@@ -6,7 +6,7 @@
   <title>DocExtract AI - eval-gated document intelligence</title>
   <meta name="description" content="Versioned corpus and an offline replay gate in CI. Then extraction and agentic RAG over structured records." />
   <meta property="og:title" content="DocExtract AI - eval-gated document intelligence" />
-  <meta property="og:description" content="95.5% field-level score from a deterministic 28-fixture replay. 200-case authoring corpus labeled separately." />
+  <meta property="og:description" content="A regression test for the scorer runs in CI on 28 fixture files. 200-case authoring corpus labeled separately." />
   <meta property="og:image" content="eval-proof.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -38,7 +38,7 @@
         <a class="btn ghost" href="https://github.com/ChunkyTortoise/docextract">View on GitHub</a>
       </div>
       <figure class="proof-visual">
-        <img src="eval-proof.svg" width="620" height="620" alt="DocExtract deterministic evaluation proof: 95.5% field-level score from a 28-fixture replay, with a separately labeled 200-case authoring corpus, then extraction pass 1, pass 2, and the eval gate." />
+        <img src="eval-proof.svg" width="620" height="620" alt="DocExtract deterministic scorer regression test: replay score 95.5% on 28 fixture files, with a separately labeled 200-case authoring corpus, then extraction pass 1, pass 2, and the eval gate." />
       </figure>
       <dl class="proof-strip">
         <div>
@@ -51,7 +51,7 @@
         </div>
         <div>
           <dt>Baseline</dt>
-          <dd>95.5% weighted field accuracy</dd>
+          <dd>Replay score 0.9551: a regression test for the scorer, on 28 fixture files</dd>
         </div>
       </dl>
     </section>
@@ -62,7 +62,7 @@
         <div>
           <p>
             PRs that touch prompts or extraction services run
-            <code>scripts/eval_offline_replay.py</code> against committed recorded responses.
+            <code>scripts/eval_offline_replay.py</code> against 28 committed fixture files.
             The badge on the README is driven by this job. The replay guards the scorer and
             fixture set; prompt and extractor regressions are covered by code review and the
             paid live path, for which no run is committed yet.
