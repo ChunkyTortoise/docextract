@@ -9,8 +9,8 @@ groups:
           severity: critical
         annotations:
           summary: "Circuit breaker OPEN for model {{ $labels.model }}"
-          description: "The circuit breaker for {{ $labels.model }} has been OPEN for over 2 minutes. Extractions are using the fallback model. Check Anthropic API status."
-          runbook: "docs/runbooks/common-failures.md#1-circuit-breaker-stuck-open"
+          description: "The circuit breaker for {{ $labels.model }} has been OPEN for over 2 minutes. The first extraction pass has no fallback model. Check Anthropic API status."
+          runbook: "docs/runbooks/common-failures.md#1-model-provider-down"
 
       # Extraction latency SLO breach (p95 > 10s)
       - alert: ExtractionLatencyHigh
@@ -32,7 +32,7 @@ groups:
         annotations:
           summary: "LLM error rate exceeds 5% SLO"
           description: "{{ $value | humanizePercentage }} of LLM calls are failing. Check model provider status and circuit breaker state."
-          runbook: "docs/runbooks/common-failures.md#1-circuit-breaker-stuck-open"
+          runbook: "docs/runbooks/common-failures.md#1-model-provider-down"
 
       # Queue depth warning (> 50 pending jobs)
       - alert: QueueDepthWarning

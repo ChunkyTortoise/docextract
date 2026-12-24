@@ -1,24 +1,28 @@
 # Runbook: Common Failure Modes
 
-## 1. Circuit Breaker Stuck OPEN (Model Provider Down)
+## 1. Model Provider Down
 
-**Symptoms**: Classification uses its fallback model (Sonnet) and extraction jobs fail, because the first extraction pass has no fallback; `circuit_breaker_state` metric shows `OPEN` for > 2 minutes.
+**Symptoms**:
+- Haiku failing: classification falls back to Sonnet, and the logs show `failed for 'classify'` with `trying next`. After 5 failures in a row the breaker skips Haiku until the recovery window ends.
+- Sonnet failing: extraction jobs are marked failed. The first extraction pass has no fallback, and its errors do not open the circuit breaker.
+- Both failing: classification returns `unknown`, and the job then fails with a missing `response_model` error instead of the API error.
+
+The `circuit_breaker_state` metric is defined but nothing sets it yet, so use the logs and the failed jobs.
 
 **Diagnosis**:
 ```bash
-# Check circuit breaker state via metrics
-curl -s http://localhost:8000/metrics | grep circuit_breaker
+# Look for failed model calls and failed jobs
+docker compose logs worker | grep -E "trying next|Classification failed|Permanent error processing job"
 
 # Check Anthropic API status
 curl -s https://status.anthropic.com/api/v2/status.json | jq '.status'
 ```
 
 **Resolution**:
-1. If provider is down: no action needed. Circuit breaker will auto-recover (HALF_OPEN -> CLOSED) once the provider responds successfully.
-2. If provider is up but circuit remains open: check `CIRCUIT_BREAKER_RECOVERY_TIMEOUT` (default 60s). Restart API if stuck.
-3. If fallback model is also failing: both circuits OPEN. Queue will back up. Pause ingestion until at least one model recovers.
+1. If the provider is down: pause ingestion until it recovers. Failed jobs are not queued again; upload those files again with `?force=true`.
+2. If the provider is up but classification still uses Sonnet: check `CIRCUIT_BREAKER_RECOVERY_SECONDS` (default 60). Restart the worker if it stays that way.
 
-**Prevention**: Monitor Anthropic status page. Configure Prometheus alert for `circuit_breaker_state == 2` (OPEN) for > 2 minutes.
+**Prevention**: Monitor the Anthropic status page and the count of failed jobs.
 
 ---
 

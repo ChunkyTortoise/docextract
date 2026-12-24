@@ -9,7 +9,7 @@ These are targets, not measurements. No committed load test, metered run or prod
 | Metric | Target (not measured) | Measurement | Rationale |
 |--------|--------|-------------|-----------|
 | Field-level accuracy | >= 92% | A live run over labeled documents; none is committed yet | The CI replay tests the scorer on 28 fixture files and does not measure this target |
-| Pass 2 correction rate | 15-20% of extractions | Two-pass pipeline metrics | Below 10% suggests thresholds too lenient; above 30% suggests prompt degradation |
+| Pass 2 correction rate | 15-20% of extractions | Two-pass pipeline metrics | Below 10% suggests thresholds too lenient; above 30% suggests prompt degradation. Pass 2 does not run with the current Instructor client ([ADR-0003](adr/0003-two-pass-extraction.md)), so the rate is 0% for now |
 | Confidence calibration | Brier score < 0.15 | Per-document-type confidence vs actual accuracy | Confidence scores should be meaningful, not inflated |
 
 ## Latency
@@ -51,7 +51,7 @@ These are targets, not measurements. No committed load test, metered run or prod
 ## Monitoring
 
 These SLOs are tracked via:
-- **Prometheus metrics**: `llm_call_duration_ms`, `llm_calls_total`, `circuit_breaker_state`
+- **Prometheus metrics**: `llm_call_duration_ms`, `llm_calls_total` (`circuit_breaker_state` is defined but nothing sets it yet)
 - **Golden eval CI gate**: Runs on eval-gated PRs, fails the check on regression (merge enforcement depends on branch settings)
 - **RAGAS evaluation**: Context recall, faithfulness, answer relevancy (paid live job only; skipped when no API key is configured)
 - **Cost tracker**: Per-request USD computation via `llm_traces`

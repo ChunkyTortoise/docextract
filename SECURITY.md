@@ -30,7 +30,7 @@ DocExtract AI implements defense-in-depth across authentication, transport, stor
 
 ## Data Storage
 
-- **Logs can contain document data**: Log lines name jobs by ID and do not include the uploaded file. When a model reply cannot be parsed as JSON, its first 100 characters are logged, and error messages can include fragments of model output. Treat logs as containing personal data. `PII_REDACTION_ENABLED` (default OFF) redacts matching patterns in the 100-character snippet only, not in error messages.
+- **Logs can contain document data**: Treat logs as containing personal data. They include job IDs and original filenames. When a model reply cannot be parsed as JSON, its first 100 characters are logged, and error messages can include fragments of document text or model output. `PII_REDACTION_ENABLED` (default OFF) redacts matching patterns in the 100-character snippet only.
 - **SHA-256 deduplication**: Identical file uploads reuse existing jobs. The API computes the hash from the uploaded bytes before storage.
 - **Pluggable storage backends**: Local filesystem or Cloudflare R2. R2 credentials are env-only and never committed.
 - **PII redaction at persistence**: `PII_REDACTION_ENABLED` (default OFF in code) replaces PII values with redaction tokens before records are stored or returned. The render.yaml and fly.toml deploy profiles set it to `true` (fly.toml also ships `DEMO_MODE=true` for the demo UI; unset it for a demo-free production deployment). The k8s configmap and ecs.tf do not set it yet. The detect-and-flag boundary is separate (`GUARDRAILS_ENABLED`).
