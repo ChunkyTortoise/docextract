@@ -21,7 +21,7 @@ It is self-hosted with [Docker Compose](docker-compose.yml).
 [claude_extractor.py](app/services/claude_extractor.py) carries document-level confidence into a per-type threshold check.
 Below that threshold, it calls Claude again with a `tool_use` correction request.
 The `apply_corrections` tool returns field edits, which are merged into the original extraction.
-This keeps the correction step inspectable as a change to the extracted record.
+This keeps the correction step inspectable as a change to the extracted record ([ADR-0003](docs/adr/0003-two-pass-extraction.md)).
 
 Schema checks and business validation have separate jobs.
 The [worker](worker/tasks.py) stores validation errors and marks records that need human review.
@@ -146,10 +146,8 @@ passing the two named cases stays unmeasured.
 
 [SECURITY.md](SECURITY.md) records the known limitations:
 
-- **Authorization:** Write routes accept any authenticated API key, including viewer keys.
-- **Webhook delivery:** Inline retries can outlast the worker job timeout, preventing later attempts and the dead-letter path from completing.
-- **Deduplication:** The lookup is a soft check without a unique constraint, so duplicates can cause later normal uploads to fail.
-- **Redaction:** Even when redaction is enabled, embedding text and the optional entity graph still receive original text, and error logs can contain fragments of model output.
+- **Deduplication:** The lookup is a soft check without a unique constraint, so `?force=true` creates duplicate rows and a later normal upload returns one of them.
+- **Redaction:** Redaction is off by default and pattern-based. When enabled, it does not cover error messages, which can contain model output.
 
 ## What is next
 

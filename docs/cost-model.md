@@ -30,7 +30,7 @@ Illustrative planning estimates, not measured workload averages. Token counts an
 | Document Type | Model | Avg Tokens | Cost/Doc | Cost/1,000 |
 |--------------|-------|------------|----------|------------|
 | Invoice (1 page) | Sonnet | ~2,500 | $0.025 | $25.00 |
-| Invoice (1 page) | Haiku (fallback) | ~2,500 | $0.008 | $8.33 |
+| Invoice (1 page) | Haiku (price comparison; the worker's first extraction pass does not fall back to it, except while repeated correction errors keep the shared breaker open) | ~2,500 | $0.008 | $8.33 |
 | Receipt | Sonnet | ~1,200 | $0.012 | $12.00 |
 | Multi-page PDF (10p) | Sonnet | ~15,000 | $0.150 | $150.00 |
 

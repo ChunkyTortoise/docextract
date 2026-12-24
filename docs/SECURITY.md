@@ -58,7 +58,7 @@ Guardrail checks also scan extraction outputs for PII and hallucination risk bef
 - Extracted records and embeddings are stored in PostgreSQL and pgvector.
 - LLM traces are used for cost tracking and debugging.
 - Semantic cache entries use TTL-based expiry when enabled.
-- Logs should include document hashes, job IDs, and request IDs rather than raw document text.
+- Logs can contain document data, mainly through error messages; see [Data Storage](../SECURITY.md#data-storage).
 
 ## Production Secret Requirements
 
@@ -75,6 +75,6 @@ Set these through the deployment secret manager, not committed files:
 ## CI Security
 
 - `bandit` static analysis runs in CI.
-- `ruff` gates lint. `mypy` gates two ratchet modules (`app/services/reranker.py`, `app/schemas/citations.py`) and is advisory for the rest of `app/` and `worker/`.
+- `ruff` gates lint. `mypy` gates `app/` and `worker/`, with strict settings for two modules (`app/services/reranker.py`, `app/schemas/citations.py`).
 - Docker images are built in CI and published to GHCR on main.
 - `python scripts/audit_portfolio_claims.py` checks public security and portfolio claims against committed evidence. It is run manually before a release. `tests/unit/test_audit_portfolio_claims.py` covers its helper functions on synthetic input, and no workflow runs the script against the repository.

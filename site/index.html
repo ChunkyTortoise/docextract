@@ -31,7 +31,7 @@
       <p class="lede">
         The stack puts a <strong>versioned eval corpus</strong> and
         <strong>an offline replay gate with a 0.85 floor and 0.03 max drop</strong> at the front door -
-        then two-pass Claude extraction, pgvector search, and an agentic ReAct retrieval loop.
+        then Claude extraction, pgvector search, and an agentic ReAct retrieval loop.
       </p>
       <div class="hero-actions">
         <a class="btn primary" href="https://github.com/ChunkyTortoise/docextract/blob/main/DEMO.md">Run local demo</a>
@@ -90,13 +90,13 @@
       <h2>Then extraction - with agentic RAG</h2>
       <p class="section-lede">
         Upload PDFs and images, classify with cost-aware routing, extract structured fields with a
-        two-pass Claude pipeline, embed into pgvector, and query with a ReAct agent that streams
+        Claude pipeline, embed into pgvector, and query with a ReAct agent that streams
         reasoning over SSE.
       </p>
       <div class="stack-cards">
         <article>
           <h3>Two-pass extraction</h3>
-          <p>Sonnet draft + verify; Haiku failover behind a circuit breaker. Confidence gating triggers Pass 2 only when needed.</p>
+          <p>Sonnet extracts and reports its own confidence. Pass 2 runs only below a confidence threshold and corrects single fields.</p>
         </article>
         <article>
           <h3>Agentic RAG</h3>
