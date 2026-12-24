@@ -76,6 +76,8 @@ class ClassificationResult:
     doc_type: str
     confidence: float
     reasoning: str
+    # Set when no model answered. The text was never judged, so 'unknown' says nothing about it.
+    error: Exception | None = None
 
 
 async def classify(text: str, db: AsyncSession | None = None) -> ClassificationResult:
@@ -83,7 +85,8 @@ async def classify(text: str, db: AsyncSession | None = None) -> ClassificationR
 
     When USE_LOCAL_ADAPTER=true: tries local adapter first; falls back to Claude if
     no adapter is registered or inference fails.
-    Returns ClassificationResult with doc_type='unknown' on low confidence or error.
+    Returns ClassificationResult with doc_type='unknown' on low confidence or error; after an
+    API error its `error` is set.
     Uses model router for automatic fallback on provider failures.
     """
     if settings.use_local_adapter:
@@ -158,7 +161,10 @@ async def classify(text: str, db: AsyncSession | None = None) -> ClassificationR
             reasoning=reasoning,
         )
 
-    except (AllModelsUnavailableError, anthropic.APIError, KeyError, IndexError) as e:
+    except (AllModelsUnavailableError, anthropic.APIError) as e:
+        logger.warning("Classification failed: %s", e)
+        return ClassificationResult(doc_type="unknown", confidence=0.0, reasoning=str(e), error=e)
+    except (KeyError, IndexError) as e:
         logger.warning("Classification failed: %s", e)
         return ClassificationResult(doc_type="unknown", confidence=0.0, reasoning=str(e))
 

@@ -5,7 +5,7 @@
 **Symptoms**:
 - Haiku failing with temporary errors (429, 5xx, connection): classification falls back to Sonnet, and the logs show `failed for 'classify'` with `trying next`. After 5 failures in a row the breaker skips Haiku until the recovery window ends.
 - Sonnet failing: extraction jobs are marked failed. The first extraction pass has no fallback, and its errors do not open the circuit breaker. Correction-pass errors do: they fall back to Haiku, and after 5 in a row first passes also use Haiku until the recovery window ends.
-- Both failing, or a 4xx error such as an unknown model ID: classification returns `unknown`, and the job then fails with a missing `response_model` error instead of the API error.
+- Both failing, or a 4xx error such as an unknown model ID: the job is marked failed with the classification error, and no record is stored. A document that a model did read but could not type goes to review instead.
 
 The `circuit_breaker_state` metric is defined but nothing sets it yet, so use the logs and the failed jobs.
 

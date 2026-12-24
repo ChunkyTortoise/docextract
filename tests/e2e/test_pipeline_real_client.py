@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import sys
+from contextlib import nullcontext
 from unittest.mock import patch
 
 import anthropic
@@ -185,3 +186,66 @@ async def test_correction_that_keeps_every_row_needs_no_review(
     assert [row["quantity"] for row in record.extracted_data["line_items"]] == [2.0] * 80
     assert job.status == "completed"
     assert errors == []
+
+
+async def test_document_with_no_type_goes_to_review_without_an_extraction_call(
+    client, inline_worker, db_session, monkeypatch
+):
+    calls = []
+
+    def no_call(**_kwargs):
+        calls.append(1)
+        raise AssertionError("no schema, so there is nothing to ask the model for")
+
+    job, record, errors = await _process_upload(client, db_session, monkeypatch, "unknown", no_call)
+    assert calls == []
+    assert job.status == "needs_review"
+    assert record.document_type == "unknown"
+    assert record.validation_status == "pending_review"
+    assert record.extracted_data.get("invoice_number") is None
+    assert "INV-2024-00842" in record.raw_text
+    assert "Document type not recognized" in record.review_reason
+    assert [(e.rule_name, e.message) for e in errors] == [
+        ("DOCUMENT_TYPE_UNKNOWN", "No fields were extracted: no schema for document type 'unknown'")
+    ]
+
+
+@pytest.mark.parametrize("status", [401, 404, 500])
+async def test_classification_api_error_fails_the_job_and_stores_no_record(
+    client, inline_worker, db_session, test_redis, status
+):
+    from app.models.job import ExtractionJob
+    from app.models.record import ExtractedRecord
+    from worker.tasks import process_document
+
+    def answer(_request):
+        error = {"type": "error", "error": {"type": "api_error", "message": "provider says no"}}
+        return http.Response(status, json=error)
+
+    def build(**_kwargs):
+        transport = http.MockTransport(answer)
+        return anthropic.AsyncAnthropic(
+            api_key="test-key",
+            max_retries=0,
+            http_client=anthropic.DefaultAsyncHttpxClient(transport=transport),
+        )
+
+    async def run_job(_function, job_id, **_kwargs):
+        return await process_document({"redis": test_redis}, job_id)
+
+    # The whole job, not only the pipeline: failing it is the job's part.
+    inline_worker.enqueue_job.side_effect = run_job
+    with (
+        patch("app.services.classifier.AsyncAnthropic", build),
+        patch("worker.tasks.AsyncSessionLocal", return_value=nullcontext(db_session)),
+    ):
+        job_id = await _upload(client, INVOICE_TEXT)
+    job = (
+        await db_session.execute(select(ExtractionJob).where(ExtractionJob.id == job_id))
+    ).scalar_one()
+    records = (
+        await db_session.execute(select(ExtractedRecord).where(ExtractedRecord.job_id == job.id))
+    ).all()
+    assert job.status == "failed"
+    assert ("All models unavailable" if status == 500 else "provider says no") in job.error_message
+    assert records == []

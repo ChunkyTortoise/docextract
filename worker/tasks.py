@@ -206,6 +206,9 @@ async def _process(db: AsyncSession, redis: aioredis.Redis, job_id: str) -> dict
     # 5. Classify -> CLASSIFYING
     await _update_job_status(db, redis, job, JobStatus.CLASSIFYING)
     classification = await classify(extracted.text, db=db)
+    if classification.error is not None:
+        # No model read the document, so this is an outage or a bad setting, not a review case.
+        raise classification.error
     doc_type = classification.doc_type
 
     # 6. Extract with Claude -> EXTRACTING_DATA
@@ -272,7 +275,9 @@ async def _process(db: AsyncSession, redis: aioredis.Redis, job_id: str) -> dict
     review_reason = None
     if validation_result.needs_review:
         reasons: list[str] = []
-        if extraction_validation_errors:
+        if schema_class is None:
+            reasons.append("Document type not recognized, so no fields were extracted")
+        elif extraction_validation_errors:
             reasons.append("Extraction output failed schema validation")
         reasons.extend(extraction_result.review_notes)
         if guardrail_result and guardrail_result.pii_detected:
@@ -358,7 +363,10 @@ async def _process(db: AsyncSession, redis: aioredis.Redis, job_id: str) -> dict
         )
 
     for rule_name, messages in (
-        ("SCHEMA_VALIDATION_FAILED", extraction_validation_errors),
+        (
+            "DOCUMENT_TYPE_UNKNOWN" if schema_class is None else "SCHEMA_VALIDATION_FAILED",
+            extraction_validation_errors,
+        ),
         ("CORRECTION_NOT_APPLIED", extraction_result.review_notes),
     ):
         for message in messages:
