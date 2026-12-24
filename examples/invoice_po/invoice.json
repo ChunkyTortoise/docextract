@@ -1,0 +1,15 @@
+{
+  "invoice_number": "INV-7781",
+  "invoice_date": "2026-11-20",
+  "vendor_name": "Sample Textile Supply",
+  "customer_name": "Example Wholesale Co",
+  "currency": "USD",
+  "line_items": [
+    {"sku": "CT-100", "description": "Cotton twill black 50yd", "quantity": 20, "unit_price": 86.5, "total": 1730.0},
+    {"sku": "ZP-07", "description": "Brass zipper 7in", "quantity": 550, "unit_price": 0.42, "total": 231.0},
+    {"sku": null, "description": "Polyester thread cone, white", "quantity": 60, "unit_price": 3.15, "total": 189.0},
+    {"sku": "FRT", "description": "Fuel surcharge", "quantity": 1, "unit_price": 45.0, "total": 45.0}
+  ],
+  "subtotal": 2195.0,
+  "total_amount": 2195.0
+}

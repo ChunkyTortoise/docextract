@@ -1,0 +1,15 @@
+{
+  "po_number": "PO-1042",
+  "order_date": "2026-11-02",
+  "vendor_name": "Sample Textile Supply",
+  "customer_name": "Example Wholesale Co",
+  "currency": "USD",
+  "line_items": [
+    {"sku": "CT-100", "description": "Cotton twill, black, 50 yd roll", "quantity": 20, "unit_price": 84.0, "total": 1680.0},
+    {"sku": "ZP-07", "description": "Metal zipper 7 in, brass", "quantity": 500, "unit_price": 0.42, "total": 210.0},
+    {"sku": "TH-30", "description": "Polyester thread cone, white", "quantity": 60, "unit_price": 3.15, "total": 189.0},
+    {"sku": "LB-12", "description": "Woven labels, roll of 1000", "quantity": 4, "unit_price": 38.0, "total": 152.0}
+  ],
+  "subtotal": 2231.0,
+  "total_amount": 2231.0
+}
