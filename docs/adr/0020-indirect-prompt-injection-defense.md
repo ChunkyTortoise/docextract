@@ -83,5 +83,5 @@ fence break-out, recursive exfil-key stripping, no-op on clean extractions).
 `tests/unit/test_claude_extractor.py::TestExtractInjectionScan` checks that the
 text path scans the text sent to the model and logs hits without changing the
 result. The adversarial corpus cases are replayed by the offline eval gate from
-frozen predictions: they check that the recorded outputs stay correct, and no
+fixture files: they check the scorer and the files, and no
 attack is sent to a live model in CI.

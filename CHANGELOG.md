@@ -22,6 +22,9 @@
 - **The eval scorer now counts invented and missing data as wrong.** List rows match one to one,
   and a missing row, an extra row, an unexpected field or a value where null was expected earns
   nothing. The same 28 fixtures score 0.9551, down from 0.9555.
+- **The replay score is described as a regression test for the scorer, on 28 fixture files**, not as
+  model accuracy, because the origin of those files is unconfirmed. The replay scripts now print
+  "field score" and "unsupported-value rate". No score, floor or fixture file changed.
 - **`schema_valid` describes the final extraction.** It is checked again after the correction and
   reflection passes, so a record they break goes to review.
 - **The eval gate writes the real `drift_detected` value** instead of always `false`. The alert step
