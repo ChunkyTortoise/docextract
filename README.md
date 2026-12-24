@@ -94,7 +94,7 @@ Services: API `:8000` (`/docs` for Swagger) · Frontend `:8501` · PostgreSQL `:
 python scripts/compare_invoice_po.py examples/invoice_po/invoice.json examples/invoice_po/purchase_order.json --out result.csv
 ```
 
-It marks price and quantity differences and lines missing from either side. Anything it cannot decide is marked "check by hand". It does not convert units (a case against 12 each shows as a difference), and its accuracy on real PDFs has not been measured.
+It marks price and quantity differences and lines missing from either side. An invoice line it cannot decide is marked "check by hand", and so are the order lines it could belong to. If several invoice lines fit one order line, that order line is listed as "not on the invoice" with a note that it may be there. It does not convert units (a case against 12 each shows as a difference), and its accuracy on real PDFs has not been measured.
 
 ## How it works
 

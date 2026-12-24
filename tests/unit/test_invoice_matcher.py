@@ -376,3 +376,106 @@ def test_two_invoice_lines_that_fit_one_order_line_are_both_checked(prices):
     invoiced = [item(f"S{i}", "Brass zipper", price=p) for i, p in enumerate(prices)]
     result = run(invoiced, [item(None, "Brass zipper", price=10)])
     assert statuses(result) == [Status.CHECK, Status.CHECK, Status.NOT_ON_INVOICE]
+
+
+@pytest.mark.parametrize("side", ["invoice", "order"])
+def test_different_items_under_one_code_are_not_added_together_silently(side):
+    split = [item("MISC", "Red hat", qty=5), item("MISC", "Copper pipe", qty=5)]
+    whole = [item("MISC", "Red hat", qty=10)]
+    result = run(split, whole) if side == "invoice" else run(whole, split)
+    assert statuses(result) == [Status.CHECK]
+    assert "Red hat" in result.lines[0].note and "Copper pipe" in result.lines[0].note
+
+
+def test_reworded_description_on_a_split_line_is_still_the_same_item():
+    result = run(
+        [item("A", "Red hat", qty=5), item("A", "Hat, red", qty=5), item("A", qty=5)],
+        [item("A", "Red hat", qty=15)],
+    )
+    assert statuses(result) == [Status.MATCH]
+
+
+def unpriced(**values):
+    return LineItem(sku="A", description="Bolt", **values)
+
+
+@pytest.mark.parametrize("field", ["total_amount", "subtotal"])
+def test_total_is_checked_when_the_lines_have_no_line_total(field):
+    line = unpriced(quantity=1, unit_price=10)
+    assert not run([line], [item("A", "Bolt")], invoice={field: 10}).needs_review
+    result = run([line], [item("A", "Bolt")], invoice={field: 500})
+    assert statuses(result) == [Status.MATCH]
+    assert result.needs_review
+    assert "500" in result.warnings[0]
+
+
+def test_line_amounts_are_rounded_to_the_cent_before_they_are_added():
+    lines = [unpriced(quantity=3, unit_price=0.335)]
+    assert not run(lines, lines, invoice={"total_amount": 1.01}).warnings
+
+
+@pytest.mark.parametrize("field", ["total_amount", "subtotal"])
+def test_total_that_cannot_be_checked_is_reported(field):
+    lines = [item("A", "Bolt"), LineItem(description="Freight")]
+    result = run(lines, lines, invoice={field: 500})
+    assert any("not checked" in w for w in result.warnings)
+
+
+def test_unreadable_invoice_total_is_reported():
+    result = run([item("A")], [item("A")], invoice={"total_amount": float("nan")})
+    assert any("not checked" in w for w in result.warnings)
+
+
+@pytest.mark.parametrize(
+    ("invoiced", "ordered"),
+    [
+        ("Drill bit .5 mm", "Drill bit 5 mm"),
+        ("Drill bit ,5 mm", "Drill bit 5 mm"),
+        ("Plate 2 x.5", "Plate 2 x 5"),
+        ("Washer (.25 in)", "Washer (25 in)"),
+    ],
+)
+def test_leading_decimal_point_is_part_of_the_size(invoiced, ordered):
+    assert Status.MATCH not in statuses(run([item(None, invoiced)], [item(None, ordered)]))
+
+
+def test_decimal_with_and_without_a_leading_zero_is_the_same_size():
+    result = run([item(None, "Drill bit .5 mm")], [item(None, "Drill bit 0.5 mm")])
+    assert statuses(result) == [Status.MATCH]
+
+
+def test_order_lines_that_an_undecided_invoice_line_could_be_are_checked_too():
+    result = run(
+        [item(None, "Brass zipper")],
+        [item("Z1", "Brass zipper"), item("Z2", "Brass zipper"), item("H1", "Red hat")],
+    )
+    assert statuses(result) == [Status.CHECK, Status.CHECK, Status.CHECK, Status.NOT_ON_INVOICE]
+    assert "invoice line" in result.lines[1].note
+
+
+def test_order_line_that_two_invoice_lines_fit_says_so():
+    result = run(
+        [item("S1", "Brass zipper"), item("S2", "Brass zipper")], [item(None, "Brass zipper")]
+    )
+    assert "may be on the invoice" in result.lines[2].note
+
+
+def test_summary_says_that_savings_are_not_netted_off(tmp_path, monkeypatch, capsys):
+    from scripts import compare_invoice_po
+
+    documents = {"invoice": (12, 8), "order": (10, 10)}
+    for name, (quantity, price) in documents.items():
+        line = {"sku": "A", "quantity": quantity, "unit_price": price}
+        (tmp_path / f"{name}.json").write_text(json.dumps({"line_items": [line]}))
+    argv = ["compare", str(tmp_path / "invoice.json"), str(tmp_path / "order.json")]
+    monkeypatch.setattr(sys, "argv", argv)
+    assert compare_invoice_po.main() == 1
+    summary = capsys.readouterr().err
+    assert "20.00" in summary
+    assert "not subtracted" in summary
+
+
+def test_unbilled_order_lines_under_one_code_name_every_item():
+    result = run([], [item("MISC", "Red hat"), item("MISC", "Copper pipe")])
+    assert statuses(result) == [Status.NOT_ON_INVOICE]
+    assert "Copper pipe" in result.lines[0].note

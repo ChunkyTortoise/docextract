@@ -110,7 +110,9 @@ def main() -> int:
     for warning in result.warnings:
         print(f"   !  {warning}", file=summary)
     print(
-        f"Billed above the order: {result.extra_billed} (lines marked 'check by hand' not counted)",
+        f"Billed above the order: {result.extra_billed} (higher prices and extra quantity; "
+        "lower prices and quantities are not subtracted, and lines marked 'check by hand' "
+        "are not counted)",
         file=summary,
     )
     return 1 if result.needs_review else 0

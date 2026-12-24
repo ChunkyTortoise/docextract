@@ -1,9 +1,10 @@
 """Compare a supplier invoice with its purchase order, line by line.
 
 Pure functions, no model call and no database. The result is a list of differences for a
-person to review; nothing here approves or pays an invoice. Whatever cannot be decided
-(an unread value, two possible order lines, a similar but different description) is
-reported as ``Status.CHECK``, never as a match.
+person to review; nothing here approves or pays an invoice. An invoice line that cannot be
+decided (an unread value, two possible order lines, a similar but different description) is
+reported as ``Status.CHECK``, never as a match. An order line that such a line could belong
+to is not simply missing, so its note says so.
 """
 
 from __future__ import annotations
@@ -14,7 +15,7 @@ import re
 from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass, field
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from enum import StrEnum
 
 from app.schemas.document_types import InvoiceSchema, LineItem, PurchaseOrderSchema
@@ -113,11 +114,16 @@ def _tokens(text: str | None) -> Counter[str]:
 
 
 def _words(text: str | None) -> list[str]:
-    """Words in order. A letter prefix stays on its number (M8), as does an inch or foot mark."""
-    return re.findall(
-        r"""[^\W\d_]*\d+(?:[.,/]\d+)*|(?<=\d)["'\u2019\u201d\u2032\u2033]|[^\W\d_]+""",
+    """Words in order. A letter prefix stays on its number (M8), as does an inch or foot mark.
+
+    A number may start with its decimal point: .5 is 0.5, not 5.
+    """
+    words = re.findall(
+        r"""(?:\.|(?<!\S),)\d+(?:[.,/]\d+)*"""
+        r"""|[^\W\d_]*\d+(?:[.,/]\d+)*|(?<=\d)["'\u2019\u201d\u2032\u2033]|[^\W\d_]+""",
         (text or "").casefold(),
     )
+    return [f"0{word}" if word[0] in ".," else word for word in words]
 
 
 def _sizes(text: str | None) -> tuple[tuple[str, str], ...]:
@@ -173,6 +179,10 @@ def _group(items: Iterable[LineItem]) -> list[_Line]:
             problems.append("listed at more than one price")
         if len({(m.sku or "").strip().casefold() for m in members}) > 1:
             problems.append("has item codes that differ in punctuation")
+        descriptions = [m.description for m in members if m.description and _tokens(m.description)]
+        if any(_similarity(descriptions[0], other) < 1.0 for other in descriptions[1:]):
+            listed = ", ".join(repr(d) for d in dict.fromkeys(descriptions))
+            problems.append(f"has different descriptions under one item code: {listed}")
         known_amounts = [a for a in amounts if a is not None]
         known = [q for q in quantities if q is not None]
         lines.append(
@@ -228,6 +238,8 @@ def _compare_lines(
     invoice: list[_Line], order: list[_Line], tolerance: Decimal
 ) -> list[LineComparison]:
     results: dict[int, LineComparison] = {}
+    contested: dict[int, str] = {}  # order lines that several invoice lines fit
+    possible: set[int] = set()  # order lines that an undecided invoice line could belong to
     open_po = dict(enumerate(order))
 
     by_sku = {line.sku_key: i for i, line in open_po.items() if line.sku_key}
@@ -251,6 +263,7 @@ def _compare_lines(
                 continue
             candidates = [j for j, score in scores.items() if score == best]
             if len(candidates) > 1:
+                possible.update(candidates)
                 results[i] = LineComparison(
                     Status.CHECK, inv, note="more than one order line fits this description"
                 )
@@ -264,6 +277,9 @@ def _compare_lines(
                 and _similarity(other.description, target.description) >= max(best, threshold)
             ]
             if len(rivals) > 1:
+                contested[candidates[0]] = (
+                    "may be on the invoice: more than one line marked for checking fits it"
+                )
                 for k in rivals:
                     results[k] = LineComparison(
                         Status.CHECK,
@@ -283,8 +299,23 @@ def _compare_lines(
         if i not in results:
             results[i] = LineComparison(Status.NOT_ON_PO, inv, note="; ".join(inv.problems))
     lines = [results[i] for i in range(len(invoice))]
-    lines += [LineComparison(Status.NOT_ON_INVOICE, order=po) for po in open_po.values()]
+    for j, po in open_po.items():
+        if j in possible:
+            note = "an invoice line marked for checking could be this order line"
+            lines.append(LineComparison(Status.CHECK, order=po, note=note))
+        else:
+            notes = [contested[j]] if j in contested else []
+            note = "; ".join(notes + [f"order {p}" for p in po.problems])
+            lines.append(LineComparison(Status.NOT_ON_INVOICE, order=po, note=note))
     return lines
+
+
+def _line_amount(item: LineItem) -> Decimal | None:
+    """The line total, or quantity times price when the line does not state one."""
+    total, quantity, price = map(_decimal, (item.total, item.quantity, item.unit_price))
+    if total is None and quantity is not None and price is not None:
+        return (quantity * price).quantize(CENT, ROUND_HALF_UP)
+    return total
 
 
 def _header_warnings(invoice: InvoiceSchema, order: PurchaseOrderSchema) -> list[str]:
@@ -309,14 +340,20 @@ def _header_warnings(invoice: InvoiceSchema, order: PurchaseOrderSchema) -> list
         )
 
     subtotal = _decimal(invoice.subtotal)
-    totals = [_decimal(item.total) for item in invoice.line_items]
-    known = [t for t in totals if t is not None]
-    line_sum = sum(known, Decimal(0)) if totals and len(known) == len(totals) else None
+    total = _decimal(invoice.total_amount)
+    amounts = [_line_amount(item) for item in invoice.line_items]
+    known = [a for a in amounts if a is not None]
+    line_sum = sum(known, Decimal(0)) if amounts and len(known) == len(amounts) else None
+    if len(known) < len(amounts) and (subtotal is not None or total is not None):
+        warnings.append(
+            "An invoice line has no amount, so the invoice total was not checked against the lines"
+        )
+    if total is None and invoice.total_amount is not None:
+        warnings.append("The invoice total could not be read, so it was not checked")
     if subtotal is not None and line_sum is not None:
         if abs(line_sum - subtotal) > CENT:
             warnings.append(f"Invoice lines add up to {line_sum}, but the subtotal is {subtotal}")
 
-    total = _decimal(invoice.total_amount)
     base = subtotal if subtotal is not None else line_sum
     if base is not None and total is not None:
         tax = _decimal(invoice.tax_amount) or Decimal(0)
