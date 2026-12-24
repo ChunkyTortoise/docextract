@@ -1,6 +1,6 @@
 # DocExtract fixture explorer walkthrough
 
-The offline route inspects stored JSON. It does not upload documents, extract fields, query a database or call a model. The UI's confidence, latency, Eval and Cost values are illustrative fixtures. The separate 28-fixture evaluation is measured offline replay, not live provider performance.
+The offline route inspects stored JSON. It does not upload documents, extract fields, query a database or call a model. The UI's confidence, latency, Eval and Cost values are illustrative fixtures. The separate 28-fixture replay is a regression test for the scorer, not live provider performance.
 
 ## Start the standalone explorer
 

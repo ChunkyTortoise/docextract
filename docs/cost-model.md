@@ -18,7 +18,7 @@ Illustrative cost and latency assumptions. Cost figures depend on unverified tok
 
 | Model | Operation | Avg Cost/Request | Avg Latency (modeled) |
 |-------|-----------|-----------------|-------------|
-| claude-sonnet-4-6 | Extraction (2-pass) | $0.004-$0.012 | 1.8s |
+| claude-sonnet-4-6 | Extraction (2-pass design; pass 2 does not run for now) | $0.004-$0.012 | 1.8s |
 | claude-haiku-4-5 | Classification | $0.0012-$0.004 | 0.4s |
 
 **Model routing strategy:** Classification defaults to Haiku-first and extraction to Sonnet-first. Reranking uses local TF-IDF, not an LLM. The feature-flagged runtime judge tries Gemini 2.5 Flash first and falls back to the configured classification model (Haiku by default); it is disabled by default. Judge cost and latency are unmeasured. See [ADR-0018](adr/0018-independent-judge-and-multi-provider-router.md) and [ADR-0019](adr/0019-reranker-and-agentic-reflection.md). Do not treat allocation as a measured live split until an experiment is recorded.
@@ -30,7 +30,7 @@ Illustrative planning estimates, not measured workload averages. Token counts an
 | Document Type | Model | Avg Tokens | Cost/Doc | Cost/1,000 |
 |--------------|-------|------------|----------|------------|
 | Invoice (1 page) | Sonnet | ~2,500 | $0.025 | $25.00 |
-| Invoice (1 page) | Haiku (fallback) | ~2,500 | $0.008 | $8.33 |
+| Invoice (1 page) | Haiku (price comparison; the worker's first extraction pass does not fall back to it) | ~2,500 | $0.008 | $8.33 |
 | Receipt | Sonnet | ~1,200 | $0.012 | $12.00 |
 | Multi-page PDF (10p) | Sonnet | ~15,000 | $0.150 | $150.00 |
 

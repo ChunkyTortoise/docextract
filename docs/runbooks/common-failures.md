@@ -1,30 +1,34 @@
 # Runbook: Common Failure Modes
 
-## 1. Circuit Breaker Stuck OPEN (Model Provider Down)
+## 1. Model Provider Down
 
-**Symptoms**: Extraction requests return fallback model results; `circuit_breaker_state` metric shows `OPEN` for > 2 minutes.
+**Symptoms**:
+- Haiku failing with temporary errors (429, 5xx, connection): classification falls back to Sonnet, and the logs show `failed for 'classify'` with `trying next`. After 5 failures in a row the breaker skips Haiku until the recovery window ends.
+- Sonnet failing: extraction jobs are marked failed. The first extraction pass has no fallback, and its errors do not open the circuit breaker.
+- Both failing, or a 4xx error such as an unknown model ID: classification returns `unknown`, and the job then fails with a missing `response_model` error instead of the API error.
+
+The `circuit_breaker_state` metric is defined but nothing sets it yet, so use the logs and the failed jobs.
 
 **Diagnosis**:
 ```bash
-# Check circuit breaker state via metrics
-curl -s http://localhost:8000/metrics | grep circuit_breaker
+# Look for failed model calls and failed jobs
+docker compose logs worker | grep -E "trying next|Classification failed|Permanent error processing job"
 
 # Check Anthropic API status
 curl -s https://status.anthropic.com/api/v2/status.json | jq '.status'
 ```
 
 **Resolution**:
-1. If provider is down: no action needed. Circuit breaker will auto-recover (HALF_OPEN -> CLOSED) once the provider responds successfully.
-2. If provider is up but circuit remains open: check `CIRCUIT_BREAKER_RECOVERY_TIMEOUT` (default 60s). Restart API if stuck.
-3. If fallback model is also failing: both circuits OPEN. Queue will back up. Pause ingestion until at least one model recovers.
+1. If the provider is down: pause ingestion until it recovers. Failed jobs are not queued again; upload those files again with `?force=true`.
+2. If the provider is up but classification still uses Sonnet: check `CIRCUIT_BREAKER_RECOVERY_SECONDS` (default 60). Restart the worker if it stays that way.
 
-**Prevention**: Monitor Anthropic status page. Configure Prometheus alert for `circuit_breaker_state == 2` (OPEN) for > 2 minutes.
+**Prevention**: Monitor the Anthropic status page and the count of failed jobs.
 
 ---
 
 ## 2. Redis Connection Timeout
 
-**Symptoms**: 500 errors on API requests; rate limiting fails open; SSE streaming stops; circuit breaker state lost.
+**Symptoms**: 500 errors on API requests; rate limiting fails open; SSE streaming stops.
 
 **Diagnosis**:
 ```bash
@@ -68,21 +72,21 @@ grep POOL_SIZE .env
 
 ## 4. Queue Backlog (ARQ Worker Lag)
 
-**Symptoms**: Document processing delays; extraction jobs queued but not starting; `/api/v1/jobs` shows many `pending` jobs.
+**Symptoms**: Document processing delays; extraction jobs queued but not starting; `/api/v1/jobs` shows many `queued` jobs.
 
 **Diagnosis**:
 ```bash
 # Check queue depth
-redis-cli -u "$REDIS_URL" zcard "${WORKER_QUEUE:-arq:queue}"
+redis-cli -u "$REDIS_URL" zcard "${WORKER_QUEUE:-docextract}"
 
 # Check worker status
-redis-cli -u "$REDIS_URL" get "${WORKER_QUEUE:-arq:queue}:health-check"
+redis-cli -u "$REDIS_URL" get "${WORKER_QUEUE:-docextract}:health-check"
 ```
 
 **Resolution**:
 1. Check if worker process is running. Restart if crashed.
 2. If queue is deep: scale workers horizontally (K8s: increase replica count in `deploy/k8s/overlays/production/`).
-3. If a single job is stuck: check for model timeout. Default `EXTRACTION_TIMEOUT=120s`.
+3. If a single job is stuck: check for a model timeout. The whole job is limited by `JOB_TIMEOUT_SECONDS`.
 
 **Prevention**: Alert on queue depth > 100. Auto-scale workers based on queue length in K8s HPA.
 
@@ -95,16 +99,16 @@ redis-cli -u "$REDIS_URL" get "${WORKER_QUEUE:-arq:queue}:health-check"
 **Diagnosis**:
 ```sql
 -- Check index usage
-EXPLAIN ANALYZE SELECT * FROM records ORDER BY embedding <=> $1 LIMIT 10;
+EXPLAIN ANALYZE SELECT * FROM content_embeddings ORDER BY embedding <=> $1 LIMIT 10;
 
 -- Check index size
-SELECT pg_size_pretty(pg_relation_size('records_embedding_idx'));
+SELECT pg_size_pretty(pg_relation_size('content_embeddings_embedding_idx'));
 ```
 
 **Resolution**:
-1. Verify HNSW index exists: `\d records` should show `records_embedding_idx`.
-2. If index is missing: `CREATE INDEX records_embedding_idx ON records USING hnsw (embedding vector_cosine_ops);`
-3. If index exists but not used: run `VACUUM ANALYZE records;` to update statistics.
+1. Verify HNSW index exists: `\d content_embeddings` should show `content_embeddings_embedding_idx`.
+2. If index is missing: `CREATE INDEX content_embeddings_embedding_idx ON content_embeddings USING hnsw (embedding vector_cosine_ops);`
+3. If index exists but not used: run `VACUUM ANALYZE content_embeddings;` to update statistics.
 4. If dataset grew significantly: consider increasing `m` and `ef_construction` parameters.
 
 **Prevention**: Monitor search latency p95. Rebuild index after bulk ingestion.
@@ -136,7 +140,8 @@ echo $OTEL_EXPORTER_OTLP_ENDPOINT
 
 ## Escalation Path
 
-1. **Automated recovery**: Circuit breaker, extraction queue retry, Redis reconnect.
+1. **Automated recovery**: Circuit breaker for classification, extraction queue retry, Redis reconnect.
+   Anthropic errors in the first extraction pass are not retried by the queue; the job fails.
    Extraction retries `httpx.TimeoutException`, built-in `ConnectionError`, and
    `OSError` for at most 3 attempts total. Attempts 1 and 2 request ARQ retry
    after 1 and 2 seconds, without marking the job failed. Attempt 3 attempts to record a

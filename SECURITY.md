@@ -30,8 +30,8 @@ DocExtract AI implements defense-in-depth across authentication, transport, stor
 
 ## Data Storage
 
-- **No PII logged**: Extraction jobs log document hashes and job IDs, not file contents or extracted data.
-- **SHA-256 deduplication**: Identical file uploads reuse existing jobs. The hash is computed client-side and verified server-side before storage.
+- **Logs can contain document data**: Treat logs as containing personal data. They include job IDs and original filenames. When a model reply cannot be parsed as JSON, its first 100 characters are logged, and error messages can include document text or complete model replies. The error message is also kept on the failed job (first 500 characters) and in its queue result. `PII_REDACTION_ENABLED` (default OFF) redacts matching patterns in the 100-character snippet, not in error messages.
+- **SHA-256 deduplication**: Identical file uploads reuse existing jobs. The API computes the hash from the uploaded bytes before storage.
 - **Pluggable storage backends**: Local filesystem or Cloudflare R2. R2 credentials are env-only and never committed.
 - **PII redaction at persistence**: `PII_REDACTION_ENABLED` (default OFF in code) replaces PII values with redaction tokens before records are stored or returned. The render.yaml and fly.toml deploy profiles set it to `true` (fly.toml also ships `DEMO_MODE=true` for the demo UI; unset it for a demo-free production deployment). The k8s configmap and ecs.tf do not set it yet. The detect-and-flag boundary is separate (`GUARDRAILS_ENABLED`).
 
@@ -58,5 +58,5 @@ Open a private GitHub Security Advisory at [github.com/ChunkyTortoise/docextract
 
 ## Known limitations (internal audit, 2026-09-23)
 
-- Deduplication is a soft check with no unique constraint. `?force=true` creates duplicates, and a later normal upload of the same bytes returns 500 until the duplicates are cleaned up.
-- With PII redaction enabled, the embedding text and the optional entity graph still receive original text, and error logs can include fragments of raw model output.
+- Deduplication is a soft check with no unique constraint. `?force=true` creates duplicates, and a later normal upload of the same bytes returns one of them.
+- PII redaction is pattern-based (SSNs, card numbers, phone numbers, emails). When enabled it covers stored records, the embedding text and the optional entity graph, but not error messages (see Data Storage above).

@@ -69,7 +69,7 @@ Cases in the 72-file with no fixture are listed as **pending** and skipped. They
 
 ## Pipeline relation
 
-Production extraction is a two-pass Claude pipeline (ADR-0003): Pass 1 extracts; Pass 2 runs only when confidence is below a per-type threshold.
+Production extraction is a two-pass Claude pipeline (ADR-0003): Pass 1 extracts; Pass 2 is designed to run only when confidence is below a per-type threshold, and does not run with the current Instructor client.
 
 CI offline replay does **not** run that pipeline. It does **not** call a live model. It scores committed fixture JSON against expected fields.
 

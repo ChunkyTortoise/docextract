@@ -15,7 +15,7 @@ Assumed tokens per extraction for planning (Sonnet primary model, single-page do
 | Medical Record | ~1,500 | ~500 | ~2,000 | Diagnoses/medications add complexity |
 | Identity Document | ~400 | ~200 | ~600 | Shortest documents, fixed fields |
 
-**Two-pass planning assumption**: Assume correction on ~15-20% of extractions with ~800 additional input and ~300 output tokens. Neither trigger rate nor token overhead is established by a committed live run.
+**Two-pass planning assumption**: The correction pass does not run with the current Instructor client ([ADR-0003](adr/0003-two-pass-extraction.md)), so these figures and the Pass 2 share in the latency table describe the design. Assume correction on ~15-20% of extractions with ~800 additional input and ~300 output tokens. Neither trigger rate nor token overhead is established by a committed live run.
 
 ## Latency Distribution (planning targets)
 
@@ -29,7 +29,7 @@ Illustrative latency design estimates, not empirical percentiles. No committed l
 | Semantic search | 45ms | 120ms | 180ms | pgvector HNSW, 768-dim, ~10K documents |
 | Embedding generation | 0.3s | 0.8s | 1.2s | Gemini embedding, single document |
 
-**Circuit breaker planning assumption**: Allow ~2-4s additional latency during provider failover. This is not an observed p99 change.
+**Circuit breaker planning assumption**: Allow ~2-4s additional latency when classification fails over to Sonnet; the first extraction pass does not fail over. This is not an observed p99 change.
 
 ## Cost per Extraction (planning targets)
 
@@ -38,9 +38,9 @@ Prices are Anthropic list prices checked 2026-12-23. The workload behind the per
 | Model | Input Cost/1K | Output Cost/1K | Avg Cost/Extraction | Notes |
 |-------|--------------|----------------|--------------------|----|
 | Claude Sonnet 4.6 | $0.003 | $0.015 | ~$0.010 | Primary extraction model |
-| Claude Haiku 4.5 | $0.001 | $0.005 | ~$0.003 | Fallback/classification model |
+| Claude Haiku 4.5 | $0.001 | $0.005 | ~$0.003 | Classification model |
 
-**Illustrative blended cost per document**: ~$0.012 under the assumed 80% Sonnet / 20% Haiku allocation and unverified token counts. Provider allocation, classification overhead and embedding cost have not been measured; this figure is not a verified all-in cost.
+**Illustrative blended cost per document**: ~$0.012 under an assumed 80% Sonnet / 20% Haiku allocation, which the current routing does not produce for extraction, and unverified token counts. Provider allocation, classification overhead and embedding cost have not been measured; this figure is not a verified all-in cost.
 
 **Monthly planning examples**: Multiples of the illustrative blended cost above, using the same unverified token and allocation assumptions. These are not budget quotes.
 
@@ -54,7 +54,7 @@ Prices are Anthropic list prices checked 2026-12-23. The workload behind the per
 
 No committed paired Sonnet/Haiku run establishes comparative accuracy, completeness, hallucination rate, latency or cost. The extraction replay is a regression test for the scorer on fixture files, not a live model comparison.
 
-The default configuration uses Haiku-first classification and Sonnet-first extraction with fallback. This describes routing intent, not observed traffic allocation or a quantified accuracy tradeoff. Runtime judging uses a separate Gemini-first, Claude-fallback path and is disabled by default.
+The default configuration uses Haiku-first classification, with fallback to Sonnet, and Sonnet for extraction. The first extraction pass does not fall back to Haiku ([ADR-0006](adr/0006-circuit-breaker-model-fallback.md)). This describes routing intent, not observed traffic allocation or a quantified accuracy tradeoff. Runtime judging uses a separate Gemini-first, Claude-fallback path and is disabled by default.
 
 ## Extraction Score by Document Type
 
