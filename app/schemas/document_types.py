@@ -67,7 +67,9 @@ class InvoiceSchema(BaseModel):
             return None
         if isinstance(v, date | datetime):
             return v.isoformat()[:10]
-        return str(v)
+        if isinstance(v, str):
+            return v
+        raise ValueError("Input should be a date or text")
 
 
 class PurchaseOrderSchema(BaseModel):

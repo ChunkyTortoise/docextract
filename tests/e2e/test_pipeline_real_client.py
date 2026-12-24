@@ -128,20 +128,22 @@ async def test_output_that_never_validates_is_stored_for_review(
     assert "secret words" not in message
 
 
-DATED = {
-    "identity_document": ({"document_number": "1", "expiry_date": "2030-01-01"}, "issue_date"),
-    "purchase_order": ({"po_number": "PO-1", "order_date": "2026-01-01"}, "delivery_date"),
-    "medical_record": ({"mrn": "1", "patient_name": "A"}, "visit_date"),
-}
+DATED = [
+    ("invoice", {"invoice_number": "INV-1", "due_date": "2026-02-05"}, "invoice_date"),
+    ("invoice", {"invoice_number": "INV-1", "invoice_date": "2026-01-05"}, "due_date"),
+    ("identity_document", {"document_number": "1", "expiry_date": "2030-01-01"}, "issue_date"),
+    ("purchase_order", {"po_number": "PO-1", "order_date": "2026-01-01"}, "delivery_date"),
+    ("medical_record", {"mrn": "1", "patient_name": "A"}, "visit_date"),
+]
 
 
-@pytest.mark.parametrize("value", [{"value": "2020-01-01"}, ["2020-01-01"], 20200101])
-@pytest.mark.parametrize("doc_type", DATED)
+@pytest.mark.parametrize("value", [{"value": "2020-01-01"}, ["2020-01-01"], 20200101, 5.5, True])
+@pytest.mark.parametrize(("doc_type", "first", "field"), DATED)
 async def test_date_corrected_with_a_wrong_type_goes_to_review(
-    client, inline_worker, db_session, monkeypatch, doc_type, value
+    client, inline_worker, db_session, monkeypatch, doc_type, first, field, value
 ):
-    first, field = DATED[doc_type]
-    api = _client_class(first | {"extraction_confidence": 0.1}, {field: value})
+    # 0.75 starts the correction pass and is too high to cause a review by itself.
+    api = _client_class(first | {"extraction_confidence": 0.75}, {field: value})
     job, record, errors = await _process_upload(client, db_session, monkeypatch, doc_type, api)
     assert job.status == "needs_review"
     assert record.validation_status == "pending_review"

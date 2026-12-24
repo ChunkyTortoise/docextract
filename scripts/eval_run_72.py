@@ -29,7 +29,7 @@ async def run_case(case: dict, sem: asyncio.Semaphore) -> dict:
 
     async with sem:
         try:
-            result = await extract(case["input_text"], case["doc_type"])
+            result = (await extract(case["input_text"], case["doc_type"])).require_valid()
             extracted = result.data or {}
             model = getattr(result, "model_used", "") or ""
             raw = getattr(result, "raw_response", "") or ""

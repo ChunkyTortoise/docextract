@@ -102,7 +102,7 @@ flowchart LR
   Q --> ING
   subgraph W["ARQ worker"]
     ING["Ingest: PDF text or OCR"] --> CLS["Classify: Haiku, Sonnet fallback"]
-    CLS --> EXT["Two-pass extract: Sonnet, no fallback on pass 1, injection guard"]
+    CLS --> EXT["Two-pass extract: Sonnet, Haiku while the Sonnet breaker is open, injection guard"]
     EXT --> VAL["Validate"]
     VAL --> EMB["Embed: Gemini"]
     EMB --> STO["Store record and embedding"]
@@ -122,7 +122,7 @@ flowchart LR
 ```
 
 - **Two-pass extraction:** pass 1 extracts fields and a confidence score; a correction pass runs only when confidence falls below a per-document-type threshold ([ADR-0003](docs/adr/0003-two-pass-extraction.md)). When the output fails Pydantic v2 schema validation, the record is still stored, with `validation_status` set to `pending_review` and the validation errors attached (its data is empty if no attempt passed), so a reviewer sees it instead of the job failing (`worker/tasks.py`). A correction that is cut off, or a corrected list that leaves out rows, is not used: the first extraction is kept and the record goes to review.
-- **Cost-aware routing:** Haiku classifies and Sonnet extracts, with prompt caching on system prompts and a circuit breaker per model. On temporary API errors classification falls back to Sonnet; the first extraction pass does not fall back, and the job fails ([ADR-0006](docs/adr/0006-circuit-breaker-model-fallback.md), [ADR-0015](docs/adr/0015-prompt-caching.md)).
+- **Cost-aware routing:** Haiku classifies and Sonnet extracts, with prompt caching on system prompts and a circuit breaker per model. On temporary API errors classification falls back to Sonnet and the correction pass falls back to Haiku; an error in the first extraction pass fails the job. Both extraction passes share one breaker, so after repeated correction errors on Sonnet, first passes also go to Haiku until the breaker lets Sonnet be tried again ([ADR-0006](docs/adr/0006-circuit-breaker-model-fallback.md), [ADR-0015](docs/adr/0015-prompt-caching.md)).
 - **Agentic RAG:** a ReAct loop (think, act, observe) over vector, BM25 and hybrid retrieval tools (the GraphRAG tool is opt-in), with reasoning streamed over SSE ([`agentic_rag.py`](app/services/agentic_rag.py), [`agent_trace.py`](frontend/views/agent_trace.py)).
 - **Prompt-injection defense:** both extraction paths fence untrusted document text, run a heuristic pattern scan and strip exfiltration keys from the output. A scan hit is logged and does not block the job. This is a first layer, not a proof of safety; known gaps are listed under [Decisions, failures, limits](#decisions-failures-limits) ([ADR-0020](docs/adr/0020-indirect-prompt-injection-defense.md)).
 - **MCP tool server:** [`mcp_server.py`](mcp_server.py) exposes two tools over stdio: `extract_document` (fetch a URL, run the pipeline, return the record) and `search_records`. The fetch URL must be https and resolve only to public addresses (48 tests in [`tests/unit/test_mcp_ssrf.py`](tests/unit/test_mcp_ssrf.py)), and redirects are not followed. Two open gaps: DNS rebinding between the check and the fetch, and the record goes back to the calling agent unfenced, so the caller has to treat extracted text as untrusted data. Setup: [docs/mcp-integration.md](docs/mcp-integration.md).

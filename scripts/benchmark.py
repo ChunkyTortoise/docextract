@@ -62,8 +62,6 @@ def _load_env() -> None:
             os.environ[k] = v
 
 
-_load_env()
-
 from autoresearch.eval import score_extraction  # noqa: E402
 
 DATASET = REPO / "autoresearch" / "eval_dataset_72.json"
@@ -92,7 +90,7 @@ async def _run_case(case: dict) -> dict:
     t0 = time.perf_counter()
     try:
         # db=None -> traces go in-memory, active-learning few-shot is skipped
-        result = await extract(case["input_text"], case["doc_type"])
+        result = (await extract(case["input_text"], case["doc_type"])).require_valid()
         extracted = result.data or {}
         model = getattr(result, "model_used", "") or ""
         raw = getattr(result, "raw_response", "") or ""
@@ -238,4 +236,5 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--limit", type=int, default=None, help="run only the first N cases (smoke)")
     args = ap.parse_args()
+    _load_env()
     asyncio.run(main(args.limit))

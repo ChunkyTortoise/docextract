@@ -30,6 +30,10 @@ if TYPE_CHECKING:
 logger = structlog.get_logger(__name__)
 
 
+class InvalidExtractionError(ValueError):
+    """The model's output does not fit the schema of its document type."""
+
+
 @dataclass
 class ExtractionResult:
     data: dict[str, Any]
@@ -43,6 +47,15 @@ class ExtractionResult:
     reflection_applied: bool = False
     # Reasons a person should look at this record even when the data fits the schema.
     review_notes: list[str] = field(default_factory=list)
+
+    def require_valid(self) -> ExtractionResult:
+        """Return self, or raise when the data does not fit the schema.
+
+        For callers that score an extraction and have no review step.
+        """
+        if not self.schema_valid:
+            raise InvalidExtractionError("; ".join(self.validation_errors) or "schema check failed")
+        return self
 
 
 # Field the model fills in on the typed (Instructor) path. Pydantic drops leading-underscore

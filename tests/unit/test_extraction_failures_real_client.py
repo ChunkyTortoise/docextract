@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import sys
 
 import anthropic
 import pytest
 
-from app.services import claude_extractor
+from app.services import claude_extractor, model_router
+from app.services.model_router import ModelRouter
 from app.services.prompt_config import config as prompt_config
 
 # The HTTP library this SDK version was built on (httpx before 1.0, httpx2 since).
@@ -171,3 +173,104 @@ async def test_correction_that_was_cut_off_is_not_used(use_api, corrections, sto
 async def test_correction_may_be_as_long_as_the_first_answer(use_api):
     _, payloads = await correct(use_api, {})
     assert payloads[1]["max_tokens"] >= payloads[0]["max_tokens"]
+
+
+CASE = {
+    "id": "case_1",
+    "split": "golden",
+    "doc_type": "invoice",
+    "weight": 1.0,
+    "input_text": "INVOICE",
+    "expected": {"invoice_number": "INV-1", "notes": None},
+    "critical_fields": ["invoice_number"],
+}
+# The first never validates; the second validates until a correction breaks it.
+FAILING = {
+    "never_validates": ({"extraction_confidence": 7}, {}),
+    "broken_by_correction": (
+        {"invoice_number": "INV-1", "extraction_confidence": 0.1},
+        {"total_amount": "unknown"},
+    ),
+}
+
+
+@pytest.fixture(params=FAILING)
+def failing_api(request, use_api):
+    first, corrections = FAILING[request.param]
+
+    def answer(payload):
+        if payload["tools"][0]["name"] == "apply_corrections":
+            return tool_answer(payload, {"corrections": corrections})
+        return tool_answer(payload, first)
+
+    use_api(answer)
+
+
+async def test_benchmark_counts_invalid_output_as_an_error(failing_api, monkeypatch, tmp_path):
+    from scripts import benchmark
+
+    fixture = tmp_path / "case_1.json"
+    fixture.write_text("recorded earlier")
+    monkeypatch.setattr(benchmark, "FIXTURE_DIR", tmp_path)
+    row = await benchmark._run_case(CASE)
+    assert row["error"]
+    assert row["straight_through"] is False
+    assert row["score"] == 0.0
+    assert fixture.read_text() == "recorded earlier"
+
+
+async def test_eval_run_72_counts_invalid_output_as_an_error(failing_api, monkeypatch, tmp_path):
+    from scripts import eval_run_72
+
+    fixture = tmp_path / "case_1.json"
+    fixture.write_text("recorded earlier")
+    dataset, out = tmp_path / "dataset.json", tmp_path / "run.json"
+    dataset.write_text(json.dumps([CASE]))
+    for name, path in (
+        ("REPO", tmp_path),
+        ("FIXTURE_DIR", tmp_path),
+        ("DATASET", dataset),
+        ("RUN_OUT", out),
+    ):
+        monkeypatch.setattr(eval_run_72, name, path)
+    await eval_run_72.main()
+    assert json.loads(out.read_text())["errors"] == ["case_1"]
+    assert fixture.read_text() == "recorded earlier"
+
+
+async def test_eval_predictions_record_invalid_output_as_an_error(failing_api):
+    from scripts import eval_predictions
+
+    predictions, _ = await eval_predictions.generate([CASE], eval_predictions._live_extract)
+    assert predictions["case_1"]["error"]
+    assert predictions["case_1"]["data"] == {}
+
+
+async def test_repeated_correction_errors_move_the_next_first_pass_to_the_fallback(
+    use_api, monkeypatch
+):
+    """Both passes share one breaker per model, as the README and ADR-0006 say."""
+    first_pass_models = []
+    both_first_passes_done = asyncio.Event()
+
+    async def answer(payload):
+        if payload["tools"][0]["name"] != "apply_corrections":
+            first_pass_models.append(payload["model"])
+            if len(first_pass_models) == 2:
+                both_first_passes_done.set()
+            return tool_answer(payload, {"extraction_confidence": 0.1})
+        await both_first_passes_done.wait()  # a success in between would reset the count
+        if payload["model"] == "main-model":
+            error = {"type": "error", "error": {"type": "overloaded_error", "message": "x"}}
+            return http.Response(529, json=error)
+        return tool_answer(payload, {"corrections": {}})
+
+    use_api(answer)
+    monkeypatch.setattr(
+        claude_extractor.settings, "extraction_models", ["main-model", "fallback-model"]
+    )
+    router = ModelRouter(failure_threshold=2, recovery_timeout=60)
+    monkeypatch.setattr(model_router, "get_shared_router", lambda _kind: router)
+    await asyncio.gather(*(claude_extractor.extract("INVOICE", "invoice") for _ in range(2)))
+    await claude_extractor.extract("INVOICE", "invoice")
+    assert first_pass_models == ["main-model", "main-model", "fallback-model"]

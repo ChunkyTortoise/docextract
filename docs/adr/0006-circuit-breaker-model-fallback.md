@@ -11,7 +11,7 @@ Single-model LLM pipelines have a hard dependency on one provider endpoint. Rate
 
 Wrap LLM API calls in a per-model circuit breaker with an ordered fallback chain: Claude Haiku → Claude Sonnet for classification; Claude Sonnet → Claude Haiku for extraction.
 
-**Current behavior:** on temporary API errors classification falls back to Sonnet, and the correction pass falls back to Haiku. The first extraction pass does not fall back, and the job fails: Instructor wraps the API error, so the router does not see it as temporary.
+**Current behavior:** on temporary API errors classification falls back to Sonnet, and the correction pass falls back to Haiku. The first extraction pass does not fall back, and the job fails: Instructor wraps the API error, so the router does not see it as temporary. Both extraction passes share one breaker per model, so after repeated correction errors on Sonnet (5 by default, with no success in between) first passes also go to Haiku until the recovery window ends and Sonnet is tried again.
 
 ## Consequences
 

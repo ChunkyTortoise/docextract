@@ -55,7 +55,7 @@ graph TB
     W --> CLASS -->|Haiku primary| CB1 --> HAIKU
     CB1 -.->|fallback| SONNET
     W --> EXT -->|Sonnet primary| CB2 --> SONNET
-    CB2 -.->|fallback, correction pass only| HAIKU
+    CB2 -.->|pass 2 fallback, or breaker open| HAIKU
     W --> EMB --> GEMINI
     W --> WH --> C
     W --> PG
@@ -98,7 +98,9 @@ graph TB
                    → A correction that is cut off or leaves out rows is not used,
                      and the record goes to review
                    Circuit breaker per model. On temporary API errors Pass 1 does
-                   not fall back and the job fails; Pass 2 falls back to Haiku
+                   not fall back and the job fails; Pass 2 falls back to Haiku.
+                   Both passes share the breaker: after repeated Pass 2 errors on
+                   Sonnet, Pass 1 also goes to Haiku until Sonnet is tried again
 
 6. Embed           gemini-embedding-2-preview (768-dim)
                    Store in pgvector HNSW index

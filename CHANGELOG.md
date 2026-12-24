@@ -14,8 +14,13 @@
 - **A correction can no longer remove rows unnoticed.** A correction that was cut off, or a corrected
   list with fewer rows or missing columns, is not used. The first extraction is kept and the record
   goes to review. The correction pass may now write as many tokens as the first pass.
-- **The docs no longer say that extraction falls back to Haiku.** Classification falls back to Sonnet;
-  the first extraction pass does not fall back, and the job fails.
+- **The docs now say when extraction uses Haiku.** Classification falls back to Sonnet and the
+  correction pass falls back to Haiku; an error in the first extraction pass fails the job. Both
+  extraction passes share one breaker, so after repeated correction errors on Sonnet, first passes
+  also go to Haiku until the breaker lets Sonnet be tried again.
+- **A wrong-type invoice date goes to review.** It was turned into text and stored as the date.
+- **The benchmark and eval scripts count output that fails the schema as an error.** They no
+  longer write a replay fixture for it, and the benchmark does not count it as straight-through.
 - **Output that never validates goes to review.** The extractor looked for an exception name that
   Instructor does not use, so the job failed. API errors still fail the job.
 - **The recorded run checks its answer key first.** It refuses to start while a perfect answer
