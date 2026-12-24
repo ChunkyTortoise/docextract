@@ -2,7 +2,7 @@
 
 ## 1. Circuit Breaker Stuck OPEN (Model Provider Down)
 
-**Symptoms**: Extraction requests return fallback model results; `circuit_breaker_state` metric shows `OPEN` for > 2 minutes.
+**Symptoms**: Classification uses its fallback model (Sonnet) and extraction jobs fail, because the first extraction pass has no fallback; `circuit_breaker_state` metric shows `OPEN` for > 2 minutes.
 
 **Diagnosis**:
 ```bash

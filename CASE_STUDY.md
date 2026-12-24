@@ -22,6 +22,7 @@ It is self-hosted with [Docker Compose](docker-compose.yml).
 Below that threshold, it calls Claude again with a `tool_use` correction request.
 The `apply_corrections` tool returns field edits, which are merged into the original extraction.
 This keeps the correction step inspectable as a change to the extracted record.
+It does not run with the current Instructor client; [ADR-0003](docs/adr/0003-two-pass-extraction.md) has the reason.
 
 Schema checks and business validation have separate jobs.
 The [worker](worker/tasks.py) stores validation errors and marks records that need human review.

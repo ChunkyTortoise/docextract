@@ -55,7 +55,7 @@ graph TB
     W --> CLASS -->|Haiku primary| CB1 --> HAIKU
     CB1 -.->|fallback| SONNET
     W --> EXT -->|Sonnet primary| CB2 --> SONNET
-    CB2 -.->|fallback| HAIKU
+    CB2 -.->|fallback, not on pass 1| HAIKU
     W --> EMB --> GEMINI
     W --> WH --> C
     W --> PG
@@ -91,10 +91,14 @@ graph TB
                    Returns doc_type + classification confidence
 
 5. Extract         Pass 1: Sonnet structured JSON extraction
-                   → Emits per-field confidence scores
-                   Pass 2 (if confidence < 0.80): tool_use correction call
+                   → Emits one confidence score for the document,
+                     reported by the model itself
+                   Pass 2 (if confidence is below the threshold for the
+                   document type, 0.75 to 0.90): tool_use correction call
+                   (does not run with the current Instructor client, see ADR-0003)
                    → Returns apply_corrections tool call, merged into Pass 1
-                   Circuit breaker with Sonnet → Haiku fallback chain
+                   Circuit breaker per model. On temporary API errors Pass 1 does
+                   not fall back and the job fails
 
 6. Embed           gemini-embedding-2-preview (768-dim)
                    Store in pgvector HNSW index
@@ -134,7 +138,7 @@ Query text → Gemini embedding (768-dim)
 
 | Failure | Detection | Recovery | Impact |
 |---------|-----------|----------|--------|
-| Sonnet unavailable | Circuit breaker opens after 5 failures | Auto-failover to Haiku; recovery probe every 60s | Accuracy drops ~14%, latency drops ~50% |
+| Sonnet unavailable | API error on the first extraction pass | No fallback for that pass (see [ADR-0006](adr/0006-circuit-breaker-model-fallback.md)); the job fails | Document is not stored until it is processed again |
 | Haiku unavailable | Circuit breaker opens | Failover to Sonnet for classification | Cost increases ~3x for classification |
 | Redis down | Connection error on queue/rate-limit | API returns 503; queued jobs survive only if Redis persistence is enabled (not set in `docker-compose.yml`) | No new jobs accepted; existing jobs resume on recovery |
 | PostgreSQL down | Connection pool exhaustion | API returns 503; worker retries with backoff | Full outage until DB recovery |

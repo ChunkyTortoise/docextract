@@ -38,9 +38,9 @@ Prices are Anthropic list prices checked 2026-12-23. The workload behind the per
 | Model | Input Cost/1K | Output Cost/1K | Avg Cost/Extraction | Notes |
 |-------|--------------|----------------|--------------------|----|
 | Claude Sonnet 4.6 | $0.003 | $0.015 | ~$0.010 | Primary extraction model |
-| Claude Haiku 4.5 | $0.001 | $0.005 | ~$0.003 | Fallback/classification model |
+| Claude Haiku 4.5 | $0.001 | $0.005 | ~$0.003 | Classification model |
 
-**Illustrative blended cost per document**: ~$0.012 under the assumed 80% Sonnet / 20% Haiku allocation and unverified token counts. Provider allocation, classification overhead and embedding cost have not been measured; this figure is not a verified all-in cost.
+**Illustrative blended cost per document**: ~$0.012 under an assumed 80% Sonnet / 20% Haiku allocation, which the current routing does not produce for extraction, and unverified token counts. Provider allocation, classification overhead and embedding cost have not been measured; this figure is not a verified all-in cost.
 
 **Monthly planning examples**: Multiples of the illustrative blended cost above, using the same unverified token and allocation assumptions. These are not budget quotes.
 
@@ -54,7 +54,7 @@ Prices are Anthropic list prices checked 2026-12-23. The workload behind the per
 
 No committed paired Sonnet/Haiku run establishes comparative accuracy, completeness, hallucination rate, latency or cost. The extraction replay is a regression test for the scorer on fixture files, not a live model comparison.
 
-The default configuration uses Haiku-first classification and Sonnet-first extraction with fallback. This describes routing intent, not observed traffic allocation or a quantified accuracy tradeoff. Runtime judging uses a separate Gemini-first, Claude-fallback path and is disabled by default.
+The default configuration uses Haiku-first classification, with fallback to Sonnet, and Sonnet for extraction. The first extraction pass does not fall back to Haiku ([ADR-0006](adr/0006-circuit-breaker-model-fallback.md)). This describes routing intent, not observed traffic allocation or a quantified accuracy tradeoff. Runtime judging uses a separate Gemini-first, Claude-fallback path and is disabled by default.
 
 ## Extraction Score by Document Type
 

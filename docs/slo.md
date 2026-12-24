@@ -36,7 +36,7 @@ These are targets, not measurements. No committed load test, metered run or prod
 | Metric | Target |
 |--------|--------|
 | Recovery time (model restoration) | < 60s after provider recovery |
-| Fallback success rate | > 95% of requests served via fallback model |
+| Fallback success rate (classification) | > 95% of requests served via fallback model |
 | False-open rate | < 1% (circuit should not open on transient errors) |
 
 ## Cost
@@ -44,7 +44,7 @@ These are targets, not measurements. No committed load test, metered run or prod
 | Metric | Target |
 |--------|--------|
 | Cost per extraction (Sonnet) | < $0.03 per single-page document |
-| Cost per extraction (Haiku fallback) | < $0.005 per single-page document |
+| Cost per extraction (Haiku) | < $0.005 per single-page document; design target only, the first extraction pass does not fall back to Haiku ([ADR-0006](adr/0006-circuit-breaker-model-fallback.md)) |
 | Cost per 1,000 documents | < $25 (blended, assuming 80% Sonnet / 20% Haiku) |
 | Embedding cost per document | < $0.001 (Gemini embedding) |
 
