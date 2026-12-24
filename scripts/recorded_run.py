@@ -14,6 +14,7 @@ import asyncio
 import fcntl
 import hashlib
 import json
+import math
 import subprocess
 import sys
 import time
@@ -28,8 +29,10 @@ if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 
 from anthropic import AsyncAnthropic, DefaultAsyncHttpxClient  # noqa: E402
+from pydantic import ValidationError  # noqa: E402
 
 from app.config import settings  # noqa: E402
+from app.schemas.document_types import DOCUMENT_TYPE_MAP  # noqa: E402
 from app.services import claude_extractor  # noqa: E402
 from app.services.cost_tracker import COST_PER_1K_TOKENS  # noqa: E402
 from app.services.model_router import reset_shared_routers  # noqa: E402
@@ -52,6 +55,29 @@ def git_state() -> dict[str, Any]:
         "commit": git("rev-parse", "HEAD"),
         "dirty": bool(git("status", "--porcelain", "--untracked-files=no")),
     }
+
+
+def answer_key_problems(cases: list[dict[str, Any]]) -> list[str]:
+    """Cases whose own expected answer, returned through the schema, scores below 1.0.
+
+    The model can only answer in the fields of the schema, so such a case would measure the
+    answer key and not the model.
+    """
+    problems = []
+    for case in cases:
+        schema = DOCUMENT_TYPE_MAP.get(case["doc_type"])
+        if schema is None:
+            problems.append(f"{case['id']}: no schema for {case['doc_type']!r}")
+            continue
+        try:
+            answer = schema.model_validate(case["expected"]).model_dump()
+        except ValidationError as exc:
+            problems.append(f"{case['id']}: {exc.error_count()} values the schema rejects")
+            continue
+        score = score_extraction(answer, case["expected"], case["critical_fields"])
+        if not math.isclose(score, 1.0):
+            problems.append(f"{case['id']}: a perfect answer scores {score:.4f}")
+    return problems
 
 
 def _write(path: Path, data: Any) -> None:
@@ -150,7 +176,14 @@ async def run(
     if not settings.anthropic_api_key:
         raise ValueError("ANTHROPIC_API_KEY is not set")
     content = DATASET.read_bytes()
-    cases = json.loads(content)[:limit]
+    cases = json.loads(content)
+    # Every case, also for a smoke run: it spends from the budget of the full run.
+    if problems := answer_key_problems(cases):
+        raise ValueError(
+            f"answer key: {len(problems)} of {len(cases)} cases cannot score 1.0, "
+            f"starting with {'; '.join(problems[:3])}"
+        )
+    cases = cases[:limit]
     ledger.parent.mkdir(parents=True, exist_ok=True)
 
     with ledger.with_suffix(".lock").open("w") as lock:

@@ -21,6 +21,7 @@ import datetime
 import os
 import sys
 import time
+from decimal import Decimal
 from pathlib import Path
 
 # Ensure project root on sys.path
@@ -50,22 +51,22 @@ Bank: Silicon Valley Bank — Account: 987654321 — Routing: 121140399
 
 
 def _rates(model: str) -> dict[str, float]:
-    """USD per 1,000 tokens from the shared price table, plus the cache multipliers.
+    """USD per 1,000 tokens from the shared price table.
 
-    A 5-minute cache write costs 1.25x the input price. A cache read costs 0.1x on every
-    model in the table; newer models use other read multipliers, so check before adding one.
+    Models without listed cache prices use the multipliers of the older models: 1.25x the
+    input price for a 5-minute cache write and 0.1x for a read. Newer models differ, so list
+    their cache prices in the table.
     """
     from app.services.cost_tracker import COST_PER_1K_TOKENS
 
     price = COST_PER_1K_TOKENS.get(model) if model.startswith("claude-") else None
     if price is None:
         raise ValueError(f"no price for model {model!r}; add it to COST_PER_1K_TOKENS")
-    base = float(price["input"])
     return {
-        "input": base,
+        "input": float(price["input"]),
         "output": float(price["output"]),
-        "cache_read": base * 0.1,
-        "cache_write": base * 1.25,
+        "cache_read": float(price.get("cache_read", price["input"] * Decimal("0.1"))),
+        "cache_write": float(price.get("cache_write_5m", price["input"] * Decimal("1.25"))),
     }
 
 

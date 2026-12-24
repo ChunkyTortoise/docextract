@@ -1,0 +1,125 @@
+"""Upload to stored record through the real Anthropic and Instructor clients, offline.
+
+Only HTTP is faked, so a correction or a retry behaves as it does in the worker.
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+from unittest.mock import patch
+
+import anthropic
+import pytest
+from sqlalchemy import select
+
+from app.services import claude_extractor
+from tests.e2e.test_pipeline_provider_mocks import (
+    INVOICE_TEXT,
+    _anthropic_client,
+    _classify_response,
+    _gemini_client,
+    _upload,
+)
+
+# The HTTP library this SDK version was built on (httpx before 1.0, httpx2 since).
+http = sys.modules[anthropic.DefaultAsyncHttpxClient.__mro__[-2].__module__.split(".")[0]]
+
+INVOICE = {"invoice_number": "INV-1", "subtotal": 100.0, "tax_amount": 20.0, "total_amount": 100.0}
+ORDER = {"po_number": "PO-1", "line_items": [{"description": "Bolt", "quantity": 2}]}
+
+
+def _client_class(first: dict, corrections: dict | None = None):
+    """An AsyncAnthropic whose API answers pass 1 with *first*, pass 2 with *corrections*."""
+
+    def answer(request):
+        payload = json.loads(request.content)
+        name = payload["tools"][0]["name"]
+        tool_input = {"corrections": corrections} if name == "apply_corrections" else first
+        body = {
+            "id": "msg_1",
+            "type": "message",
+            "role": "assistant",
+            "model": payload["model"],
+            "stop_reason": "tool_use",
+            "stop_sequence": None,
+            "content": [{"type": "tool_use", "id": "t1", "name": name, "input": tool_input}],
+            "usage": {"input_tokens": 1, "output_tokens": 1},
+        }
+        return http.Response(200, json=body)
+
+    def build(**_kwargs):
+        client = anthropic.DefaultAsyncHttpxClient(transport=http.MockTransport(answer))
+        return anthropic.AsyncAnthropic(api_key="test-key", http_client=client)
+
+    return build
+
+
+async def _process_upload(client, db_session, monkeypatch, doc_type, client_class):
+    from app.models.job import ExtractionJob
+    from app.models.record import ExtractedRecord
+    from app.models.validation_error import ValidationError
+
+    monkeypatch.setattr(claude_extractor, "AsyncAnthropic", client_class)
+    classify = _anthropic_client(_classify_response(doc_type))
+    with (
+        patch("app.services.classifier.AsyncAnthropic", return_value=classify),
+        patch("app.services.embedder._get_client", return_value=_gemini_client()),
+    ):
+        job_id = await _upload(client, INVOICE_TEXT)
+    job = (
+        await db_session.execute(select(ExtractionJob).where(ExtractionJob.id == job_id))
+    ).scalar_one()
+    record = (
+        await db_session.execute(select(ExtractedRecord).where(ExtractedRecord.job_id == job.id))
+    ).scalar_one()
+    errors = (
+        (
+            await db_session.execute(
+                select(ValidationError).where(ValidationError.record_id == record.id)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    return job, record, errors
+
+
+@pytest.mark.parametrize(
+    ("doc_type", "first", "corrections"),
+    [
+        ("invoice", INVOICE, {"total_amount": "$1,200.00"}),
+        ("purchase_order", ORDER, {"line_items": ["2 x Bolt"]}),
+        ("bank_statement", {"account_number": "1"}, {"opening_balance": 1.0, "closing_balance": [2]}),
+    ],
+)
+async def test_correction_with_a_wrong_type_goes_to_review(
+    client, inline_worker, db_session, monkeypatch, doc_type, first, corrections
+):
+    api = _client_class(first | {"extraction_confidence": 0.1}, corrections)
+    job, record, errors = await _process_upload(client, db_session, monkeypatch, doc_type, api)
+    assert job.status == "needs_review"
+    assert record.validation_status == "pending_review"
+    assert "SCHEMA_VALIDATION_FAILED" in {e.rule_name for e in errors}
+
+
+async def test_number_corrected_as_text_is_stored_as_a_number(
+    client, inline_worker, db_session, monkeypatch
+):
+    api = _client_class(INVOICE | {"extraction_confidence": 0.75}, {"total_amount": "120.00"})
+    job, record, errors = await _process_upload(client, db_session, monkeypatch, "invoice", api)
+    assert record.extracted_data["total_amount"] == 120.0
+    assert job.status == "completed"
+    assert errors == []
+
+
+async def test_output_that_never_validates_is_stored_for_review(
+    client, inline_worker, db_session, monkeypatch
+):
+    api = _client_class({"total_amount": "secret words", "extraction_confidence": 0.9})
+    job, record, errors = await _process_upload(client, db_session, monkeypatch, "invoice", api)
+    assert job.status == "needs_review"
+    assert record.extracted_data == {}
+    [message] = [e.message for e in errors if e.rule_name == "SCHEMA_VALIDATION_FAILED"]
+    assert "retry exhausted after 4 attempts" in message
+    assert "secret words" not in message

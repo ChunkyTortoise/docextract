@@ -1,14 +1,15 @@
 # Recorded run: 72 cases on one model, under a spend cap
 
-Status: prepared, not run. No result from this script exists yet.
+Status: prepared, not run, and not ready to run. On 2026-12-23 the answer key failed the check in step 2 below for 45 of the 72 cases, so the script refuses to start. No result from this script exists yet.
 
 `scripts/recorded_run.py` sends the 72 text cases in `autoresearch/eval_dataset_72.json` through the real extractor on `claude-sonnet-5-6`, one attempt per case. It is a paid run and needs the owner's approval. The approved limit is 5 USD in total, smoke run and retries included. The script refuses a higher `--max-usd`.
 
 ## Before the run
 
 1. The scorer fix and the price table are merged, and the checkout has no uncommitted changes. The script refuses a dirty checkout.
-2. The owner sets `ANTHROPIC_API_KEY` in the environment. The key is never written to a file.
-3. Prices in `app/services/cost_tracker.py` match the [price page](https://platform.claude.com/docs/en/about-claude/pricing). They were checked on 2026-12-23.
+2. Every expected answer scores 1.0 when it goes through the schema of its own document type. The script checks all 72 cases before the first call, also with `--limit`, and names the cases that fail. A model can only answer in the fields of the schema, so a case that fails would measure the answer key and not the model. Fix the answer key; do not remove the check.
+3. The owner sets `ANTHROPIC_API_KEY` in the environment. The key is never written to a file.
+4. Prices in `app/services/cost_tracker.py` match the [price page](https://platform.claude.com/docs/en/about-claude/pricing). They were checked on 2026-12-23.
 
 ## Run
 

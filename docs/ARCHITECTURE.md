@@ -91,8 +91,9 @@ graph TB
                    Returns doc_type + classification confidence
 
 5. Extract         Pass 1: Sonnet structured JSON extraction
-                   → Emits per-field confidence scores
-                   Pass 2 (if confidence < 0.80): tool_use correction call
+                   → Emits one confidence score for the document
+                   Pass 2 (if confidence is below the threshold for the
+                   document type, 0.75 to 0.90): tool_use correction call
                    → Returns apply_corrections tool call, merged into Pass 1
                    Circuit breaker with Sonnet → Haiku fallback chain
 

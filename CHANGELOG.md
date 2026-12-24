@@ -7,6 +7,13 @@
 - **The low-confidence correction pass runs again.** With the installed Instructor client the
   second call raised a `TypeError` that was logged and swallowed, so no correction was applied.
   A test now runs both passes through the real client on a fake transport.
+- **A bad correction no longer fails the job.** Values of the wrong type are stored for review, and
+  a number returned as text is stored as a number. The correction pass now reads the same text as
+  the first pass, so it cannot drop rows it never saw.
+- **Output that never validates goes to review.** The extractor looked for an exception name that
+  Instructor does not use, so the job failed. API errors still fail the job.
+- **The recorded run checks its answer key first.** It refuses to start while a perfect answer
+  could score below 1.0.
 
 ### Added
 

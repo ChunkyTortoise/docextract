@@ -20,6 +20,7 @@ from app.schemas.document_types import DOCUMENT_TYPE_MAP
 from app.services import injection_guard
 from app.services.llm_response import request_kwargs, text_of, tool_instruction
 from app.services.prompt_config import config as prompt_config
+from app.services.response_validator import validation_messages
 
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
@@ -69,6 +70,24 @@ def with_confidence(schema_class: type[BaseModel]) -> type[BaseModel]:
             )
         },
     )
+
+
+def _retry_failure(error: Exception) -> str | None:
+    """Say why every attempt failed validation, or None when *error* is something else.
+
+    Instructor raises InstructorRetryException for output that never validated, but also for
+    any API error. Only the first is a bad extraction; the second has to fail the job.
+    """
+    if type(error).__name__ not in ("InstructorRetryException", "InstructorRetryError"):
+        return None
+    attempts = getattr(error, "failed_attempts", None)
+    if attempts is None:
+        return f"Instructor retry exhausted after 3 attempts: {error}"
+    if not attempts or error.__cause__ is not attempts[-1].exception:
+        return None
+    # str(error) repeats each raw answer, so report the messages only.
+    reasons = "; ".join(validation_messages(attempts[-1].exception))
+    return f"Instructor retry exhausted after {len(attempts)} attempts: {reasons}"
 
 
 # Re-exported for backwards compatibility (tests may import these)
@@ -150,7 +169,7 @@ async def extract(
 
     # Pass 1: Extract using model router with automatic fallback.
     # When schema_class is available, instructor handles Pydantic validation
-    # and retries (max_retries=3) automatically before raising InstructorRetryError.
+    # and retries (max_retries=3) automatically before raising InstructorRetryException.
     extract_kwargs: dict[str, Any] = {}
     if schema_class is not None:
         extract_kwargs["response_model"] = with_confidence(schema_class)
@@ -211,13 +230,14 @@ async def extract(
             call_fn=_extract_call,
         )
     except Exception as e:
-        if type(e).__name__ == "InstructorRetryError":
-            logger.warning("instructor retry exhausted for %s: %s", doc_type, e)
+        failure = _retry_failure(e)
+        if failure is not None:
+            logger.warning("%s (%s)", failure, doc_type)
             return ExtractionResult(
                 data={},
                 confidence=0.0,
                 schema_valid=False,
-                validation_errors=[f"Instructor retry exhausted after 3 attempts: {e}"],
+                validation_errors=[failure],
             )
         raise
 
@@ -297,6 +317,8 @@ async def extract(
     # no longer describes this data. validation_stats keeps counting pass 1 only.
     if corrections_applied or reflection_applied:
         final = validate_extraction(extracted, doc_type)
+        # Typed values when valid ("120.00" becomes 120.0); the unchanged data when not.
+        extracted = final.validated_data
         schema_valid = final.schema_valid
         validation_errors = final.validation_errors
 
@@ -372,7 +394,10 @@ async def _apply_corrections_pass(
     if router is None:
         router = get_shared_router("extract")
 
-    text_limit = prompt_config.params.correction_text_limit
+    # A corrected list replaces the whole list, so this pass must read at least what pass 1 read.
+    text_limit = max(
+        prompt_config.params.correction_text_limit, prompt_config.params.extract_text_limit
+    )
     correction_prompt = prompt_config.correction_prompt.format(
         doc_type=doc_type,
         confidence=confidence,
