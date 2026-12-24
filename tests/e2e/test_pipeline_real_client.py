@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import sys
 from contextlib import nullcontext
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import anthropic
@@ -210,17 +211,11 @@ async def test_document_with_no_type_goes_to_review_without_an_extraction_call(
     ]
 
 
-@pytest.mark.parametrize("status", [401, 404, 500])
-async def test_classification_api_error_fails_the_job_and_stores_no_record(
-    client, inline_worker, db_session, test_redis, status
-):
+async def _run_job_with_classifier(client, inline_worker, db_session, test_redis, answer):
+    """The whole job, not only the pipeline: failing it is the job's part."""
     from app.models.job import ExtractionJob
     from app.models.record import ExtractedRecord
     from worker.tasks import process_document
-
-    def answer(_request):
-        error = {"type": "error", "error": {"type": "api_error", "message": "provider says no"}}
-        return http.Response(status, json=error)
 
     def build(**_kwargs):
         transport = http.MockTransport(answer)
@@ -233,10 +228,10 @@ async def test_classification_api_error_fails_the_job_and_stores_no_record(
     async def run_job(_function, job_id, **_kwargs):
         return await process_document({"redis": test_redis}, job_id)
 
-    # The whole job, not only the pipeline: failing it is the job's part.
     inline_worker.enqueue_job.side_effect = run_job
     with (
         patch("app.services.classifier.AsyncAnthropic", build),
+        patch("app.services.embedder._get_client", return_value=_gemini_client()),
         patch("worker.tasks.AsyncSessionLocal", return_value=nullcontext(db_session)),
     ):
         job_id = await _upload(client, INVOICE_TEXT)
@@ -244,8 +239,81 @@ async def test_classification_api_error_fails_the_job_and_stores_no_record(
         await db_session.execute(select(ExtractionJob).where(ExtractionJob.id == job_id))
     ).scalar_one()
     records = (
-        await db_session.execute(select(ExtractedRecord).where(ExtractedRecord.job_id == job.id))
-    ).all()
+        (await db_session.execute(select(ExtractedRecord).where(ExtractedRecord.job_id == job.id)))
+        .scalars()
+        .all()
+    )
+    return job, records
+
+
+@pytest.mark.parametrize("status", [401, 404, 500])
+async def test_classification_api_error_fails_the_job_and_stores_no_record(
+    client, inline_worker, db_session, test_redis, status
+):
+    def answer(_request):
+        error = {"type": "error", "error": {"type": "api_error", "message": "provider says no"}}
+        return http.Response(status, json=error)
+
+    job, records = await _run_job_with_classifier(
+        client, inline_worker, db_session, test_redis, answer
+    )
     assert job.status == "failed"
     assert ("All models unavailable" if status == 500 else "provider says no") in job.error_message
     assert records == []
+
+
+async def test_broken_classify_prompt_fails_the_job_instead_of_queueing_a_review(
+    client, inline_worker, db_session, test_redis, monkeypatch
+):
+    from app.services import classifier
+
+    calls = []
+
+    def answer(request):
+        calls.append(request)
+        return http.Response(500)
+
+    # An example with single braces, which str.format() reads as a field name.
+    broken = SimpleNamespace(
+        classify_prompt='Answer like {"document_type": "invoice"}: {text}',
+        params=classifier.prompt_config.params,
+    )
+    monkeypatch.setattr(classifier, "prompt_config", broken)
+    job, records = await _run_job_with_classifier(
+        client, inline_worker, db_session, test_redis, answer
+    )
+    assert calls == []
+    assert job.status == "failed"
+    assert "document_type" in job.error_message
+    assert records == []
+
+
+@pytest.mark.parametrize("confidence", [None, "low", "nan"])
+async def test_unreadable_classifier_confidence_goes_to_review(
+    client, inline_worker, db_session, test_redis, confidence
+):
+    def answer(request):
+        body = {
+            "id": "msg_1",
+            "type": "message",
+            "role": "assistant",
+            "model": json.loads(request.content)["model"],
+            "stop_reason": "tool_use",
+            "stop_sequence": None,
+            "content": [
+                {
+                    "type": "tool_use",
+                    "id": "t1",
+                    "name": "classify_document",
+                    "input": {"document_type": "invoice", "confidence": confidence},
+                }
+            ],
+            "usage": {"input_tokens": 1, "output_tokens": 1},
+        }
+        return http.Response(200, json=body)
+
+    job, records = await _run_job_with_classifier(
+        client, inline_worker, db_session, test_redis, answer
+    )
+    assert job.status == "needs_review"
+    assert [record.document_type for record in records] == ["unknown"]

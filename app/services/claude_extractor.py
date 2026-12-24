@@ -150,6 +150,18 @@ async def extract(
 
     if schema_class is None:
         schema_class = DOCUMENT_TYPE_MAP.get(doc_type)
+    # Flag known injection markers in the text. Observability
+    # only: a hit is logged (pattern names, never document text) and does not
+    # block, because the output is sanitized whether or not the scan fires.
+    scan_hits = injection_guard.scan(text[: prompt_config.params.extract_text_limit])
+    if scan_hits:
+        logger.warning(
+            "injection_guard scan matched %d pattern(s) for %s: %s",
+            len(scan_hits),
+            doc_type,
+            scan_hits,
+        )
+
     if schema_class is None:
         # There are no fields to ask for, and nothing could check an answer.
         reason = f"No fields were extracted: no schema for document type '{doc_type}'"
@@ -168,18 +180,6 @@ async def extract(
     client = instructor.from_anthropic(raw_client)
     # Shared router: breaker cooldowns persist across requests and jobs.
     router = get_shared_router("extract")
-
-    # Flag known injection markers in the text the model will see. Observability
-    # only: a hit is logged (pattern names, never document text) and does not
-    # block, because the output is sanitized whether or not the scan fires.
-    scan_hits = injection_guard.scan(text[: prompt_config.params.extract_text_limit])
-    if scan_hits:
-        logger.warning(
-            "injection_guard scan matched %d pattern(s) for %s: %s",
-            len(scan_hits),
-            doc_type,
-            scan_hits,
-        )
 
     # Inject few-shot correction examples if active learning enabled
     few_shot_prefix = ""

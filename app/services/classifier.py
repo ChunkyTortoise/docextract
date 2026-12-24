@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import math
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
@@ -85,8 +86,8 @@ async def classify(text: str, db: AsyncSession | None = None) -> ClassificationR
 
     When USE_LOCAL_ADAPTER=true: tries local adapter first; falls back to Claude if
     no adapter is registered or inference fails.
-    Returns ClassificationResult with doc_type='unknown' on low confidence or error; after an
-    API error its `error` is set.
+    Returns ClassificationResult with doc_type='unknown' on low confidence or error; when
+    no model answered, its `error` is set.
     Uses model router for automatic fallback on provider failures.
     """
     if settings.use_local_adapter:
@@ -149,7 +150,7 @@ async def classify(text: str, db: AsyncSession | None = None) -> ClassificationR
             return ClassificationResult(doc_type="unknown", confidence=0.0, reasoning="No response")
 
         doc_type = result.get("document_type", "unknown")
-        confidence = float(result.get("confidence", 0.0))
+        confidence = _parse_confidence(result.get("confidence"))
         reasoning = result.get("reasoning", "")
 
         if confidence < prompt_config.params.classification_confidence_threshold:
@@ -161,12 +162,19 @@ async def classify(text: str, db: AsyncSession | None = None) -> ClassificationR
             reasoning=reasoning,
         )
 
-    except (AllModelsUnavailableError, anthropic.APIError) as e:
+    except (AllModelsUnavailableError, anthropic.APIError, KeyError, IndexError) as e:
+        # KeyError and IndexError come from a prompt template that does not format.
         logger.warning("Classification failed: %s", e)
         return ClassificationResult(doc_type="unknown", confidence=0.0, reasoning=str(e), error=e)
-    except (KeyError, IndexError) as e:
-        logger.warning("Classification failed: %s", e)
-        return ClassificationResult(doc_type="unknown", confidence=0.0, reasoning=str(e))
+
+
+def _parse_confidence(value: Any) -> float:
+    """The model's confidence, or 0.0 (which means 'unknown') when it is not a number."""
+    try:
+        confidence = float(value)
+    except (TypeError, ValueError):
+        return 0.0
+    return 0.0 if math.isnan(confidence) else confidence
 
 
 def _get_best_adapter() -> dict[str, Any] | None:

@@ -6,8 +6,9 @@
 
 - **A document with no recognized type goes to review.** Its job used to fail with a `TypeError`,
   because the extraction call had no schema to ask for. Now no extraction call is made, and the
-  record is stored with its text and the reason. When classification fails on an API error, the job
-  fails with that error, because no model has read the document.
+  record is stored with its text and the reason. When classification fails on an API error or a
+  broken prompt template, the job fails with that error, because no model has read the document.
+  A classifier confidence that is not a number counts as 0.
 - **The low-confidence correction pass runs again.** With the installed Instructor client the
   second call raised a `TypeError` that was logged and swallowed, so no correction was applied.
   A test now runs both passes through the real client on a fake transport.
