@@ -28,7 +28,7 @@ curl -s https://status.anthropic.com/api/v2/status.json | jq '.status'
 
 ## 2. Redis Connection Timeout
 
-**Symptoms**: 500 errors on API requests; rate limiting fails open; SSE streaming stops; circuit breaker state lost.
+**Symptoms**: 500 errors on API requests; rate limiting fails open; SSE streaming stops.
 
 **Diagnosis**:
 ```bash
@@ -72,7 +72,7 @@ grep POOL_SIZE .env
 
 ## 4. Queue Backlog (ARQ Worker Lag)
 
-**Symptoms**: Document processing delays; extraction jobs queued but not starting; `/api/v1/jobs` shows many `pending` jobs.
+**Symptoms**: Document processing delays; extraction jobs queued but not starting; `/api/v1/jobs` shows many `queued` jobs.
 
 **Diagnosis**:
 ```bash
@@ -99,16 +99,16 @@ redis-cli -u "$REDIS_URL" get "${WORKER_QUEUE:-docextract}:health-check"
 **Diagnosis**:
 ```sql
 -- Check index usage
-EXPLAIN ANALYZE SELECT * FROM records ORDER BY embedding <=> $1 LIMIT 10;
+EXPLAIN ANALYZE SELECT * FROM content_embeddings ORDER BY embedding <=> $1 LIMIT 10;
 
 -- Check index size
-SELECT pg_size_pretty(pg_relation_size('records_embedding_idx'));
+SELECT pg_size_pretty(pg_relation_size('content_embeddings_embedding_idx'));
 ```
 
 **Resolution**:
-1. Verify HNSW index exists: `\d records` should show `records_embedding_idx`.
-2. If index is missing: `CREATE INDEX records_embedding_idx ON records USING hnsw (embedding vector_cosine_ops);`
-3. If index exists but not used: run `VACUUM ANALYZE records;` to update statistics.
+1. Verify HNSW index exists: `\d content_embeddings` should show `content_embeddings_embedding_idx`.
+2. If index is missing: `CREATE INDEX content_embeddings_embedding_idx ON content_embeddings USING hnsw (embedding vector_cosine_ops);`
+3. If index exists but not used: run `VACUUM ANALYZE content_embeddings;` to update statistics.
 4. If dataset grew significantly: consider increasing `m` and `ef_construction` parameters.
 
 **Prevention**: Monitor search latency p95. Rebuild index after bulk ingestion.

@@ -13,7 +13,7 @@ groups:
           severity: critical
         annotations:
           summary: "Circuit breaker OPEN for model {{ $labels.model }}"
-          description: "The circuit breaker for {{ $labels.model }} has been OPEN for over 2 minutes. The first extraction pass has no fallback model. Check Anthropic API status."
+          description: "The circuit breaker for {{ $labels.model }} has been OPEN for over 2 minutes. Classification falls back to its other model; errors in the first extraction pass do not open this breaker. Check Anthropic API status."
           runbook: "docs/runbooks/common-failures.md#1-model-provider-down"
 
       # Extraction latency SLO breach (p95 > 10s)

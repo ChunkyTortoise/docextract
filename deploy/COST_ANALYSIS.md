@@ -132,21 +132,21 @@ Assumes 22 working days/month. Infrastructure cost is fixed; API cost scales wit
 
 ### 100 Documents/Day (~2,200/month)
 
-| Option | Infrastructure | API (0% cache) | API (90% cache) | Total (90% cache) |
+| Option | Infrastructure | API (0% cache) | API (90% cache) | Total (0% cache) |
 |--------|---------------|----------------|----------------|-----------------|
-| A (VPS) | $24 | $6.60 | $0.99 | **$25/mo** |
-| B (Render) | $35 | $6.60 | $0.99 | **$36/mo** |
-| C (AWS EC2) | $57 | $6.60 | $0.99 | **$58/mo** |
-| D (GKE) | $133 | $6.60 | $0.99 | **$134/mo** |
+| A (VPS) | $24 | $6.60 | $0.99 | **$31/mo** |
+| B (Render) | $35 | $6.60 | $0.99 | **$42/mo** |
+| C (AWS EC2) | $57 | $6.60 | $0.99 | **$64/mo** |
+| D (GKE) | $133 | $6.60 | $0.99 | **$140/mo** |
 
 ### 1,000 Documents/Day (~22,000/month)
 
-| Option | Infrastructure | API (0% cache) | API (90% cache) | Total (90% cache) |
+| Option | Infrastructure | API (0% cache) | API (90% cache) | Total (0% cache) |
 |--------|---------------|----------------|----------------|-----------------|
-| A (VPS) | $24 | $66 | $9.90 | **$34/mo** |
-| B (Render) | $35+ | $66 | $9.90 | Likely need to upgrade plan |
-| C (AWS EC2) | $57 | $66 | $9.90 | **$67/mo** |
-| D (GKE) | $133 | $66 | $9.90 | **$143/mo** |
+| A (VPS) | $24 | $66 | $9.90 | **$90/mo** |
+| B (Render) | $35+ | $66 | $9.90 | **$101+/mo** (likely needs a larger plan) |
+| C (AWS EC2) | $57 | $66 | $9.90 | **$123/mo** |
+| D (GKE) | $133 | $66 | $9.90 | **$199/mo** |
 
 At 1,000 docs/day, VPS CPU and memory become the bottleneck. Upgrade to a $48/mo Droplet (8 vCPU, 16GB) or move to Option C.
 
@@ -154,10 +154,10 @@ At 1,000 docs/day, VPS CPU and memory become the bottleneck. Upgrade to a $48/mo
 
 At this volume, K8s autoscaling is required. Worker HPA (2-6 replicas) handles document processing bursts. Estimate infrastructure at Option C (EKS) or D (GKE).
 
-| Option | Infrastructure | API (0% cache) | API (90% cache) | Total (90% cache) |
+| Option | Infrastructure | API (0% cache) | API (90% cache) | Total (0% cache) |
 |--------|---------------|----------------|----------------|-----------------|
-| C (AWS EKS) | $190 | $660 | $99 | **$289/mo** |
-| D (GKE Autopilot) | $133+ | $660 | $99 | **$232+/mo** |
+| C (AWS EKS) | $190 | $660 | $99 | **$850/mo** |
+| D (GKE Autopilot) | $133+ | $660 | $99 | **$793+/mo** |
 
 If the cache were connected and reached a 90% hit rate, it would save ~$560/month in API costs at 10,000 docs/day.
 

@@ -45,7 +45,7 @@ These are targets, not measurements. No committed load test, metered run or prod
 |--------|--------|
 | Cost per extraction (Sonnet) | < $0.03 per single-page document |
 | Cost per extraction (Haiku) | < $0.005 per single-page document; design target only, the first extraction pass does not fall back to Haiku ([ADR-0006](adr/0006-circuit-breaker-model-fallback.md)) |
-| Cost per 1,000 documents | < $25 (blended, assuming 80% Sonnet / 20% Haiku) |
+| Cost per 1,000 documents | < $25 (blended design target, assuming 80% Sonnet / 20% Haiku; worker extraction currently uses Sonnet only) |
 | Embedding cost per document | < $0.001 (Gemini embedding) |
 
 ## Monitoring
