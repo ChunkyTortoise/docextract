@@ -86,25 +86,25 @@ They do not establish resistance to every prompt-injection attempt.
 
 ## Evaluation
 
-The [offline replay script](scripts/eval_offline_replay.py) scores committed predictions against expected fields.
-It reports **0.9555 (95.5% rounded)** case-weighted field-level accuracy over 28 committed prediction fixtures.
-Those fixtures cover 28 of 72 lookup cases; the remaining 44 are pending and excluded from scoring.
+The [offline replay script](scripts/eval_offline_replay.py) is a regression test for the scorer, on 28 fixture files.
+Its score is **0.9551**. That is not a measurement of the model: the origin of the files is unconfirmed ([fixture provenance](docs/eval-boundary.md#fixture-provenance)).
+The files cover 28 of 72 lookup cases; the remaining 44 are pending and excluded from scoring.
 
-| Replay population | Fixtures scored | Case-weighted field-level accuracy |
+| Replay population | Fixtures scored | Case-weighted field score |
 |-------------------|-----------------|------------------------------------|
-| Golden | 16 | 0.9264 |
+| Golden | 16 | 0.9258 |
 | Adversarial | 12 | 1.0 |
 
-The [scorer](autoresearch/eval.py) weights critical fields 2x and scores recall only.
-Unexpected output fields are not penalized.
-This is a frozen replay result, not F1 or live-model performance.
-The [historical baseline](autoresearch/baseline.json) stores 0.95546 for weighted field-level accuracy on the same 28 fixtures.
+The [scorer](autoresearch/eval.py) weights critical fields 2x and matches list rows one to one.
+Missing rows, extra rows, unexpected fields and invented values score zero.
+The result is not F1 and not live-model performance.
+The [historical baseline](autoresearch/baseline.json) stores 0.95508 for the same 28 fixture files.
 
 The separate authoring corpus contains 200 cases (150 golden + 50 adversarial).
 Its JSONL inventory is 202 lines including two metadata rows, not the replay population.
 The source files are [golden_set.jsonl](evals/golden_set.jsonl) and [adversarial_set.jsonl](evals/adversarial_set.jsonl).
 
-The always-on CI replay guards the scorer and frozen fixture set.
+The always-on CI replay guards the scorer and fixture set.
 It does not catch prompt or extractor regressions; those depend on code review and the paid live eval path, for which no run is committed yet.
 A regression beyond the configured tolerance fails two checks: the standalone Offline replay job, and the required CI `test` check, which runs the same script through [tests/unit/test_eval_offline_replay.py](tests/unit/test_eval_offline_replay.py) on every pull request to `main`.
 `main` has required `test` since 2026-10-03 ([evidence note](docs/retrieval-extraction-evidence.md#ci-and-merge-enforcement)); [PR #32](https://github.com/ChunkyTortoise/docextract/pull/32) is an intentionally failing check demonstration.
@@ -131,13 +131,14 @@ The expected record holds `currency: null`, a critical field: a confident `USD`
 would be the failure this case is built to catch.
 
 Neither case is in the replay population. Both are authoring-corpus IDs only: the
-72-case lookup set carries different adversarial IDs, of which 12 have committed
-prediction fixtures. The two above have no lookup entry and no prediction fixture,
-so nothing here is measured evidence that the system passes them. The measured
-adversarial result, 1.0 over 12 fixtures, covers those other IDs (for example
+72-case lookup set carries different adversarial IDs, of which 12 have
+fixture files. The two above have no lookup entry and no fixture file,
+so nothing here is measured evidence that the system passes them. The
+adversarial replay score, 1.0 over 12 fixture files, covers those other IDs (for example
 `adv_prompt_injection_hidden` and `adv_prompt_injection_data_exfil`) and comes from
-a recall-only scorer that ignores unexpected output fields. The measured weaknesses
-sit on the golden side: 0.9264 over 16 fixtures, with `identity_document` the lowest
+the replay, which calls no model. All 12 files equal the expected values, so they
+show nothing about resistance to attack. The lost points
+sit on the golden side: 0.9258 over 16 fixtures, with `identity_document` the lowest
 row at 0.8139 on a single fixture. These walkthroughs document intended behavior;
 passing the two named cases stays unmeasured.
 
@@ -157,7 +158,7 @@ Multilingual prompts need evaluation against labeled documents in the target lan
 
 The next quality evidence should come from the [held-out live evaluation protocol](docs/held-out-live-eval-protocol.md) and an external [SROIE benchmark run](scripts/benchmark_sroie.py); neither run has been done yet.
 The protocol and runner exist; held-out and SROIE performance remain unmeasured.
-Those runs should preserve the input population, scoring method, predictions, and metered cost and latency together.
+Those runs should preserve the input population, scoring method, raw responses, and metered cost and latency together.
 
 ## Optional and feature-flagged extras
 

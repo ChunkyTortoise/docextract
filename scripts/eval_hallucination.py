@@ -23,7 +23,7 @@ measures that the metric catches hallucinations, not only that clean data passes
 
 Fails (exit 1) if:
   * fewer than --min-cases fixtures are scored
-  * the claim-level hallucination rate exceeds --max-rate
+  * the claim-level unsupported-value rate exceeds --max-rate
   * the self-test misses any planted hallucination
 
 Run:  python scripts/eval_hallucination.py [--judge] [--verbose]
@@ -195,7 +195,7 @@ def _judge(cases: list[tuple[dict, dict]]) -> dict:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument(
-        "--max-rate", type=float, default=0.05, help="max claim-level hallucination rate"
+        "--max-rate", type=float, default=0.05, help="max claim-level unsupported-value rate"
     )
     ap.add_argument("--min-cases", type=int, default=28)
     ap.add_argument(
@@ -287,7 +287,7 @@ def main() -> int:
     print(f"engine: {engine}")
     print(
         f"{len(per_case)} cases, {scored} claims scored: faithfulness {1 - rate:.4f}, "
-        f"hallucination rate {rate:.4f} ({unsupported} unsupported); {clean}/{len(per_case)} cases fully grounded"
+        f"unsupported-value rate {rate:.4f} ({unsupported} unsupported); {clean}/{len(per_case)} cases fully grounded"
     )
     print(f"match breakdown: {summary['match_breakdown']}")
     print(f"self-test: caught {caught}/{planted} planted hallucinations")
@@ -304,12 +304,14 @@ def main() -> int:
         print(f"\nFAIL: only {len(per_case)} fixtures scored; need >= {args.min_cases}")
         return 1
     if rate > args.max_rate:
-        print(f"\nFAIL: hallucination rate {rate:.4f} > max {args.max_rate}")
+        print(f"\nFAIL: unsupported-value rate {rate:.4f} > max {args.max_rate}")
         return 1
     if caught != planted:
         print(f"\nFAIL: self-test missed {planted - caught} planted hallucinations: {misses}")
         return 1
-    print(f"\nPASS: hallucination rate {rate:.4f} <= {args.max_rate}; self-test {caught}/{planted}")
+    print(
+        f"\nPASS: unsupported-value rate {rate:.4f} <= {args.max_rate}; self-test {caught}/{planted}"
+    )
     return 0
 
 

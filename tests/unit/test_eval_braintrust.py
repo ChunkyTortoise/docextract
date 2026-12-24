@@ -50,7 +50,7 @@ def test_field_f1_scorer_matches_offline_gate(cases):
         w = row["metadata"]["weight"]
         total_w += w
         acc += s * w
-    assert round(acc / total_w, 4) == 0.9555
+    assert round(acc / total_w, 4) == 0.9551
 
 
 def test_dry_run_returns_zero(cases):

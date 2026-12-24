@@ -9,7 +9,7 @@ DocExtract separates a deterministic, merge-safe offline replay from optional pa
 | Golden authoring corpus | 150 cases (151 lines incl. `_meta`) | Hand-authored extraction inputs and expected outputs |
 | Adversarial authoring corpus | 50 cases (51 lines incl. `_meta`) | Failure-mode and prompt-injection coverage |
 | Offline replay fixtures | 28 cases | Deterministic zero-cost CI signal |
-| Accepted replay baseline | 95.5% | Weighted field-level accuracy over the 28 replay fixtures |
+| Accepted replay baseline | 95.5% | Weighted field score over the 28 fixture files |
 | Held-out live protocol | n/a | Paid live extract on a locked test partition; performance unmeasured |
 
 The 200-case authoring corpus (202 JSONL lines including two metadata rows) is separate from the 28-fixture replay. The published 95.5% result uses only the replay fixtures as its denominator and must not be described as F1 or as a 200-case live-model result.
@@ -24,13 +24,13 @@ The `offline` job in `.github/workflows/eval-gate.yml` runs:
 python scripts/eval_offline_replay.py --floor 0.85
 ```
 
-It loads recorded responses from `autoresearch/golden_responses/`, scores them against expected outputs, and compares the result with `autoresearch/baseline.json`. It requires no model API key and is the merge-safe signal behind the Eval Gate badge.
+It loads the fixture files in `autoresearch/golden_responses/`, scores them against expected outputs, and compares the result with `autoresearch/baseline.json`. It requires no model API key and is the merge-safe signal behind the Eval Gate badge.
 
 ```text
 eval-gated change -> 28 committed fixtures -> offline replay -> baseline comparison -> pass or block
 ```
 
-The committed baseline records weighted field-level accuracy. Critical fields receive twice the weight of noncritical fields. A replay below the configured floor or outside the accepted regression tolerance fails the job.
+The committed baseline holds the weighted field score. Critical fields receive twice the weight of noncritical fields. A replay below the configured floor or outside the accepted regression tolerance fails the job.
 
 Public proof that this job fails on intentionally wrong fixtures (and what was replayed vs skipped) is in [eval-gate-proof.md](eval-gate-proof.md), using [PR #32](https://github.com/ChunkyTortoise/docextract/pull/32).
 
@@ -69,4 +69,4 @@ Before publishing a new metric:
 python scripts/eval_offline_replay.py --floor 0.85
 ```
 
-Expected public interpretation: 95.5% weighted field-level accuracy on 28 committed deterministic replay fixtures, at zero API cost. The 200-case corpus describes authored evaluation coverage, not the measured denominator.
+Expected public interpretation: a regression test for the scorer, on 28 fixture files, with a replay score of 0.9551 at zero API cost. The 200-case corpus describes authored evaluation coverage, not the measured denominator.

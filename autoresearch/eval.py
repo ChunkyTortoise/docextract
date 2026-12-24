@@ -16,7 +16,7 @@ import json
 import sys
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
 # Allow running from repo root without installing the package
 sys.path.insert(0, str(Path(__file__).parent.parent))
@@ -59,10 +59,23 @@ def _string_similarity(a: str, b: str) -> float:
     return 1.0 - _levenshtein(a, b) / max_len
 
 
+def _is_blank(value: Any) -> bool:
+    """True when a value says nothing: null, blank text, or a container of only blanks."""
+    if value is None:
+        return True
+    if isinstance(value, str):
+        return not value.strip()
+    if isinstance(value, dict):
+        return all(_is_blank(v) for v in value.values())
+    if isinstance(value, list):
+        return all(_is_blank(v) for v in value)
+    return False
+
+
 def _score_scalar(extracted: Any, expected: Any) -> float:
     """Score a single non-list field."""
     if expected is None:
-        return 1.0 if extracted is None else 0.5  # null expected — partial credit
+        return 1.0 if _is_blank(extracted) else 0.0  # a value where null was expected is invented
 
     if extracted is None:
         return 0.0  # null when expected
@@ -81,62 +94,124 @@ def _score_scalar(extracted: Any, expected: Any) -> float:
     return _string_similarity(str(extracted).strip(), str(expected).strip())
 
 
-def _score_list_item(extracted_item: dict, expected_item: dict) -> float:
-    """Score one list item against an expected item (best-effort field match)."""
-    if not expected_item:
-        return 1.0
-    scores = []
-    for key, exp_val in expected_item.items():
-        if exp_val is None:
-            continue
-        ext_val = extracted_item.get(key) if extracted_item else None
-        scores.append(_score_scalar(ext_val, exp_val))
-    return sum(scores) / len(scores) if scores else 0.0
+def _score_list_item(extracted_item: Any, expected_item: Any) -> float:
+    """Score one list item against one expected item.
+
+    Each expected non-null value counts once. A value the expected row leaves null or
+    does not have counts as one more wrong value.
+    """
+    if not isinstance(expected_item, dict):
+        return _score_scalar(extracted_item, expected_item)
+    if not isinstance(extracted_item, dict):
+        return 1.0 if not expected_item and _is_blank(extracted_item) else 0.0
+
+    scores = [
+        _score_scalar(extracted_item.get(key), exp_val)
+        for key, exp_val in expected_item.items()
+        if exp_val is not None
+    ]
+    scores += [
+        0.0
+        for key, ext_val in extracted_item.items()
+        if expected_item.get(key) is None and not _is_blank(ext_val)
+    ]
+    if not scores:
+        return 0.0 if expected_item else 1.0
+    return sum(scores) / len(scores)
+
+
+def _best_assignment_total(scores: list[list[float]]) -> float:
+    """Largest total from pairing each row with at most one column (Hungarian method).
+
+    Needs len(rows) <= len(columns). Kept in the standard library so the replay runs
+    with no install.
+    """
+    n, m = len(scores), len(scores[0])
+    row_potential = [0.0] * (n + 1)
+    col_potential = [0.0] * (m + 1)
+    row_of_col = [0] * (m + 1)  # 1-based row matched to each column; 0 means free
+    for row in range(1, n + 1):
+        row_of_col[0] = row
+        col = 0
+        slack = [float("inf")] * (m + 1)
+        came_from = [0] * (m + 1)
+        used = [False] * (m + 1)
+        while row_of_col[col]:
+            used[col] = True
+            current, delta, next_col = row_of_col[col], float("inf"), 0
+            for j in range(1, m + 1):
+                if used[j]:
+                    continue
+                reduced = -scores[current - 1][j - 1] - row_potential[current] - col_potential[j]
+                if reduced < slack[j]:
+                    slack[j], came_from[j] = reduced, col
+                if slack[j] < delta:
+                    delta, next_col = slack[j], j
+            for j in range(m + 1):
+                if used[j]:
+                    row_potential[row_of_col[j]] += delta
+                    col_potential[j] -= delta
+                else:
+                    slack[j] -= delta
+            col = next_col
+        while col:
+            row_of_col[col] = row_of_col[came_from[col]]
+            col = came_from[col]
+    return sum(scores[row_of_col[j] - 1][j - 1] for j in range(1, m + 1) if row_of_col[j])
 
 
 def _score_list(extracted: Any, expected: list) -> float:
-    """Best-pair alignment: each expected item matched to best extracted item."""
+    """One-to-one row matching with the best total, divided by the longer list's length.
+
+    A missing row and an extra row each cost a full row. Blank extracted rows are ignored.
+    """
     if not expected:
-        return 1.0
-    if not extracted or not isinstance(extracted, list):
+        return 1.0 if _is_blank(extracted) else 0.0
+    if not isinstance(extracted, list):
+        return 0.0
+    rows = [row for row in extracted if not _is_blank(row)]
+    if not rows:
         return 0.0
 
-    total = 0.0
-    for exp_item in expected:
-        best = max(
-            (_score_list_item(ext_item, exp_item) for ext_item in extracted),
-            default=0.0,
-        )
-        total += best
-    return total / len(expected)
+    scores = [[_score_list_item(ext, exp) for ext in rows] for exp in expected]
+    if len(expected) > len(rows):
+        scores = [list(col) for col in zip(*scores, strict=True)]
+    return _best_assignment_total(scores) / max(len(expected), len(rows))
+
+
+class FieldScore(NamedTuple):
+    name: str
+    weight: float
+    score: float
+
+
+def score_fields(
+    extracted: dict[str, Any], expected: dict[str, Any], critical_fields: list[str]
+) -> list[FieldScore]:
+    """Score every expected field, then add each unexpected non-blank field as wrong."""
+    fields = []
+    for key, exp_val in expected.items():
+        weight = 2.0 if key in critical_fields else 1.0
+        scorer = _score_list if isinstance(exp_val, list) else _score_scalar
+        fields.append(FieldScore(key, weight, scorer(extracted.get(key), exp_val)))
+    for key, ext_val in extracted.items():
+        if key not in expected and not _is_blank(ext_val):
+            fields.append(FieldScore(key, 1.0, 0.0))
+    return fields
 
 
 def score_extraction(
     extracted: dict[str, Any], expected: dict[str, Any], critical_fields: list[str]
 ) -> float:
-    """Compute weighted field-level accuracy.
+    """Compute the weighted field score.
 
-    Critical fields weighted 2x. Returns scalar 0.0–1.0.
+    Critical fields weighted 2x. Returns scalar 0.0 to 1.0.
     """
-    total_weight = 0.0
-    total_score = 0.0
-
-    for key, exp_val in expected.items():
-        weight = 2.0 if key in critical_fields else 1.0
-
-        if isinstance(exp_val, list):
-            ext_val = extracted.get(key, [])
-            field_score = _score_list(ext_val, exp_val)
-        else:
-            ext_val = extracted.get(key)
-            field_score = _score_scalar(ext_val, exp_val)
-
-        total_weight += weight
-        total_score += weight * field_score
-
+    fields = score_fields(extracted, expected, critical_fields)
+    total_weight = sum(f.weight for f in fields)
     if total_weight == 0:
         return 0.0
-    return total_score / total_weight
+    return sum(f.weight * f.score for f in fields) / total_weight
 
 
 # ---------------------------------------------------------------------------

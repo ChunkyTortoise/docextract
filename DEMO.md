@@ -28,7 +28,7 @@ There is no measured time-to-complete claim for this route. Optional [capture pr
 
 The [invoice](frontend/demo_data/comparison/invoice.html), [contract](frontend/demo_data/comparison/contract.html) and [receipt](frontend/demo_data/comparison/receipt.html) are each a **synthetic comparison sample reconstructed from stored fixture data**. They reproduce all `extracted_data` values from the corresponding `*_sample.json`, including lists. `python scripts/render_comparison_samples.py` regenerates the HTML using the standard library and `frontend/comparison_samples.py`.
 
-Generation date: October 1, 2026. Layout and wording are newly authored. These are not the original processed PDFs, actual transactions or a signed NDA, and are not proof of extraction correctness. Known merchant names are illustrative stored fixture values. No new provider call, confidence calibration or improvement to the separate 95.5% score follows from these documents.
+Generation date: October 1, 2026. Layout and wording are newly authored. These are not the original processed PDFs, actual transactions or a signed NDA, and are not proof of extraction correctness. Known merchant names are illustrative stored fixture values. No new provider call, confidence calibration or improvement to the separate 28-fixture replay score follows from these documents.
 
 ## Configured backend walkthrough
 

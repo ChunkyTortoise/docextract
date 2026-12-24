@@ -1,6 +1,6 @@
-# Error taxonomy: unsupported extracted values
+# Error taxonomy: unsupported fixture values
 
-Source run: `python3 scripts/eval_hallucination.py --verbose` on 2026-11-17, over the 28 committed prediction fixtures in `autoresearch/golden_responses/` (each file stores model id claude-sonnet-4-6; see [eval-boundary.md](eval-boundary.md#prediction-provenance), Prediction provenance). The scorer checks each extracted field value against the document text in `autoresearch/eval_dataset_72.json` and calls no model.
+Source run: `python3 scripts/eval_hallucination.py --verbose` on 2026-11-17, over the 28 fixture files in `autoresearch/golden_responses/`. Their origin is unconfirmed ([fixture provenance](eval-boundary.md#fixture-provenance)), so this describes the files, not a model. The scorer checks each fixture value against the document text in `autoresearch/eval_dataset_72.json` and calls no model.
 
 Result: 482 values scored, 474 grounded (450 exact, 22 within OCR tolerance, 1 by segment match, 1 by token match), 8 unsupported. 24 of 28 cases are fully grounded.
 
@@ -10,7 +10,7 @@ The categories below were assigned by reading each of the 8 unsupported values n
 |---|---|---|---|
 | Merged line items | 4 | `purchase_order_large` | Source rows 5 ("USB-C Hub", qty 10, $350.00) and 6 ("Webcam HD", qty 5, $600.00) became one row: description "USB-C Hub + Webcam HD", quantity 15, unit price 0.0, total 950.0. All four fields of the fabricated row are unsupported. |
 | Wrong number | 2 | `receipt_01`, `purchase_order_01` | Subtotal 21.99 where the receipt says $22.00; line 3 total 650.0 where the purchase order says $675.00. |
-| Name substitution from model knowledge | 1 | `medical_multi_icd` | Medication "Semaglutide" where the record says "Ozempic" (the brand name). The value is plausible but not in the document. |
+| Generic name in place of the printed brand name | 1 | `medical_multi_icd` | Medication "Semaglutide" where the record says "Ozempic" (the brand name). The value is plausible but not in the document. |
 | Paraphrased text field | 1 | `medical_multi_icd` | Diagnosis "Type 2 diabetes with hyperglycemia" where the record says "Type 2 diabetes mellitus with hyperglycemia". |
 
 What each category implies:

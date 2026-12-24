@@ -1,8 +1,10 @@
 # Eval Gate Proof
 
-This note records that the always-on eval gate detects what it claims, using the public intentional-red PR rather than a new red branch. It is CONT-RA6 evidence, not a new accuracy claim.
+The scores quoted here predate the 2026-12-23 scorer change (0.95546 then, 0.95508 now, same fixtures).
 
-Public 95.5% wording stays in the README: measured weighted field-level accuracy on the 28-fixture offline replay.
+This note records that the always-on eval gate detects what it claims, using the public intentional-red PR rather than a new red branch. It is CONT-RA6 evidence, not a new score.
+
+The README reports the replay score as a regression test for the scorer, on 28 fixture files.
 
 ## Public red PR
 
@@ -75,7 +77,7 @@ FAIL: combined F1 0.8432 < floor 0.85
 ##[error]Process completed with exit code 1.
 ```
 
-The `pending_ids_sample` list is omitted and the per-type objects are condensed to one line each; the values are unchanged. Re-run locally on 2026-10-03 from `21d4e802` with the command in [Reproduce](#reproduce): same `FAIL: combined F1 0.8432 < floor 0.85` line. Legacy `f1` keys are weighted field-level accuracy, not F1.
+The `pending_ids_sample` list is omitted and the per-type objects are condensed to one line each; the values are unchanged. Re-run locally on 2026-10-03 from `21d4e802` with the command in [Reproduce](#reproduce): same `FAIL: combined F1 0.8432 < floor 0.85` line. Legacy `f1` keys are the weighted field score, not F1.
 
 Pytest on the same head also executed and failed two fixture-backed tests that require the replay to pass (`test_offline_replay_passes_deterministically`, `test_field_f1_scorer_matches_offline_gate`). That is the `test` job, not the Eval Gate badge driver.
 
@@ -162,5 +164,5 @@ Expect exit 0. This is the fixture-vs-prompt split: the offline gate does not se
 ## What this does not prove
 
 - A live extractor run against the degraded prompt. Those jobs were skipped.
-- A new field-level accuracy number. Public 95.5% remains the 28-fixture baseline on `main`.
+- A model measurement. The 28 fixture files test the scorer and the gate.
 - Held-out freshness of the 28 recorded fixtures. See [eval-boundary.md](eval-boundary.md) for that boundary.

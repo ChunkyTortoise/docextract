@@ -29,13 +29,13 @@ Until a run is logged, held-out live performance stays **unmeasured**.
 
 | Signal | What it is | Denominator | Result status | API cost |
 |---|---|---|---|---|
-| Offline replay | `python scripts/eval_offline_replay.py --floor 0.85` scores committed `autoresearch/golden_responses/*.json` with `score_extraction` | 28 fixtures; `autoresearch/baseline.json` `overall_score` 0.95546 rounded to **Measured 95.5%** | Measured (CI badge) | Zero |
+| Offline replay | `python scripts/eval_offline_replay.py --floor 0.85` scores committed `autoresearch/golden_responses/*.json` with `score_extraction` | 28 fixtures; `autoresearch/baseline.json` `overall_score` 0.95508 | Scorer test only, not a model result (CI badge) | Zero |
 | This held-out live protocol | Live `extract()` on a predeclared untouched test partition; same `score_extraction` rubric | Partition declared before scoring; not the 28 fixtures; not the 202-case authoring inventory | **Unmeasured** until a run is logged | Paid (Anthropic) |
 | Optional Promptfoo / Ragas / LLM-judge | Conditional jobs in `.github/workflows/eval-gate.yml` (`live`) | Authoring JSONL / generated Promptfoo cases | Optional CI; skipped when `ANTHROPIC_API_KEY` is absent; not this protocol | Paid when the key is present |
 
 Do not substitute one row for another:
 
-- Offline replay is the public 95.5% claim. Leave that wording unchanged.
+- The offline replay is a regression test for the scorer, on 28 fixture files of unconfirmed origin. It is not a model result, and a live result does not replace it.
 - Promptfoo / Ragas / LLM-judge are extra CI jobs, not a held-out live grade.
 - This protocol does not replace the badge driver.
 
@@ -128,11 +128,11 @@ Primary metric: **weighted field-level accuracy** from `score_extraction` in `au
 
 Normalization and missing-field rules are not restated here. Use [eval-boundary.md](eval-boundary.md) (section "Scoring: `score_extraction`") as the contract:
 
-- Expected keys only; extra extracted keys ignored
-- Null expected + null extracted: `1.0`; null expected + non-null: `0.5`; non-null expected + null: `0.0`
+- Every expected key is scored; an extra non-blank key scores `0.0` with weight `1.0`
+- Null expected + null extracted: `1.0`; null expected + any other value: `0.0`; non-null expected + null: `0.0`
 - Numerics: 1% relative tolerance (`0` is exact match only)
 - Strings: `.strip()` then normalized Levenshtein
-- Lists: best-pair alignment over expected items
+- Lists: rows matched one to one for the highest total, divided by the longer list's length
 
 Case-level overall for a run uses the same weight mean as replay: `sum(case.weight * case.score) / sum(case.weight)`.
 
@@ -211,9 +211,9 @@ Also keep stdout/stderr of the command.
 
 After the artifact exists:
 
-1. Update METRICS-SOT and `docs/portfolio-metrics.yaml` with a **new** row (new `id`, not a rewrite of `extraction_accuracy` 95.5%). Set `status: measured` only for the held-out live run.
+1. Update METRICS-SOT and `docs/portfolio-metrics.yaml` with a **new** row (new `id`, not a rewrite of the replay row `extraction_accuracy`). Set `status: measured` only for the held-out live run.
 2. Cayman types **yes** to publish the number.
-3. Only then mention the number in README / site copy. Do not change the existing **Measured 95.5%** 28-fixture claim. That claim stays the offline replay result.
+3. Only then mention the number in README / site copy. Do not mix it with the replay score.
 
 Until those three happen, every surface keeps:
 
