@@ -43,11 +43,18 @@ async def _extract_pdf(path: Path, doc_type: str) -> tuple[dict, list[str]]:
     if not content.text.strip():
         raise InputError(f"{path.name}: no text could be read")
     result = await extract(content.text, doc_type)
+    if not result.schema_valid:
+        # Data that fails the schema is not a document with no lines.
+        reasons = "; ".join(result.validation_errors) or "no reason was given"
+        raise InputError(
+            f"{path.name}: could not be read as the {doc_type.replace('_', ' ')}: "
+            f"the extracted data did not fit the schema ({reasons})"
+        )
     warnings = []
     limit = prompt_config.params.extract_text_limit
     if content.metadata.get("truncated") or len(content.text) > limit:
         warnings.append(f"{path.name} is too long to read in full, so lines may be missing")
-    if not result.schema_valid or result.confidence < LOW_CONFIDENCE:
+    if result.confidence < LOW_CONFIDENCE:
         warnings.append(f"{path.name} was read with low confidence ({result.confidence:.2f})")
     return result.data, warnings
 
@@ -71,7 +78,9 @@ def load(path: Path, doc_type: str, schema: type[SchemaT]) -> tuple[SchemaT, lis
     except InputError:
         raise
     except Exception as exc:  # any reader or provider failure must not look like a difference
-        raise InputError(f"{path.name}: could not be read as the {label}: {exc}") from exc
+        # Instructor's own message repeats every raw answer; its cause is the short reason.
+        reason = exc.__cause__ if getattr(exc, "failed_attempts", None) else exc
+        raise InputError(f"{path.name}: could not be read as the {label}: {reason}") from exc
 
 
 def main() -> int:

@@ -6,7 +6,8 @@
 
 - **Invoice and purchase order comparison.** `scripts/compare_invoice_po.py` lists price, quantity
   and missing-line differences as CSV, from extracted JSON or from PDFs. It never approves an
-  invoice, and undecided invoice lines are marked for a person.
+  invoice, and undecided invoice lines are marked for a person, including one item code with
+  conflicting sizes or descriptions. A PDF that cannot be read into the schema is an error (exit 2).
 
 ### Changed
 

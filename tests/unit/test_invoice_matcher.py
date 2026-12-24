@@ -479,3 +479,100 @@ def test_unbilled_order_lines_under_one_code_name_every_item():
     result = run([], [item("MISC", "Red hat"), item("MISC", "Copper pipe")])
     assert statuses(result) == [Status.NOT_ON_INVOICE]
     assert "Copper pipe" in result.lines[0].note
+
+
+@pytest.mark.parametrize(
+    ("invoiced", "ordered"),
+    [
+        ("DRL-1.5", "DRL-15"),
+        ("DRL-.5", "DRL-5"),
+        ("A-1-10", "A-11-0"),
+        ("P 100-200", "P100200"),
+        ("R1/2", "R1.2"),
+    ],
+)
+def test_codes_that_differ_inside_a_number_are_checked(invoiced, ordered):
+    result = run([item(invoiced)], [item(ordered)])
+    assert statuses(result) == [Status.CHECK]
+    assert invoiced in result.lines[0].note and ordered in result.lines[0].note
+
+
+@pytest.mark.parametrize(
+    ("invoiced", "ordered"), [("ct_100 200", "CT-100-200"), ("A 1 B", "a-1-b"), ("7.5-X", "7.5X")]
+)
+def test_codes_written_with_other_separators_are_the_same(invoiced, ordered):
+    assert statuses(run([item(invoiced)], [item(ordered)])) == [Status.MATCH]
+
+
+@pytest.mark.parametrize(
+    ("invoiced", "ordered"),
+    [
+        ("Drill bit 1.5 mm", "Drill bit 15 mm"),
+        ("Drill bit .5 mm", "Drill bit 5 mm"),
+        ("Drill bit 5 mm", "Drill bit 5 in"),
+        ("Labels roll of 100", "Labels roll of 1000"),
+        ("Red hat", "Red hat, box of 12"),
+        ("Pipe 10 ft 6 in", "Steel pipe 6 ft 10 in"),
+        ("Bolt 8 x 10", "Bolt 10 x 8"),
+        ("Red hat", "Red scarf"),
+    ],
+)
+def test_one_code_with_conflicting_descriptions_is_checked(invoiced, ordered):
+    for first, second in ((invoiced, ordered), (ordered, invoiced)):
+        result = run([item("MISC", first)], [item("MISC", second)])
+        assert statuses(result) == [Status.CHECK]
+        assert first in result.lines[0].note and second in result.lines[0].note
+
+
+@pytest.mark.parametrize(
+    ("invoiced", "ordered"),
+    [
+        ("Brass zipper 7in", "Metal zipper 7 in, brass"),
+        ("Bolt 10 zinc", "Bolt, zinc, 10 mm"),
+        ("Bolt 10 zinc", "Bolt 10 mm zinc"),
+        ("Zinc bolt M8", None),
+    ],
+)
+def test_one_code_with_more_detail_on_one_side_is_the_same_item(invoiced, ordered):
+    for first, second in ((invoiced, ordered), (ordered, invoiced)):
+        assert statuses(run([item("Z", first)], [item("Z", second)])) == [Status.MATCH]
+
+
+@pytest.mark.parametrize("failure", ["returned as invalid", "raised"])
+@pytest.mark.parametrize("bad", ["invoice", "purchase_order"])
+def test_pdf_that_never_validates_is_an_error_not_a_difference(
+    tmp_path, monkeypatch, capsys, bad, failure
+):
+    from instructor.core.exceptions import FailedAttempt, InstructorRetryException
+
+    from app.services import claude_extractor
+    from scripts import compare_invoice_po
+
+    async def fake_extract(text, doc_type, *args, **kwargs):
+        if doc_type != bad:
+            data = json.loads((SAMPLES / f"{doc_type}.json").read_text())
+            return claude_extractor.ExtractionResult(data=data, confidence=1.0)
+        if failure == "raised":
+            # Instructor puts every raw answer in its own message; the cause says what was wrong.
+            reason = ValueError("no valid answer")
+            attempt = FailedAttempt(attempt_number=1, exception=reason, completion="raw answer")
+            raise InstructorRetryException(
+                "raw answer", n_attempts=1, total_usage=0, failed_attempts=[attempt]
+            ) from reason
+        return claude_extractor.ExtractionResult(
+            data={}, confidence=0.0, schema_valid=False, validation_errors=["no valid answer"]
+        )
+
+    monkeypatch.setattr(claude_extractor, "extract", fake_extract)
+    for name in ("invoice", "purchase_order"):
+        _pdf(tmp_path / f"{name}.pdf", f"Sample {name} for Example Wholesale Co, cotton twill")
+    out = tmp_path / "out.csv"
+    argv = ["compare", str(tmp_path / "invoice.pdf"), str(tmp_path / "purchase_order.pdf")]
+    monkeypatch.setattr(sys, "argv", [*argv, "--out", str(out)])
+
+    assert compare_invoice_po.main() == 2
+    error = capsys.readouterr().err
+    assert f"{bad}.pdf: could not be read as the {bad.replace('_', ' ')}" in error
+    assert "no valid answer" in error
+    assert "raw answer" not in error
+    assert not out.exists()

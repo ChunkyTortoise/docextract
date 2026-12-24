@@ -2,9 +2,10 @@
 
 Pure functions, no model call and no database. The result is a list of differences for a
 person to review; nothing here approves or pays an invoice. An invoice line that cannot be
-decided (an unread value, two possible order lines, a similar but different description) is
-reported as ``Status.CHECK``, never as a match. An order line that such a line could belong
-to is not simply missing, so its note says so.
+decided (an unread value, two possible order lines, a similar but different description, one
+item code with conflicting descriptions) is reported as ``Status.CHECK``, never as a match.
+Under one item code, extra words on one side only are read as more detail. An order line that
+an undecided line could belong to is not simply missing, so its note says so.
 """
 
 from __future__ import annotations
@@ -50,10 +51,6 @@ class _Line:
     @property
     def sku_key(self) -> str:
         return _sku_key(self.sku)
-
-    @property
-    def tokens(self) -> Counter[str]:
-        return _tokens(self.description)
 
 
 @dataclass
@@ -109,6 +106,16 @@ def _sku_key(sku: str | None) -> str:
     return "" if key in _PLACEHOLDER_CODES else key
 
 
+def _written_code(sku: str) -> str:
+    """The code without case, spaces and hyphens, except a separator between two digits.
+
+    _sku_key drops all punctuation to find candidates, so 1.5 and 15 share a key. Lines whose
+    written codes differ may be different items.
+    """
+    text = re.sub(r"[\s_\-\u2010-\u2015]+", " ", sku.casefold())
+    return re.sub(r"(?<!\d) | (?!\d)", "", text)
+
+
 def _tokens(text: str | None) -> Counter[str]:
     return Counter(_words(text))
 
@@ -153,6 +160,26 @@ def _similarity(first: str, second: str) -> float:
     }:
         return 0.0
     return (a & b).total() / (a | b).total()
+
+
+def _descriptions_conflict(first: str, second: str) -> bool:
+    """True when two descriptions of one item code may name different items or sizes.
+
+    Words on one side only are more detail. It is a conflict when each side has a word the
+    other lacks, when the numbers differ, or when a shared number has another unit.
+    """
+    a, b = set(_words(first)), set(_words(second))
+    if not a or not b:
+        return False
+    if not (a <= b or b <= a):
+        return True
+    sizes_a, sizes_b = _sizes(first), _sizes(second)
+    if [number for number, _ in sizes_a] != [number for number, _ in sizes_b]:
+        return True
+    return any(
+        unit_a != unit_b and unit_a in b and unit_b in a
+        for (_, unit_a), (_, unit_b) in zip(sizes_a, sizes_b, strict=True)
+    )
 
 
 def _group(items: Iterable[LineItem]) -> list[_Line]:
@@ -203,9 +230,16 @@ def _group(items: Iterable[LineItem]) -> list[_Line]:
 def _compare_pair(inv: _Line, po: _Line, matched_by: str, tolerance: Decimal) -> LineComparison:
     notes = [f"invoice {p}" for p in inv.problems] + [f"order {p}" for p in po.problems]
     undecided = False
-    if matched_by == "sku" and inv.tokens and po.tokens and not inv.tokens & po.tokens:
-        undecided = True
-        notes.append("same item code, but the descriptions share no words")
+    if matched_by == "sku":
+        if _written_code(inv.sku) != _written_code(po.sku):
+            undecided = True
+            notes.append(f"item codes are written differently: {inv.sku!r} and {po.sku!r}")
+        if _descriptions_conflict(inv.description, po.description):
+            undecided = True
+            notes.append(
+                "same item code, but the descriptions may name different items: "
+                f"{inv.description!r} and {po.description!r}"
+            )
 
     price_differs = quantity_differs = False
     if inv.unit_price is None or po.unit_price is None:
