@@ -203,7 +203,7 @@ def score_fields(
 def score_extraction(
     extracted: dict[str, Any], expected: dict[str, Any], critical_fields: list[str]
 ) -> float:
-    """Compute weighted field-level accuracy.
+    """Compute the weighted field score.
 
     Critical fields weighted 2x. Returns scalar 0.0 to 1.0.
     """

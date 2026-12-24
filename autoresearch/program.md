@@ -3,7 +3,7 @@
 ## Mission
 Maximize extraction accuracy on 6 real-world document types by mutating `autoresearch/prompts.yaml` one change at a time, running the eval harness, and keeping improvements.
 
-**Target metric:** weighted field-level accuracy (0.0-1.0). Higher is better.
+**Target metric:** weighted field score (0.0-1.0). Higher is better.
 **Eval command:** `python -m autoresearch.eval`
 **One cycle:** ~20 seconds, ~$0.03.
 

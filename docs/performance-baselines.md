@@ -52,13 +52,13 @@ Prices are Anthropic list prices checked 2026-12-23. The workload behind the per
 
 ## Model Comparison: Evidence Status
 
-No committed paired Sonnet/Haiku run establishes comparative accuracy, completeness, hallucination rate, latency or cost. The extraction replay is a score of frozen prediction fixtures, not a live model comparison.
+No committed paired Sonnet/Haiku run establishes comparative accuracy, completeness, hallucination rate, latency or cost. The extraction replay is a regression test for the scorer on fixture files, not a live model comparison.
 
 The default configuration uses Haiku-first classification and Sonnet-first extraction with fallback. This describes routing intent, not observed traffic allocation or a quantified accuracy tradeoff. Runtime judging uses a separate Gemini-first, Claude-fallback path and is disabled by default.
 
 ## Extraction Score by Document Type
 
-Use the [README results and methodology](../README.md#methodology--limits) and [evidence note](retrieval-extraction-evidence.md) for the current weighted field-level replay score and per-type counts. Do not combine the replay population with the separate eval authoring corpus or treat it as a live-model accuracy estimate.
+Use the [README results and methodology](../README.md#methodology--limits) and [evidence note](retrieval-extraction-evidence.md) for the current replay score and per-type counts. Do not combine the replay population with the separate eval authoring corpus or treat it as a live-model accuracy estimate.
 
 ## Error Budget
 

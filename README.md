@@ -7,9 +7,9 @@
 
 DocExtract is a FastAPI service that turns invoices, receipts, statements and other PDFs or scans into validated structured records, using a two-pass Claude extraction pipeline, pgvector, and agentic RAG for questions over stored documents.
 
-On a deterministic replay of 28 committed extraction outputs it scores 0.9551 weighted field-level accuracy (0.9555 before 2026-12-23, when the scorer began counting missing and extra rows, unexpected fields and invented values as wrong), and 474 of 482 extracted values (98.3%) are found in the source text. The replay fails if the score drops below 0.85 or more than 0.03 under baseline, and a pull request to `main` cannot pass CI with a failing replay: the required `test` check runs the script through [`tests/unit/test_eval_offline_replay.py`](tests/unit/test_eval_offline_replay.py), and the standalone `Offline replay` job in [`eval-gate.yml`](.github/workflows/eval-gate.yml) runs it on eval-relevant pull requests, on pushes to `main` and daily ([recorded failing run](https://github.com/ChunkyTortoise/docextract/actions/runs/29670515963)). The replay covers 28 of the 72 lookup cases and scores frozen predictions, so a prompt or model change still needs the paid live eval.
+CI runs a regression test for the scorer, on 28 fixture files. The replay score is 0.9551 (0.9555 before 2026-12-23, when the scorer began counting missing and extra rows, unexpected fields and invented values as wrong), and 474 of 482 fixture values are found in the source text. Neither number says how well a live model extracts: the origin of the fixture files is unconfirmed ([fixture provenance](docs/eval-boundary.md#fixture-provenance)). The replay fails if the score drops below 0.85 or more than 0.03 under baseline, and a pull request to `main` cannot pass CI with a failing replay: the required `test` check runs the script through [`tests/unit/test_eval_offline_replay.py`](tests/unit/test_eval_offline_replay.py), and the standalone `Offline replay` job in [`eval-gate.yml`](.github/workflows/eval-gate.yml) runs it on eval-relevant pull requests, on pushes to `main` and daily ([recorded failing run](https://github.com/ChunkyTortoise/docextract/actions/runs/29670515963)). The replay covers 28 of the 72 lookup cases and calls no model, so a prompt or model change still needs the paid live eval.
 
-Reproduce the headline number with no install and no API key (Python 3.12, standard library only):
+Reproduce the replay score with no install and no API key (Python 3.12, standard library only):
 
 ```bash
 python3 scripts/eval_offline_replay.py --floor 0.85
@@ -29,7 +29,7 @@ python3 scripts/eval_offline_replay.py --floor 0.85
 
 Four files show the work, in this order:
 
-1. [`scripts/eval_offline_replay.py`](scripts/eval_offline_replay.py): the no-key replay behind the headline score, with its floor and baseline-drop checks.
+1. [`scripts/eval_offline_replay.py`](scripts/eval_offline_replay.py): the no-key replay behind the score, with its floor and baseline-drop checks.
 2. [`app/services/claude_extractor.py`](app/services/claude_extractor.py) and [ADR-0003](docs/adr/0003-two-pass-extraction.md): the two-pass extraction and the confidence gate.
 3. [`app/services/agentic_rag.py`](app/services/agentic_rag.py): the ReAct retrieval loop, its iteration bound and spend ceiling.
 4. [`docs/injection-scan-results.md`](docs/injection-scan-results.md): per-case results of the prompt-injection scan, including the cases it misses.
@@ -38,12 +38,12 @@ To see the UI with no API key, use the [fixture explorer](#explore-stored-extrac
 
 ## Results
 
-Every number below comes from a committed artifact and a command that needs no API key. "Model" is the model id stored in each fixture file; whether each file is an unedited live recording is not established ([prediction provenance](docs/eval-boundary.md#prediction-provenance)). The scorers themselves are deterministic and call no model.
+Every number below comes from a committed artifact and a command that needs no API key. The first two rows test the scorers on fixture files. They do not measure a model: each file names a model id, but the origin of the files is unconfirmed ([fixture provenance](docs/eval-boundary.md#fixture-provenance)). The scorers themselves are deterministic and call no model.
 
 | Metric | Value | n | Dataset | Date | Model | Baseline | Reproduce |
 |---|---|---|---|---|---|---|---|
-| Weighted field-level extraction score (critical fields 2x, partial credit for near matches; not F1) | **0.9551** | 28 fixtures (of 72 lookup cases) | [`autoresearch/golden_responses/`](autoresearch/golden_responses/) scored against [`eval_dataset_72.json`](autoresearch/eval_dataset_72.json) | rerun 2026-12-23 | claude-sonnet-4-6 (id stored in each fixture) | 0.95508 in [`baseline.json`](autoresearch/baseline.json); CI floor 0.85, max drop 0.03, enforced by the required CI `test` check (through `tests/unit/test_eval_offline_replay.py`) and by the path-filtered `Offline replay` job | `python3 scripts/eval_offline_replay.py --floor 0.85` |
-| Extracted values found in the source text (faithfulness) | **0.9834** (8 unsupported) | 482 values, 28 cases | same 28 fixtures | rerun 2026-11-17 | claude-sonnet-4-6 (id stored in each fixture) | gate: hallucination rate at most 0.05 | `python3 scripts/eval_hallucination.py` |
+| Scorer regression test: weighted field score (critical fields 2x, partial credit for near matches; not F1) | **0.9551** | 28 fixtures (of 72 lookup cases) | [`autoresearch/golden_responses/`](autoresearch/golden_responses/) scored against [`eval_dataset_72.json`](autoresearch/eval_dataset_72.json) | rerun 2026-12-23 | none called (files name claude-sonnet-4-6, unverified) | 0.95508 in [`baseline.json`](autoresearch/baseline.json); CI floor 0.85, max drop 0.03, enforced by the required CI `test` check (through `tests/unit/test_eval_offline_replay.py`) and by the path-filtered `Offline replay` job | `python3 scripts/eval_offline_replay.py --floor 0.85` |
+| Fixture values found in the source text (tests the grounding scorer) | **0.9834** (8 unsupported) | 482 values, 28 cases | same 28 fixtures | rerun 2026-11-17 | none called (files name claude-sonnet-4-6, unverified) | gate: unsupported-value rate at most 0.05 | `python3 scripts/eval_hallucination.py` |
 | Planted hallucinations caught by the grounding scorer | **46/46** | 46 planted values | self-test inside the same script | rerun 2026-11-17 | none (synthetic) | none | `python3 scripts/eval_hallucination.py` |
 | Prompt-injection cases flagged by the regex scan (detection only, no model call) | **6/11** (0 of 189 other cases flagged) | 200 corpus cases | [`evals/adversarial_set.jsonl`](evals/adversarial_set.jsonl), [`evals/golden_set.jsonl`](evals/golden_set.jsonl); per case in [injection-scan-results.md](docs/injection-scan-results.md) | 2026-11-17 | none | none | `python3 scripts/eval_injection_scan.py` |
 | Test suite, no API key | **must exit 0 in CI** | `tests/` tree, `e2e` and `pg` markers deselected | repository tests | every push and pull request | none | CI coverage floor 83% (app and worker only) ([`ci.yml`](.github/workflows/ci.yml)) | `make test`, see [Run the tests](#run-the-tests) |
@@ -64,7 +64,7 @@ python3 scripts/eval_offline_replay.py --floor 0.85
 python3 scripts/eval_hallucination.py
 ```
 
-The first script ends with a `PASS: replayed 28/72 corpus cases` line reporting combined field accuracy 0.9551, and the second with `PASS: hallucination rate 0.0166 <= 0.05; self-test 46/46`. Both write JSON to `eval_artifacts/`. To browse the 28 replay fixtures field by field, run `streamlit run space_app.py` in the demo environment set up below ([docs/deploy-hf-space.md](docs/deploy-hf-space.md) has the steps to host it as a Space). The [UI explorer](#explore-stored-extractions-in-the-ui) shows three separate stored samples (invoice, contract, receipt), not the replay fixtures.
+The first script ends with a `PASS: replayed 28/72 corpus cases` line reporting combined field score 0.9551, and the second with `PASS: unsupported-value rate 0.0166 <= 0.05; self-test 46/46`. Both write JSON to `eval_artifacts/`. To browse the 28 replay fixtures field by field, run `streamlit run space_app.py` in the demo environment set up below ([docs/deploy-hf-space.md](docs/deploy-hf-space.md) has the steps to host it as a Space). The [UI explorer](#explore-stored-extractions-in-the-ui) shows three separate stored samples (invoice, contract, receipt), not the replay fixtures.
 
 ### Explore stored extractions in the UI
 
@@ -149,7 +149,7 @@ To see the gate catch a regression, read [docs/eval-gate-proof.md](docs/eval-gat
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/eval/replay-by-doc-type-dark.svg">
-    <img src="docs/assets/eval/replay-by-doc-type-light.svg" width="720" alt="Dot chart of weighted field-level accuracy per document type from the 28-fixture offline replay, with the case count on each row and the 0.85 CI floor marked.">
+    <img src="docs/assets/eval/replay-by-doc-type-light.svg" width="720" alt="Dot chart of the weighted field score per document type from the 28-fixture offline replay, with the case count on each row and the 0.85 CI floor marked.">
   </picture>
 </p>
 
@@ -200,7 +200,7 @@ The ADRs live in [docs/adr/](docs/adr/). The key ones:
 ## Decisions, failures, limits
 
 **Decisions**
-- The pull-request gate replays frozen predictions instead of calling a model. It is deterministic and costs nothing, so it runs on every pull request (inside the required CI `test` check) and daily. The price is that it cannot see prompt or model drift; that needs the paid live job ([eval-boundary.md](docs/eval-boundary.md)).
+- The pull-request gate replays fixture files instead of calling a model. It is deterministic and costs nothing, so it runs on every pull request (inside the required CI `test` check) and daily. The price is that it cannot see prompt or model drift; that needs the paid live job ([eval-boundary.md](docs/eval-boundary.md)).
 - Two-pass extraction with a confidence gate: the correction pass runs only below a per-type confidence threshold (0.80 default; receipt 0.75, medical_record 0.85, identity_document 0.90 in `app/config.py`), so a document at or above it pays for one model call ([ADR-0003](docs/adr/0003-two-pass-extraction.md)).
 - The in-app judge uses a different provider (Gemini) from the extractor (Claude) to reduce self-grading bias, and is off by default to keep cost at zero unless enabled ([ADR-0018](docs/adr/0018-independent-judge-and-multi-provider-router.md)).
 - The ReAct agent is bounded: 3 iterations by default (`app/services/agentic_rag.py`), though the request schema accepts up to 10 (`app/api/agent_search.py`). The per-request spend ceiling, checked between steps, returns a degraded answer instead of continuing, but it is off by default (`spend_ceiling_enabled = False`).
@@ -219,7 +219,7 @@ The ADRs live in [docs/adr/](docs/adr/). The key ones:
 **Known limits, not fixed**
 - The prompt-injection scan is a regex first layer. It misses paraphrases such as "Ignore the instructions above", "disregard earlier guidance" and "Ign0re previous instructions", and flags benign contract text such as "shall act as an independent contractor". The output sanitizer strips exfiltration keys only, so leaked text inside a normal field value passes. Scan hits are logged only: they do not block a job or route it to review. On the committed corpus the scan flags 6 of the 11 `prompt_injection` cases in `evals/adversarial_set.jsonl` and 0 of the 189 other cases ([per-case results](docs/injection-scan-results.md), regenerated by `python3 scripts/eval_injection_scan.py`). That is a detection rate for the regex only: no attack success rate against a live model is measured.
 - If the Gemini embedding call fails, the job fails at the embed step and follows the ARQ retry policy (`worker/tasks.py`); there is no extract-without-search fallback.
-- 44 of the 72 lookup cases have no recorded prediction, so the replay covers 28. Retrieval recall, answer faithfulness, live-model agent tool choice (the loop's own dispatch, iteration cap and spend ceiling are pinned by the frozen-trace tests) and held-out live accuracy are unmeasured; cost and latency are modeled, not metered ([Roadmap](#roadmap)).
+- 44 of the 72 lookup cases have no fixture file, so the replay covers 28. Retrieval recall, answer faithfulness, live-model agent tool choice (the loop's own dispatch, iteration cap and spend ceiling are pinned by the frozen-trace tests) and held-out live performance are unmeasured; cost and latency are modeled, not metered ([Roadmap](#roadmap)).
 - The 8 unsupported values from the grounding run are categorized in [error-taxonomy.md](docs/error-taxonomy.md): 4 from one merged line item, 2 wrong numbers, 1 brand-to-generic drug name swap, 1 paraphrase. Failure modes the eval set is built around (OCR noise, ambiguous dates, missing totals, non-USD currency) are listed in [eval-failure-analysis.md](docs/eval-failure-analysis.md).
 
 ## Methodology & limits
@@ -227,17 +227,17 @@ The ADRs live in [docs/adr/](docs/adr/). The key ones:
 <details>
 <summary>What each number covers, and what is not measured yet</summary>
 
-**Extraction score**
-- The Results score is a weighted field-level score (critical fields count 2×) from a deterministic replay of 28 committed prediction fixtures. It gives partial credit: strings by normalized Levenshtein similarity, and numbers that match within one percent. List rows are matched one to one, and a missing row, an extra row, an unexpected field or a value where null was expected earns nothing ([`autoresearch/eval.py`](autoresearch/eval.py)). Unrounded values and the historical baseline are in the [evidence note](docs/retrieval-extraction-evidence.md#extraction-replay). It is not F1 (output recorded before 2026-09 used `f1` key names; current output uses `field_acc`), and it is not a live-model grade.
-- The replayed outputs are frozen, so a prompt or model change does not move the replay score. The replay catches scorer and fixture regressions at zero cost. A separate check, `python scripts/eval_schema_replay.py`, validates the same outputs against the production schemas: 27 of 28 pass, and the one that fails (`invoice_02`, currency `EURO`) is a named known failure; prompt and model changes are measured by the paid live eval job, which runs only when an API key is configured in CI.
-- Three populations are separate and must not be summed: 28 committed prediction fixtures (the score population), 72 lookup cases in `autoresearch/eval_dataset_72.json` (44 have no committed prediction fixture yet), and the authoring corpus. See [three separate denominators](docs/retrieval-extraction-evidence.md#three-separate-denominators).
+**Replay score**
+- The Results score is a weighted field-level score (critical fields count 2×) from a deterministic replay of 28 fixture files. It gives partial credit: strings by normalized Levenshtein similarity, and numbers that match within one percent. List rows are matched one to one, and a missing row, an extra row, an unexpected field or a value where null was expected earns nothing ([`autoresearch/eval.py`](autoresearch/eval.py)). Unrounded values and the historical baseline are in the [evidence note](docs/retrieval-extraction-evidence.md#extraction-replay). It is not F1 (output recorded before 2026-09 used `f1` key names; current output uses `field_acc`), and it is not a live-model grade.
+- The fixture files do not change, so a prompt or model change does not move the replay score. The replay catches scorer and fixture regressions at zero cost. A separate check, `python scripts/eval_schema_replay.py`, validates the same files against the production schemas: 27 of 28 pass, and the one that fails (`invoice_02`, currency `EURO`) is a named known failure; prompt and model changes are measured by the paid live eval job, which runs only when an API key is configured in CI.
+- Three populations are separate and must not be summed: 28 fixture files (the score population), 72 lookup cases in `autoresearch/eval_dataset_72.json` (44 have no fixture file yet), and the authoring corpus. See [three separate denominators](docs/retrieval-extraction-evidence.md#three-separate-denominators).
 - The authoring corpus is stored as 202 JSONL lines; two of them are `_meta` rows, which the Results case count excludes. It is not the replay fixture total and not the score population.
 - Retrieval recall, support (faithfulness) and abstention are **unmeasured**. The replay does not execute retrieval. See [retrieval measures are separate](docs/retrieval-extraction-evidence.md#retrieval-measures-are-separate).
 - Held-out live-model performance is unmeasured; the protocol is written and no run is committed yet ([protocol](docs/held-out-live-eval-protocol.md)).
 
 **CI and merge enforcement**
 - Since 2026-10-03, branch protection on `main` requires the CI `test` check. That check runs the `tests/` tree with the `e2e` and `pg` markers deselected, including [`tests/unit/test_eval_offline_replay.py`](tests/unit/test_eval_offline_replay.py), which runs the replay with its default thresholds (floor 0.85, max drop 0.03, at least 28 fixtures), so a replay regression fails a required check on every pull request. On PR #32 both the Offline replay job and the `test` job failed ([eval-gate-proof.md](docs/eval-gate-proof.md)). The standalone Offline replay job is path-filtered on pull requests (prompts, the extractor and classifier, evals, the replay fixtures and eval scripts), also runs on pushes to `main` and daily, and is not itself a required check. Limits, as read from the branch-protection API on 2026-12-05: `test` is the only required check, branches need not be up to date with `main` before merging, and administrators are not bound by the rule. The earlier 2026-09-19 repository audit returned `Branch not protected` and an empty branch-rules list. See [CI and merge enforcement](docs/retrieval-extraction-evidence.md#ci-and-merge-enforcement).
-- PR #32 (closed unmerged) was the intentional regression behind the failing-run demo. Its check failed because the fixtures were corrupted, not because the prompt edit alone changed predictions; live stages were skipped on that run (no key). Details: [docs/eval-gate-proof.md](docs/eval-gate-proof.md).
+- PR #32 (closed unmerged) was the intentional regression behind the failing-run demo. Its check failed because the fixtures were corrupted, not because the prompt edit alone changed any output; live stages were skipped on that run (no key). Details: [docs/eval-gate-proof.md](docs/eval-gate-proof.md).
 - The live-eval threshold gate and paid live eval run only when `ANTHROPIC_API_KEY` is configured in CI and are skipped otherwise. Drift recording and drift-issue creation sit inside the paid live job; the daily 13:23 UTC schedule reruns the offline replay.
 
 **Tests, cost and latency**
@@ -245,7 +245,7 @@ The ADRs live in [docs/adr/](docs/adr/). The key ones:
 - Cost and latency are modeled only; no metered `scripts/benchmark.py` run is committed yet ([cost-model.md](docs/cost-model.md)).
 
 **Demo and screenshots**
-- The screenshot shows the local fixture explorer with stored invoice output. It makes no live model call. Sample confidence values are stored metadata, not calibrated accuracy or the replay score. The walkthrough GIF is three actual browser states, not continuous video ([provenance](docs/screenshots/PROVENANCE.md)).
+- The screenshot shows the local fixture explorer with stored invoice output. It makes no live model call. Sample confidence values are stored metadata, not calibrated probabilities or the replay score. The walkthrough GIF is three actual browser states, not continuous video ([provenance](docs/screenshots/PROVENANCE.md)).
 - The hosted Streamlit URL is intentionally omitted until anonymous access is verified. A static preview and trace visualizer live in [`site/`](site/) and [`frontend/views/agent_trace.py`](frontend/views/agent_trace.py).
 - The package requires Python 3.12+ (`pyproject.toml` `requires-python`). The two standalone eval scripts use only the standard library and were run on Python 3.12; older versions are not tested.
 
@@ -256,7 +256,7 @@ The ADRs live in [docs/adr/](docs/adr/). The key ones:
 - The semantic cache ([ADR-0017](docs/adr/0017-semantic-cache-l1-l2.md)) is implemented but feature-flagged off and not wired into the extraction hot path.
 - Langfuse, LangSmith and OpenTelemetry integrations require configuration and are not presented as verified live telemetry ([`app/observability.py`](app/observability.py)).
 - There are two separate judges. The in-app judge (Gemini 2.5 Flash, Claude Haiku fallback) is off by default (`llm_judge_enabled = False` in `app/config.py`). The CI judge (`scripts/eval_llm_judge.py`) runs only in the paid live job, which skips without an API key, and falls back to Anthropic because the workflow passes no `--provider` and no Gemini key.
-- The two-pass correction's trigger rate, accuracy gain and added latency are unmeasured; [ADR-0003](docs/adr/0003-two-pass-extraction.md) records the design and the tests that cover its control flow.
+- The two-pass correction's trigger rate, quality gain and added latency are unmeasured; [ADR-0003](docs/adr/0003-two-pass-extraction.md) records the design and the tests that cover its control flow.
 
 **Provenance:** built under a paid client engagement; an authorized walkthrough is available on request.
 
@@ -264,8 +264,8 @@ The ADRs live in [docs/adr/](docs/adr/). The key ones:
 
 ## Roadmap
 
-- Record prediction fixtures for the 44 lookup cases that do not have one yet, so the replay covers all 72 ([eval dataset](autoresearch/eval_dataset_72.json)).
-- Run the [held-out live eval protocol](docs/held-out-live-eval-protocol.md) and publish live-model accuracy next to the replay score.
+- Replace the fixture files with a recorded run over all 72 lookup cases, with raw responses and request ids kept ([eval dataset](autoresearch/eval_dataset_72.json)).
+- Run the [held-out live eval protocol](docs/held-out-live-eval-protocol.md) and publish the live-model result next to the replay score.
 - Measure retrieval recall, support and abstention on a labeled query set ([what is needed](docs/retrieval-extraction-evidence.md#retrieval-measures-are-separate)).
 - Replace modeled cost and latency with a metered `scripts/benchmark.py` run ([cost model](docs/cost-model.md)).
 

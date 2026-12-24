@@ -31,7 +31,7 @@ app_file: space_app.py
 license: mit
 ---
 
-Re-scores frozen document-extraction outputs committed to the DocExtract repository.
+A regression test for the DocExtract scorer, on 28 fixture files from the repository.
 No model calls and no API key. Source: https://github.com/ChunkyTortoise/docextract
 MD
 

@@ -1,10 +1,10 @@
-"""Check every stored prediction against the production schema for its document type.
+"""Check every fixture file against the production schema for its document type.
 
 The offline replay (`scripts/eval_offline_replay.py`) scores values with the standard
 library only, so it cannot load the Pydantic schemas. This script does that half and needs
 the project's dependencies. It makes no network call.
 
-A prediction that fails and is not named in KNOWN_FAILURES exits 1. So does a named failure
+A file that fails and is not named in KNOWN_FAILURES exits 1. So does a named failure
 that starts to pass, which keeps the list from going stale.
 
 Run: python scripts/eval_schema_replay.py
@@ -28,7 +28,7 @@ DATASET = REPO / "autoresearch" / "eval_dataset_72.json"
 FIXTURE_DIR = REPO / "autoresearch" / "golden_responses"
 MIN_CASES = 28
 
-# The stored predictions are evidence, so a failing one is named here and never edited to pass.
+# The fixture files are evidence, so a failing one is named here and never edited to pass.
 KNOWN_FAILURES = {"invoice_02": "currency is EURO, which is not a CurrencyCode value"}
 
 
@@ -62,7 +62,7 @@ def main(argv: list[str] | None = None) -> int:
 
     problems = []
     if len(rows) < MIN_CASES:
-        problems.append(f"only {len(rows)} stored predictions found, expected {MIN_CASES}")
+        problems.append(f"only {len(rows)} fixture files found, expected {MIN_CASES}")
     if new := sorted(set(failed) - set(KNOWN_FAILURES)):
         problems.append(f"new schema failures: {', '.join(new)}")
     if stale := sorted(set(KNOWN_FAILURES) - set(failed)):
