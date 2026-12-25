@@ -50,12 +50,12 @@ def _review_record_form(record_id: str, demo_mode: bool) -> None:
             new_value = st.text_input(
                 key.replace("_", " ").title(),
                 value=shown,
-                key=f"field_{key}",
+                key=f"field_{record_id}_{key}",
             )
             if new_value != shown:
                 corrections[key] = new_value
 
-        reviewer_notes = st.text_area("Reviewer Notes")
+        reviewer_notes = st.text_area("Reviewer Notes", key=f"direct_notes_{record_id}")
 
         st.divider()
         if demo_mode:
