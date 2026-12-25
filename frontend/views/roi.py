@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import os
-from datetime import date, timedelta
+from datetime import date, datetime, time, timedelta
 
 import plotly.graph_objects as go
 import streamlit as st
@@ -27,7 +27,8 @@ def render() -> None:
         interval = st.selectbox("Interval", ["week", "month"], index=0)
 
     date_from_str = date_from.isoformat() if date_from else None
-    date_to_str = date_to.isoformat() if date_to else None
+    # A bare date means midnight to the API, which would leave out the last day.
+    date_to_str = datetime.combine(date_to, time.max).isoformat() if date_to else None
 
     try:
         kpis = api.get_roi_summary(date_from=date_from_str, date_to=date_to_str)["kpis"]

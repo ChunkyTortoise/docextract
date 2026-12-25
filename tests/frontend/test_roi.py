@@ -1,12 +1,19 @@
-"""ROI page, run with Streamlit's AppTest on responses built from the API's own models."""
+"""ROI page, run with Streamlit's AppTest.
+
+Most tests use responses built from the API's own models; the date range runs on the real app.
+"""
 
 from __future__ import annotations
 
+import asyncio
 import json
+from datetime import UTC, date, datetime, time, timedelta
 
 import pytest
+from sqlalchemy import select
 from streamlit.testing.v1 import AppTest
 
+from app.models.job import ExtractionJob
 from app.schemas.responses import (
     KPIs,
     ReportListResponse,
@@ -111,3 +118,25 @@ def test_report_generation_is_disabled_in_demo_mode(serve, monkeypatch):
 
     assert "Report generation is disabled in demo mode." in [info.value for info in app.info]
     assert "Generate Report" not in [button.label for button in app.button]
+
+
+async def test_default_range_covers_all_of_today(
+    frontend_api, db_session, seed_stale_review_items, monkeypatch
+):
+    monkeypatch.setenv("DEMO_MODE", "")
+    await seed_stale_review_items(n_stale=0, n_fresh=3)
+    noon_today = datetime.combine(date.today(), time(12), UTC)
+    jobs = (await db_session.execute(select(ExtractionJob))).scalars().all()
+    for job, created_at in zip(
+        jobs, [noon_today, noon_today, noon_today + timedelta(days=1)], strict=True
+    ):
+        job.status = "completed"
+        job.created_at = created_at
+    await db_session.commit()
+
+    app = await asyncio.to_thread(AppTest.from_function(_page).run, timeout=20)
+
+    assert not app.exception and not app.error and not app.warning
+    assert next(m.value for m in app.metric if m.label == "Jobs Completed") == "2"
+    traces = [json.loads(chart.proto.spec)["data"][0] for chart in app.get("plotly_chart")]
+    assert sum(traces[0]["y"]) == pytest.approx(2 * 8 / 60 * 35, abs=0.01)

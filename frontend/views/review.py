@@ -46,12 +46,13 @@ def _review_record_form(record_id: str, demo_mode: bool) -> None:
         for key, value in current_data.items():
             if key.startswith("_") or isinstance(value, list | dict):
                 continue
+            shown = str(value) if value is not None else ""
             new_value = st.text_input(
                 key.replace("_", " ").title(),
-                value=str(value) if value is not None else "",
+                value=shown,
                 key=f"field_{key}",
             )
-            if new_value != str(value or ""):
+            if new_value != shown:
                 corrections[key] = new_value
 
         reviewer_notes = st.text_area("Reviewer Notes")
@@ -62,7 +63,7 @@ def _review_record_form(record_id: str, demo_mode: bool) -> None:
             return
         col1, col2 = st.columns(2)
         with col1:
-            if st.button("Approve", type="primary"):
+            if st.button("Approve", type="primary", key=f"direct_approve_{record_id}"):
                 with st.spinner("Submitting review..."):
                     try:
                         api.review_record(
@@ -76,7 +77,7 @@ def _review_record_form(record_id: str, demo_mode: bool) -> None:
                     except Exception as e:
                         st.error(f"Review failed: {e}")
         with col2:
-            if st.button("Reject", type="secondary"):
+            if st.button("Reject", type="secondary", key=f"direct_reject_{record_id}"):
                 with st.spinner("Submitting review..."):
                     try:
                         api.review_record(
@@ -94,7 +95,7 @@ def _review_record_form(record_id: str, demo_mode: bool) -> None:
         st.caption("Extraction quality feedback")
         col_up, col_down, _ = st.columns([1, 1, 4])
         with col_up:
-            if st.button("👍 Good extraction", key=f"fb_pos_{record_id}"):
+            if st.button("👍 Good extraction", key=f"direct_fb_pos_{record_id}"):
                 try:
                     api.submit_feedback(
                         record_id,
@@ -105,7 +106,7 @@ def _review_record_form(record_id: str, demo_mode: bool) -> None:
                 except Exception:
                     st.warning("Feedback unavailable")
         with col_down:
-            if st.button("👎 Poor extraction", key=f"fb_neg_{record_id}"):
+            if st.button("👎 Poor extraction", key=f"direct_fb_neg_{record_id}"):
                 try:
                     api.submit_feedback(
                         record_id,
@@ -265,12 +266,13 @@ def render() -> None:
                             for key, value in extracted.items():
                                 if key.startswith("_") or isinstance(value, list | dict):
                                     continue
+                                shown = str(value) if value is not None else ""
                                 new_val = st.text_input(
                                     key.replace("_", " ").title(),
-                                    value=str(value) if value is not None else "",
+                                    value=shown,
                                     key=f"qfield_{item_id}_{key}",
                                 )
-                                if new_val != str(value or ""):
+                                if new_val != shown:
                                     corrections[key] = new_val
 
                             notes = st.text_area("Reviewer Notes", key=f"qnotes_{item_id}")
