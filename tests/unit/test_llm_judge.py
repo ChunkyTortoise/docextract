@@ -6,6 +6,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
+from app.config import settings
 from app.services.llm_judge import JudgeResult, LLMJudge, _parse_judge_json
 
 # ---------------------------------------------------------------------------
@@ -208,6 +209,71 @@ class TestGracefulDegradation:
             result = await judge.evaluate("q", "a", ["ctx"], "rubric")
 
         assert result is None
+
+
+# ---------------------------------------------------------------------------
+# Replies without a usable score
+# ---------------------------------------------------------------------------
+
+
+UNSCORED_REPLIES = [
+    '{"reasoning": "no score given", "passed": true, "evidence": []}',
+    '{"score": null, "reasoning": "r", "evidence": []}',
+    '{"score": "high", "reasoning": "r", "evidence": []}',
+    '{"score": true, "reasoning": "r", "evidence": []}',
+    '{"score": NaN, "reasoning": "r", "evidence": []}',
+    '{"score": Infinity, "reasoning": "r", "evidence": []}',
+    "not json",
+]
+
+
+class TestUnscoredReply:
+    @staticmethod
+    def _judge(monkeypatch, *, claude_reply: str, gemini_reply: str | None = None) -> LLMJudge:
+        monkeypatch.setattr(settings, "llm_judge_enabled", True)
+        judge = LLMJudge()
+        judge._claude_client = MagicMock()
+        judge._claude_client.messages.create = AsyncMock(return_value=_make_response(claude_reply))
+        gemini = None
+        if gemini_reply is not None:
+            gemini = MagicMock()
+            gemini.generate = AsyncMock(return_value=_make_response(gemini_reply))
+        monkeypatch.setattr(judge, "_get_gemini_client", lambda: gemini)
+        return judge
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("reply", UNSCORED_REPLIES)
+    async def test_claude_reply_without_usable_score_is_a_failed_call(self, monkeypatch, reply):
+        judge = self._judge(monkeypatch, claude_reply=reply)
+
+        assert await judge.evaluate("q", "a", ["ctx"], "rubric") is None
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("reply", UNSCORED_REPLIES)
+    async def test_gemini_reply_without_usable_score_falls_back_to_claude(
+        self, monkeypatch, reply
+    ):
+        judge = self._judge(monkeypatch, gemini_reply=reply, claude_reply=_judge_json(0.8))
+
+        result = await judge.evaluate("q", "a", ["ctx"], "rubric")
+
+        assert result is not None
+        assert result.score == 0.8
+        assert result.judge_model == settings.classification_models[0]
+
+    @pytest.mark.asyncio
+    async def test_zero_is_a_usable_score(self, monkeypatch):
+        judge = self._judge(
+            monkeypatch,
+            gemini_reply=_judge_json(0.0, passed=False),
+            claude_reply=_judge_json(0.8),
+        )
+
+        result = await judge.evaluate("q", "a", ["ctx"], "rubric")
+
+        assert result is not None
+        assert result.score == 0.0
+        judge._claude_client.messages.create.assert_not_awaited()
 
 
 # ---------------------------------------------------------------------------

@@ -416,7 +416,7 @@ async def _process(db: AsyncSession, redis: aioredis.Redis, job_id: str) -> dict
     # 10% LLM-judge quality sampling — fire-and-forget, non-blocking.
     # Post-commit side effects: a queue hiccup here must never turn a committed
     # success into a job failure.
-    if hash(job_id) % 10 == 0:
+    if settings.llm_judge_enabled and hash(job_id) % 10 == 0:
         try:
             await redis.enqueue_job("judge_extraction_sample", job_id=job_id)
             logger.debug("Enqueued LLM judge sampling for job %s", job_id)

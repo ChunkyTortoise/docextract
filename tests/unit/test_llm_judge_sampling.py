@@ -5,6 +5,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
+from app.config import settings
 from worker.judge_tasks import _score_to_int, judge_extraction_sample
 
 # ---------------------------------------------------------------------------
@@ -102,32 +103,50 @@ async def test_judge_sample_writes_eval_log() -> None:
     mock_db.commit.assert_called_once()
 
 
-async def test_judge_sample_neutral_default_when_judge_returns_none() -> None:
-    """When LLMJudge returns None (disabled/error), dimensions default to 3."""
-    fake_job = MagicMock()
+@pytest.mark.parametrize("failed_position", [1, 2, 3, 4])
+async def test_judge_sample_writes_no_row_when_a_dimension_is_unscored(
+    failed_position: int, caplog
+) -> None:
+    """One dimension without a verdict means no row, and no further judge calls."""
     fake_record = MagicMock()
-    fake_record.job_id = "job-002"
     fake_record.raw_text = "text"
     fake_record.extracted_data = {}
     fake_record.document_type = "invoice"
+    mock_db = _make_mock_db(MagicMock(), fake_record)
 
-    mock_db = _make_mock_db(fake_job, fake_record)
-
+    results: list[MagicMock | None] = [_make_judge_result(0.9) for _ in range(4)]
+    results[failed_position - 1] = None
     mock_judge = MagicMock()
-    mock_judge.evaluate = AsyncMock(return_value=None)
+    mock_judge.evaluate = AsyncMock(side_effect=results)
 
     with (
+        caplog.at_level("INFO", logger="worker.judge_tasks"),
         patch("worker.judge_tasks.AsyncSessionLocal", return_value=mock_db),
-        patch("app.models.database.AsyncSessionLocal", return_value=mock_db),
         patch("worker.judge_tasks.LLMJudge", return_value=mock_judge),
     ):
         await judge_extraction_sample({}, "job-002")
 
-    eval_log_arg = mock_db.add.call_args[0][0]
-    assert eval_log_arg.completeness == 3
-    assert eval_log_arg.field_accuracy == 3
-    # composite = (3+3+3+3) / (5*4) = 0.6
-    assert eval_log_arg.composite == pytest.approx(0.6, abs=0.001)
+    mock_db.add.assert_not_called()
+    mock_db.commit.assert_not_awaited()
+    assert mock_judge.evaluate.await_count == failed_position
+    assert len(caplog.records) == 1
+    assert "job-002 not scored" in caplog.text
+
+
+async def test_judge_sample_queued_before_judge_was_disabled_writes_no_row(monkeypatch) -> None:
+    """The real judge returns no verdict when the setting is off, so nothing is stored."""
+    monkeypatch.setattr(settings, "llm_judge_enabled", False)
+    fake_record = MagicMock()
+    fake_record.raw_text = "text"
+    fake_record.extracted_data = {}
+    fake_record.document_type = "invoice"
+    mock_db = _make_mock_db(MagicMock(), fake_record)
+
+    with patch("worker.judge_tasks.AsyncSessionLocal", return_value=mock_db):
+        await judge_extraction_sample({}, "job-003")
+
+    mock_db.add.assert_not_called()
+    mock_db.commit.assert_not_awaited()
 
 
 async def test_judge_sample_skips_when_job_not_found() -> None:
