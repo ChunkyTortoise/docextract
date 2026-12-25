@@ -1,8 +1,9 @@
 """ARQ task: LLM-as-judge quality sampling (10% of completed jobs).
 
-Called by process_document when hash(job_id) % 10 == 0. Loads the completed
-extraction record, evaluates it across 4 quality dimensions with LLMJudge, and
-writes the result to the eval_log table. Failures are logged and swallowed —
+Queued by process_document when the judge is enabled and hash(job_id) % 10 == 0.
+Loads the completed extraction record, evaluates it across 4 quality dimensions
+with LLMJudge, and writes a row to the eval_log table only when every dimension
+was scored. Failures are logged and swallowed:
 the sampling task must not affect the main job outcome.
 """
 
@@ -86,8 +87,12 @@ async def judge_extraction_sample(ctx: dict[str, Any], job_id: str) -> None:
                     contexts=[source_text[:2000]],
                     rubric=rubric,
                 )
-                # Default to neutral (3) when judge is disabled or call fails
-                dimension_scores[dim] = _score_to_int(judge_result.score) if judge_result else 3
+                if judge_result is None:
+                    logger.warning(
+                        "judge_extraction_sample: job %s not scored, no verdict for %s", job_id, dim
+                    )
+                    return
+                dimension_scores[dim] = _score_to_int(judge_result.score)
 
             composite = sum(dimension_scores.values()) / (5.0 * len(dimension_scores))
 
