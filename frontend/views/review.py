@@ -15,7 +15,7 @@ DOCUMENT_TYPES = [
     "Identity Document",
     "Medical Record",
 ]
-QUEUE_STATUSES = ["All", "pending", "claimed", "approved", "rejected"]
+QUEUE_STATUSES = ["All", "pending_review", "claimed", "approved", "corrected"]
 
 
 def _review_record_form(record_id: str, demo_mode: bool) -> None:
@@ -32,7 +32,9 @@ def _review_record_form(record_id: str, demo_mode: bool) -> None:
             conf = record.get("confidence_score", 0)
             st.metric("Confidence", f"{conf:.1%}")
         with col3:
-            st.metric("Status", record.get("review_status") or "Pending")
+            st.metric(
+                "Status", (record["validation_status"] or "pending").replace("_", " ").title()
+            )
 
         st.subheader("Edit Extracted Data")
 
@@ -131,14 +133,13 @@ def render() -> None:
             metrics = api.get_review_metrics()
             col1, col2, col3, col4 = st.columns(4)
             with col1:
-                st.metric("Pending", metrics.get("pending", 0))
+                st.metric("Pending", metrics["queue"]["pending"])
             with col2:
-                st.metric("Claimed", metrics.get("claimed", 0))
+                st.metric("Claimed", metrics["queue"]["claimed"])
             with col3:
-                st.metric("Total Open", metrics.get("total_open", 0))
+                st.metric("Total Open", metrics["queue"]["total_open"])
             with col4:
-                sla_rate = metrics.get("sla_breach_rate", 0)
-                st.metric("SLA Breach Rate", f"{sla_rate:.1%}")
+                st.metric("SLA Breach Rate", f"{metrics['sla']['breach_rate']:.1%}")
         except Exception as e:
             st.warning(f"Could not load queue metrics: {e}")
 
@@ -205,7 +206,7 @@ def render() -> None:
                         action_col1, action_col2, action_col3 = st.columns(3)
 
                         with action_col1:
-                            if item_status == "pending":
+                            if item_status == "pending_review":
                                 if st.button("Claim", type="primary"):
                                     try:
                                         api.claim_review_item(item_id)
@@ -259,7 +260,7 @@ def render() -> None:
                         # Corrections form
                         if st.session_state.get("correcting_item") == item_id:
                             st.subheader("Corrections")
-                            extracted = item.get("extracted_data") or {}
+                            extracted = api.get_record(item_id)["extracted_data"] or {}
                             corrections: dict = {}
                             for key, value in extracted.items():
                                 if key.startswith("_") or isinstance(value, list | dict):
