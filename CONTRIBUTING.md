@@ -44,7 +44,7 @@ make eval           # full suite: Promptfoo, Ragas, LLM judge, offline replay, t
 
 1. `app/schemas/document_types.py`: add the schema class, a `DocumentType` member and a `DOCUMENT_TYPE_MAP` entry.
 2. `app/services/classifier.py`: add the type string to `DOCUMENT_TYPES`, the enum the classify tool accepts.
-3. `app/services/prompt_config.py`: add a one-line description to `_DEFAULT_CLASSIFY_PROMPT`, the prompt the classifier sends by default.
+3. `autoresearch/prompts.yaml`: add a one-line description to the type list in `classify_prompt`. The app loads this file, so this is the prompt the classifier sends. Make the same change to `_DEFAULT_CLASSIFY_PROMPT` in `app/services/prompt_config.py`, the fallback used when the file is missing or unreadable.
 4. `app/config.py`: add a `confidence_thresholds` entry for the type.
 5. `app/services/validator.py`: write `_validate_<type>` and register it in the `validators` dict inside `validate()`. A type with no entry gets no business-rule checks.
 6. `evals/golden_set.jsonl`: add cases as described under "Adding New Cases" in `evals/README.md`.
