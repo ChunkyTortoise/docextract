@@ -186,9 +186,94 @@ async def test_direct_review_sends_only_edited_fields(
     app.session_state["current_record_id"] = record_id
     await asyncio.to_thread(app.run, timeout=20)
 
-    app.text_input(key="field_vendor").set_value("y")
+    app.text_input(key=f"field_{record_id}_vendor").set_value("y")
     await asyncio.to_thread(_button(app, "Approve").click().run, timeout=20)
 
     assert not app.exception and not app.error
     record = await db_session.get(ExtractedRecord, record_id, populate_existing=True)
     assert record.corrected_data == {"vendor": "y"}
+
+
+async def _open_direct_review(app: AppTest, record_id: str) -> None:
+    [box] = [box for box in app.text_input if box.label == "Enter Record ID to review"]
+    box.set_value(record_id)
+    await asyncio.to_thread(app.run, timeout=20)
+
+
+def _amount_box(app: AppTest):
+    [box] = [box for box in app.text_input if box.label == "Amount"]
+    return box
+
+
+async def _open_second_record_after_typing(
+    db_session, seed_stale_review_items, *, amount: str | None = None, notes: str | None = None
+) -> tuple[AppTest, str]:
+    """Type into the form for one record, then open another without submitting."""
+    first_id, second_id = await seed_stale_review_items(n_stale=0, n_fresh=2)
+    second = await db_session.get(ExtractedRecord, second_id)
+    second.extracted_data = {"amount": "999.00"}
+    await db_session.commit()
+    app = await asyncio.to_thread(AppTest.from_function(_page).run, timeout=20)
+
+    await _open_direct_review(app, first_id)
+    if amount is not None:
+        _amount_box(app).set_value(amount)
+    if notes is not None:
+        app.text_area[0].set_value(notes)
+    await asyncio.to_thread(app.run, timeout=20)
+    await _open_direct_review(app, second_id)
+    return app, second_id
+
+
+async def test_direct_review_does_not_carry_a_typed_value_to_the_next_record(
+    frontend_api, db_session, seed_stale_review_items, monkeypatch
+):
+    monkeypatch.setenv("DEMO_MODE", "")
+    app, second_id = await _open_second_record_after_typing(
+        db_session, seed_stale_review_items, amount="150.00"
+    )
+    shown = _amount_box(app).value
+
+    await asyncio.to_thread(_button(app, "Approve").click().run, timeout=20)
+
+    assert not app.exception and not app.error
+    record = await db_session.get(ExtractedRecord, second_id, populate_existing=True)
+    assert record.validation_status == "approved"
+    assert (shown, record.corrected_data) == ("999.00", None)
+
+
+async def test_direct_review_does_not_carry_typed_notes_to_the_next_record(
+    frontend_api, db_session, seed_stale_review_items, monkeypatch
+):
+    monkeypatch.setenv("DEMO_MODE", "")
+    app, second_id = await _open_second_record_after_typing(
+        db_session, seed_stale_review_items, notes="checked against the first PDF"
+    )
+    shown = app.text_area[0].value
+
+    await asyncio.to_thread(_button(app, "Approve").click().run, timeout=20)
+
+    assert not app.exception and not app.error
+    record = await db_session.get(ExtractedRecord, second_id, populate_existing=True)
+    assert record.validation_status == "approved"
+    assert (shown, record.reviewer_notes) == ("", None)
+
+
+async def test_direct_review_keeps_earlier_corrections(
+    frontend_api, db_session, seed_stale_review_items, monkeypatch
+):
+    monkeypatch.setenv("DEMO_MODE", "")
+    [record_id] = await seed_stale_review_items(n_stale=0, n_fresh=1)
+    record = await db_session.get(ExtractedRecord, record_id)
+    record.extracted_data = {"vendor": "x", "amount": "100.00"}
+    record.corrected_data = {"vendor": "y", "amount": "110.00"}
+    await db_session.commit()
+    app = await asyncio.to_thread(AppTest.from_function(_page).run, timeout=20)
+    await _open_direct_review(app, record_id)
+
+    _amount_box(app).set_value("120.00")
+    await asyncio.to_thread(_button(app, "Approve").click().run, timeout=20)
+
+    assert not app.exception and not app.error
+    record = await db_session.get(ExtractedRecord, record_id, populate_existing=True)
+    assert record.corrected_data == {"vendor": "y", "amount": "120.00"}

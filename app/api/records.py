@@ -271,8 +271,10 @@ async def review_record(
     record.needs_review = False
 
     if review.corrections:
+        # Reviewers send only the fields they changed, so keep earlier corrections.
+        corrections = {**(record.corrected_data or {}), **review.corrections}
         record.corrected_data = (
-            redact_pii(review.corrections) if settings.pii_redaction_enabled else review.corrections
+            redact_pii(corrections) if settings.pii_redaction_enabled else corrections
         )
     if review.reviewer_notes:
         record.reviewer_notes = (
