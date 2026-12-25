@@ -1,239 +1,194 @@
-"""Tests for Sprint 4: review queue page and API client functions.
+"""Review page, run with Streamlit's AppTest against the real API app."""
 
-Streamlit is not installed in the test venv, so we mock the `streamlit` module
-via sys.modules before importing any frontend code.
-"""
 from __future__ import annotations
 
-import sys
-from unittest.mock import MagicMock, patch
+import asyncio
+from types import SimpleNamespace
 
-import httpx
 import pytest
+import streamlit
+from streamlit.testing.v1 import AppTest
 
-# ---------------------------------------------------------------------------
-# Streamlit sys.modules stub
-# ---------------------------------------------------------------------------
-
-def _make_st_stub(session_state: dict | None = None) -> MagicMock:
-    stub = MagicMock(name="streamlit")
-
-    class _SS(dict):
-        def __getattr__(self, key):
-            return self.get(key)
-
-        def __setattr__(self, key, val):
-            self[key] = val
-
-    stub.session_state = _SS(session_state or {})
-    stub.secrets = {}
-    stub.columns.side_effect = lambda n, **kw: [MagicMock() for _ in range(n if isinstance(n, int) else len(n))]
-    # tabs returns context managers
-    tab_ctx = MagicMock()
-    tab_ctx.__enter__ = MagicMock(return_value=MagicMock())
-    tab_ctx.__exit__ = MagicMock(return_value=False)
-    stub.tabs.return_value = [tab_ctx, tab_ctx]
-    return stub
+from app.models.record import ExtractedRecord
 
 
-# Mock missing frontend deps (must happen before any frontend import)
-sys.modules.setdefault("pandas", MagicMock())
+def _page() -> None:
+    from frontend.views import review
+
+    review.render()
 
 
-# ---------------------------------------------------------------------------
-# API client: review queue functions
-# ---------------------------------------------------------------------------
-
-class TestReviewQueueApiClient:
-    def setup_method(self):
-        sys.modules.pop("frontend.api_client", None)
-        sys.modules.setdefault("streamlit", _make_st_stub())
-
-    def _mock_get_client(self, response_data: dict | None = None) -> MagicMock:
-        mock_response = MagicMock()
-        mock_response.json.return_value = response_data or {}
-        mock_response.raise_for_status = MagicMock()
-        mock_client = MagicMock()
-        mock_client.__enter__ = MagicMock(return_value=mock_client)
-        mock_client.__exit__ = MagicMock(return_value=False)
-        mock_client.get.return_value = mock_response
-        mock_client.post.return_value = mock_response
-        return mock_client
-
-    def test_get_review_items_hits_correct_endpoint(self):
-        """get_review_items GETs /review/queue."""
-        mock_client = self._mock_get_client({"items": [], "total": 0})
-
-        with patch("frontend.api_client.get_client", return_value=mock_client):
-            from frontend.api_client import get_review_items
-            get_review_items()
-
-        assert mock_client.get.call_args[0][0] == "/review/queue"
-
-    def test_get_review_items_passes_filters(self):
-        """get_review_items passes status, doc_type, page params."""
-        mock_client = self._mock_get_client({"items": []})
-
-        with patch("frontend.api_client.get_client", return_value=mock_client):
-            from frontend.api_client import get_review_items
-            get_review_items(status="pending", doc_type="invoice", page=2, page_size=10)
-
-        params = mock_client.get.call_args[1]["params"]
-        assert params["status"] == "pending"
-        assert params["doc_type"] == "invoice"
-        assert params["page"] == 2
-        assert params["page_size"] == 10
-
-    def test_claim_review_item_posts_to_correct_endpoint(self):
-        """claim_review_item POSTs to /review/queue/{id}/claim."""
-        mock_client = self._mock_get_client({"status": "claimed"})
-
-        with patch("frontend.api_client.get_client", return_value=mock_client):
-            from frontend.api_client import claim_review_item
-            claim_review_item("item-1")
-
-        mock_client.post.assert_called_once_with("/review/queue/item-1/claim")
-
-    def test_approve_review_item_posts_to_correct_endpoint(self):
-        """approve_review_item POSTs to /review/queue/{id}/approve."""
-        mock_client = self._mock_get_client({"status": "approved"})
-
-        with patch("frontend.api_client.get_client", return_value=mock_client):
-            from frontend.api_client import approve_review_item
-            approve_review_item("item-2")
-
-        mock_client.post.assert_called_once_with("/review/queue/item-2/approve")
-
-    def test_correct_review_item_posts_corrections(self):
-        """correct_review_item POSTs corrections payload to /review/queue/{id}/correct."""
-        mock_client = self._mock_get_client({"status": "corrected"})
-        corrections = {"total": "100.00", "vendor": "ACME"}
-
-        with patch("frontend.api_client.get_client", return_value=mock_client):
-            from frontend.api_client import correct_review_item
-            correct_review_item("item-3", corrections, reviewer_notes="looks good")
-
-        mock_client.post.assert_called_once()
-        call_kwargs = mock_client.post.call_args
-        assert call_kwargs[0][0] == "/review/queue/item-3/correct"
-        payload = call_kwargs[1]["json"]
-        assert payload["corrections"] == corrections
-        assert payload["reviewer_notes"] == "looks good"
-
-    def test_get_review_metrics_hits_correct_endpoint(self):
-        """get_review_metrics GETs /review/metrics."""
-        mock_client = self._mock_get_client({"pending": 5, "claimed": 2})
-
-        with patch("frontend.api_client.get_client", return_value=mock_client):
-            from frontend.api_client import get_review_metrics
-            result = get_review_metrics(stale_after_hours=48)
-
-        assert mock_client.get.call_args[0][0] == "/review/metrics"
-        assert mock_client.get.call_args[1]["params"]["stale_after_hours"] == 48
-        assert result["pending"] == 5
-
-    def test_review_queue_api_raises_on_http_error(self):
-        """Review queue functions propagate HTTP errors."""
-        mock_response = MagicMock()
-        mock_response.raise_for_status.side_effect = httpx.HTTPStatusError(
-            "403", request=MagicMock(), response=MagicMock()
-        )
-        mock_client = MagicMock()
-        mock_client.__enter__ = MagicMock(return_value=mock_client)
-        mock_client.__exit__ = MagicMock(return_value=False)
-        mock_client.get.return_value = mock_response
-
-        with patch("frontend.api_client.get_client", return_value=mock_client):
-            from frontend.api_client import get_review_items
-            with pytest.raises(httpx.HTTPStatusError):
-                get_review_items()
+def _button(app: AppTest, label: str):
+    [button] = [button for button in app.button if button.label == label]
+    return button
 
 
-# ---------------------------------------------------------------------------
-# Review page render tests
-# ---------------------------------------------------------------------------
+@pytest.fixture
+def first_row_selected(monkeypatch):
+    """AppTest cannot click a dataframe row, so report the first row as selected."""
+    selected = SimpleNamespace(selection=SimpleNamespace(rows=[0]))
+    monkeypatch.setattr(streamlit, "dataframe", lambda *args, **kwargs: selected)
 
-class TestReviewPageRender:
-    def setup_method(self):
-        sys.modules.pop("frontend.views.review", None)
-        sys.modules.pop("frontend.api_client", None)
 
-    def _render(self, demo_mode: bool, mock_api: MagicMock, st_stub: MagicMock) -> None:
-        sys.modules["streamlit"] = st_stub
-        import importlib
+async def test_queue_metrics_and_items_are_shown(
+    frontend_api, seed_stale_review_items, monkeypatch
+):
+    monkeypatch.setenv("DEMO_MODE", "")
+    [claimed_id, *_] = await seed_stale_review_items(n_stale=1, n_fresh=3)
+    await asyncio.to_thread(frontend_api.claim_review_item, claimed_id)
 
-        import frontend.views.review as mod
-        importlib.reload(mod)
-        env = {"DEMO_MODE": "true" if demo_mode else "false"}
-        with patch.dict("os.environ", env):
-            with patch.object(mod, "api", mock_api):
-                mod.render()
+    app = await asyncio.to_thread(AppTest.from_function(_page).run, timeout=20)
 
-    def _make_mock_api(self, queue_items: list | None = None) -> MagicMock:
-        mock_api = MagicMock()
-        mock_api.get_review_metrics.return_value = {
-            "pending": 3,
-            "claimed": 1,
-            "total_open": 4,
-            "sla_breach_rate": 0.1,
-        }
-        mock_api.get_review_items.return_value = {
-            "items": queue_items or [],
-            "total": len(queue_items or []),
-        }
-        return mock_api
+    assert not app.exception and not app.error and not app.warning
+    assert {m.label: m.value for m in app.metric} == {
+        "Pending": "3",
+        "Claimed": "1",
+        "Total Open": "4",
+        "SLA Breach Rate": "25.0%",
+    }
+    assert sorted(app.dataframe[0].value["status"]) == ["claimed"] + ["pending_review"] * 3
 
-    def test_metrics_section_rendered(self):
-        """Queue metrics (Pending, Claimed, etc.) are shown."""
-        st = _make_st_stub()
-        st.text_input.return_value = ""
-        st.selectbox.side_effect = ["All", "All"]
-        st.number_input.return_value = 1
-        mock_api = self._make_mock_api()
 
-        self._render(demo_mode=False, mock_api=mock_api, st_stub=st)
+async def test_api_accepts_every_status_filter(frontend_api, monkeypatch):
+    monkeypatch.setenv("DEMO_MODE", "")
+    app = await asyncio.to_thread(AppTest.from_function(_page).run, timeout=20)
+    options = app.selectbox(key="q_status").options
+    assert len(options) > 1
 
-        mock_api.get_review_metrics.assert_called_once()
-        st.metric.assert_called()
+    for option in options:
+        app.selectbox(key="q_status").set_value(option)
+        await asyncio.to_thread(app.run, timeout=20)
+        assert not app.error, f"{option}: {app.error[0].value}"
 
-    def test_queue_table_rendered_with_mock_items(self):
-        """DataTable is rendered when queue has items."""
-        items = [
-            {
-                "id": "item-1",
-                "document_type": "invoice",
-                "confidence_score": 0.85,
-                "status": "pending",
-                "assignee": None,
-                "created_at": "2026-03-01T00:00:00",
-            }
-        ]
-        st = _make_st_stub()
-        st.text_input.return_value = ""
-        st.selectbox.side_effect = ["All", "All"]
-        st.number_input.return_value = 1
-        sel = MagicMock()
-        sel.selection.rows = []
-        st.dataframe.return_value = sel
-        mock_api = self._make_mock_api(queue_items=items)
 
-        self._render(demo_mode=False, mock_api=mock_api, st_stub=st)
+async def test_item_can_be_claimed_and_corrected(
+    frontend_api, db_session, seed_stale_review_items, first_row_selected, monkeypatch
+):
+    monkeypatch.setenv("DEMO_MODE", "")
+    [record_id] = await seed_stale_review_items(n_stale=0, n_fresh=1)
+    app = await asyncio.to_thread(AppTest.from_function(_page).run, timeout=20)
 
-        mock_api.get_review_items.assert_called_once()
-        st.dataframe.assert_called()
+    await asyncio.to_thread(_button(app, "Claim").click().run, timeout=20)
+    await asyncio.to_thread(_button(app, "Correct & Submit").click().run, timeout=20)
+    app.text_input(key=f"qfield_{record_id}_amount").set_value("120.00")
+    await asyncio.to_thread(_button(app, "Submit Corrections").click().run, timeout=20)
 
-    def test_demo_mode_disables_action_buttons(self):
-        """In demo mode, action buttons show info message instead."""
-        st = _make_st_stub()
-        st.text_input.return_value = ""
-        st.selectbox.side_effect = ["All", "All"]
-        st.number_input.return_value = 1
-        mock_api = self._make_mock_api()
+    assert not app.exception and not app.error
+    record = await db_session.get(ExtractedRecord, record_id, populate_existing=True)
+    assert record.validation_status == "corrected"
+    assert record.corrected_data == {"amount": "120.00"}
 
-        self._render(demo_mode=True, mock_api=mock_api, st_stub=st)
 
-        st.info.assert_called()
-        # No claim/approve buttons
-        button_labels = [call[0][0] for call in st.button.call_args_list]
-        assert "Claim" not in button_labels
-        assert "Approve" not in button_labels
+async def test_claimed_item_can_be_approved(
+    frontend_api, db_session, seed_stale_review_items, first_row_selected, monkeypatch
+):
+    monkeypatch.setenv("DEMO_MODE", "")
+    [record_id] = await seed_stale_review_items(n_stale=0, n_fresh=1)
+    await asyncio.to_thread(frontend_api.claim_review_item, record_id)
+    app = await asyncio.to_thread(AppTest.from_function(_page).run, timeout=20)
+
+    await asyncio.to_thread(_button(app, "Approve").click().run, timeout=20)
+
+    assert not app.exception and not app.error
+    record = await db_session.get(ExtractedRecord, record_id, populate_existing=True)
+    assert record.validation_status == "approved"
+
+
+async def test_demo_mode_disables_action_buttons(
+    frontend_api, seed_stale_review_items, first_row_selected, monkeypatch
+):
+    monkeypatch.setenv("DEMO_MODE", "true")
+    await seed_stale_review_items(n_stale=0, n_fresh=1)
+
+    app = await asyncio.to_thread(AppTest.from_function(_page).run, timeout=20)
+
+    assert "Queue actions are disabled in demo mode." in [info.value for info in app.info]
+    assert not app.button
+
+
+async def test_direct_review_shows_the_stored_status(
+    frontend_api, seed_stale_review_items, monkeypatch
+):
+    monkeypatch.setenv("DEMO_MODE", "")
+    [record_id] = await seed_stale_review_items(n_stale=0, n_fresh=1)
+    await asyncio.to_thread(frontend_api.approve_review_item, record_id)
+    app = AppTest.from_function(_page)
+    app.session_state["current_record_id"] = record_id
+
+    await asyncio.to_thread(app.run, timeout=20)
+
+    assert not app.exception and not app.error
+    assert {m.label: m.value for m in app.metric}["Status"] == "Approved"
+
+
+@pytest.mark.parametrize("claimed", [True, False])
+@pytest.mark.parametrize("same_record", [True, False])
+async def test_direct_review_works_beside_a_selected_queue_row(
+    frontend_api, seed_stale_review_items, first_row_selected, monkeypatch, claimed, same_record
+):
+    monkeypatch.setenv("DEMO_MODE", "")
+    record_ids = await seed_stale_review_items(n_stale=1, n_fresh=1)
+    if claimed:
+        for record_id in record_ids:
+            await asyncio.to_thread(frontend_api.claim_review_item, record_id)
+    queue = await asyncio.to_thread(frontend_api.get_review_items)
+    selected_id = queue["items"][0]["id"]
+    app = AppTest.from_function(_page)
+    app.session_state["current_record_id"] = next(
+        record_id for record_id in record_ids if (record_id == selected_id) is same_record
+    )
+
+    await asyncio.to_thread(app.run, timeout=20)
+
+    assert not app.exception and not app.error
+    queue_tab, direct_tab = app.tabs
+    assert ("Approve" if claimed else "Claim") in [button.label for button in queue_tab.button]
+    assert [button.label for button in direct_tab.button] == [
+        "Approve",
+        "Reject",
+        "👍 Good extraction",
+        "👎 Poor extraction",
+    ]
+
+
+async def _seed_falsy_fields(db_session, seed_stale_review_items) -> str:
+    [record_id] = await seed_stale_review_items(n_stale=0, n_fresh=1)
+    record = await db_session.get(ExtractedRecord, record_id)
+    record.extracted_data = {"vendor": "x", "tax_amount": 0, "paid": False, "due_date": None}
+    await db_session.commit()
+    return record_id
+
+
+async def test_queue_correction_sends_only_edited_fields(
+    frontend_api, db_session, seed_stale_review_items, first_row_selected, monkeypatch
+):
+    monkeypatch.setenv("DEMO_MODE", "")
+    record_id = await _seed_falsy_fields(db_session, seed_stale_review_items)
+    await asyncio.to_thread(frontend_api.claim_review_item, record_id)
+    app = AppTest.from_function(_page)
+    app.session_state["correcting_item"] = record_id
+    await asyncio.to_thread(app.run, timeout=20)
+
+    app.text_input(key=f"qfield_{record_id}_vendor").set_value("y")
+    await asyncio.to_thread(_button(app, "Submit Corrections").click().run, timeout=20)
+
+    assert not app.exception and not app.error
+    record = await db_session.get(ExtractedRecord, record_id, populate_existing=True)
+    assert record.corrected_data == {"vendor": "y"}
+
+
+async def test_direct_review_sends_only_edited_fields(
+    frontend_api, db_session, seed_stale_review_items, monkeypatch
+):
+    monkeypatch.setenv("DEMO_MODE", "")
+    record_id = await _seed_falsy_fields(db_session, seed_stale_review_items)
+    app = AppTest.from_function(_page)
+    app.session_state["current_record_id"] = record_id
+    await asyncio.to_thread(app.run, timeout=20)
+
+    app.text_input(key="field_vendor").set_value("y")
+    await asyncio.to_thread(_button(app, "Approve").click().run, timeout=20)
+
+    assert not app.exception and not app.error
+    record = await db_session.get(ExtractedRecord, record_id, populate_existing=True)
+    assert record.corrected_data == {"vendor": "y"}

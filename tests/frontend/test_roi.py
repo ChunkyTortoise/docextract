@@ -1,231 +1,142 @@
-"""Tests for Sprint 3: ROI dashboard page and API client functions.
+"""ROI page, run with Streamlit's AppTest.
 
-Streamlit is not installed in the test venv, so we mock the `streamlit` module
-via sys.modules before importing any frontend code.
+Most tests use responses built from the API's own models; the date range runs on the real app.
 """
+
 from __future__ import annotations
 
-import sys
-from unittest.mock import MagicMock, patch
+import asyncio
+import json
+from datetime import UTC, date, datetime, time, timedelta
 
-import httpx
 import pytest
+from sqlalchemy import select
+from streamlit.testing.v1 import AppTest
 
-# ---------------------------------------------------------------------------
-# Streamlit sys.modules stub
-# ---------------------------------------------------------------------------
+from app.models.job import ExtractionJob
+from app.schemas.responses import (
+    KPIs,
+    ReportListResponse,
+    ReportMetadata,
+    ROISummaryResponse,
+    ROITrendsResponse,
+    TrendPoint,
+)
 
-def _make_st_stub(session_state: dict | None = None) -> MagicMock:
-    stub = MagicMock(name="streamlit")
-
-    class _SS(dict):
-        def __getattr__(self, key):
-            return self.get(key)
-
-        def __setattr__(self, key, val):
-            self[key] = val
-
-    stub.session_state = _SS(session_state or {})
-    stub.secrets = {}
-    stub.columns.side_effect = lambda n, **kw: [MagicMock() for _ in range(n if isinstance(n, int) else len(n))]
-    tab_ctx = MagicMock()
-    tab_ctx.__enter__ = MagicMock(return_value=MagicMock())
-    tab_ctx.__exit__ = MagicMock(return_value=False)
-    stub.tabs.return_value = [tab_ctx, tab_ctx]
-    expander_ctx = MagicMock()
-    expander_ctx.__enter__ = MagicMock(return_value=MagicMock())
-    expander_ctx.__exit__ = MagicMock(return_value=False)
-    stub.expander.return_value = expander_ctx
-    return stub
+RANGE = {"from": "2026-03-01T00:00:00", "to": "2026-03-15T00:00:00"}
 
 
-# Mock missing frontend deps (must happen before any frontend import)
-sys.modules.setdefault("plotly", MagicMock())
-sys.modules.setdefault("plotly.express", MagicMock())
-sys.modules.setdefault("plotly.graph_objects", MagicMock())
+def _page() -> None:
+    from frontend.views import roi
+
+    roi.render()
 
 
-# ---------------------------------------------------------------------------
-# API client: ROI functions
-# ---------------------------------------------------------------------------
-
-class TestRoiApiClient:
-    def setup_method(self):
-        sys.modules.pop("frontend.api_client", None)
-        sys.modules.setdefault("streamlit", _make_st_stub())
-
-    def _mock_get_client(self, response_data: dict) -> MagicMock:
-        mock_response = MagicMock()
-        mock_response.json.return_value = response_data
-        mock_response.raise_for_status = MagicMock()
-        mock_client = MagicMock()
-        mock_client.__enter__ = MagicMock(return_value=mock_client)
-        mock_client.__exit__ = MagicMock(return_value=False)
-        mock_client.get.return_value = mock_response
-        mock_client.post.return_value = mock_response
-        return mock_client
-
-    def test_get_roi_summary_hits_correct_endpoint(self):
-        """get_roi_summary GETs /roi/summary."""
-        mock_client = self._mock_get_client({"jobs_completed": 10, "dollars_saved": 500.0})
-
-        with patch("frontend.api_client.get_client", return_value=mock_client):
-            from frontend.api_client import get_roi_summary
-            result = get_roi_summary()
-
-        mock_client.get.assert_called_once_with("/roi/summary", params={})
-        assert result["jobs_completed"] == 10
-
-    def test_get_roi_summary_passes_date_params(self):
-        """get_roi_summary passes date_from and date_to as query params."""
-        mock_client = self._mock_get_client({})
-
-        with patch("frontend.api_client.get_client", return_value=mock_client):
-            from frontend.api_client import get_roi_summary
-            get_roi_summary(date_from="2026-01-01", date_to="2026-03-01")
-
-        call_params = mock_client.get.call_args[1]["params"]
-        assert call_params["date_from"] == "2026-01-01"
-        assert call_params["date_to"] == "2026-03-01"
-
-    def test_get_roi_trends_passes_interval(self):
-        """get_roi_trends passes interval param."""
-        mock_client = self._mock_get_client({"items": []})
-
-        with patch("frontend.api_client.get_client", return_value=mock_client):
-            from frontend.api_client import get_roi_trends
-            get_roi_trends(interval="month")
-
-        call_params = mock_client.get.call_args[1]["params"]
-        assert call_params["interval"] == "month"
-        assert mock_client.get.call_args[0][0] == "/roi/trends"
-
-    def test_generate_report_posts_to_correct_endpoint(self):
-        """generate_report POSTs to /roi/reports."""
-        mock_client = self._mock_get_client({"report_id": "rpt-1"})
-
-        with patch("frontend.api_client.get_client", return_value=mock_client):
-            from frontend.api_client import generate_report
-            result = generate_report(format="json")
-
-        mock_client.post.assert_called_once()
-        assert mock_client.post.call_args[0][0] == "/roi/reports"
-        assert result["report_id"] == "rpt-1"
-
-    def test_list_reports_hits_correct_endpoint(self):
-        """list_reports GETs /roi/reports with limit param."""
-        mock_client = self._mock_get_client({"items": []})
-
-        with patch("frontend.api_client.get_client", return_value=mock_client):
-            from frontend.api_client import list_reports
-            list_reports(limit=5)
-
-        mock_client.get.assert_called_once_with("/roi/reports", params={"limit": 5})
-
-    def test_get_report_hits_correct_endpoint(self):
-        """get_report GETs /roi/reports/{id}."""
-        mock_client = self._mock_get_client({"report_id": "rpt-2"})
-
-        with patch("frontend.api_client.get_client", return_value=mock_client):
-            from frontend.api_client import get_report
-            result = get_report("rpt-2")
-
-        mock_client.get.assert_called_once_with("/roi/reports/rpt-2")
-        assert result["report_id"] == "rpt-2"
-
-    def test_roi_api_raises_on_http_error(self):
-        """ROI API functions propagate HTTP errors."""
-        mock_response = MagicMock()
-        mock_response.raise_for_status.side_effect = httpx.HTTPStatusError(
-            "500", request=MagicMock(), response=MagicMock()
-        )
-        mock_client = MagicMock()
-        mock_client.__enter__ = MagicMock(return_value=mock_client)
-        mock_client.__exit__ = MagicMock(return_value=False)
-        mock_client.get.return_value = mock_response
-
-        with patch("frontend.api_client.get_client", return_value=mock_client):
-            from frontend.api_client import get_roi_summary
-            with pytest.raises(httpx.HTTPStatusError):
-                get_roi_summary()
+def _wire(model) -> dict:
+    return model.model_dump(mode="json", by_alias=True)
 
 
-# ---------------------------------------------------------------------------
-# ROI page render tests
-# ---------------------------------------------------------------------------
+def _kpis(**values) -> KPIs:
+    return KPIs(**(dict.fromkeys(KPIs.model_fields, 0) | values))
 
-class TestRoiPageRender:
-    def setup_method(self):
-        sys.modules.pop("frontend.views.roi", None)
-        sys.modules.pop("frontend.api_client", None)
 
-    def _render(self, demo_mode: bool, mock_api: MagicMock, st_stub: MagicMock) -> None:
-        sys.modules["streamlit"] = st_stub
-        import importlib
+@pytest.fixture
+def serve(fresh_api_client, monkeypatch):
+    """Make the client return the given API responses."""
+    def _serve(kpis: KPIs, points: list[TrendPoint], reports: list[ReportMetadata]) -> None:
+        summary = _wire(ROISummaryResponse(**RANGE, kpis=kpis))
+        trends = _wire(ROITrendsResponse(**RANGE, interval="week", points=points))
+        listing = _wire(ReportListResponse(items=reports))
+        monkeypatch.setattr(fresh_api_client, "get_roi_summary", lambda **kwargs: summary)
+        monkeypatch.setattr(fresh_api_client, "get_roi_trends", lambda **kwargs: trends)
+        monkeypatch.setattr(fresh_api_client, "list_reports", lambda **kwargs: listing)
 
-        import frontend.views.roi as mod
-        importlib.reload(mod)
-        env = {"DEMO_MODE": "true" if demo_mode else "false"}
-        with patch.dict("os.environ", env):
-            with patch.object(mod, "api", mock_api):
-                mod.render()
+    monkeypatch.setenv("DEMO_MODE", "")
+    return _serve
 
-    def _make_mock_api(self) -> MagicMock:
-        mock_api = MagicMock()
-        mock_api.get_roi_summary.return_value = {
-            "jobs_completed": 42,
-            "avg_confidence": 0.87,
-            "minutes_saved": 120.0,
-            "dollars_saved": 300.0,
-            "net_value": 250.0,
-        }
-        mock_api.get_roi_trends.return_value = {"items": [
-            {"period": "2026-01", "dollars_saved": 150.0, "net_value": 120.0},
-        ]}
-        mock_api.list_reports.return_value = {"items": []}
-        return mock_api
 
-    def test_kpi_cards_rendered_from_summary(self):
-        """KPI metric cards are rendered using summary data."""
-        st = _make_st_stub()
-        st.date_input.return_value = None
-        st.selectbox.return_value = "week"
-        mock_api = self._make_mock_api()
+def test_kpis_trends_and_reports_are_shown(serve):
+    points = [
+        TrendPoint(
+            bucket_start="2026-03-01T00:00:00",
+            bucket_end="2026-03-08T00:00:00",
+            jobs_completed=30,
+            dollars_saved=140.0,
+            net_value=136.4,
+        ),
+        TrendPoint(
+            bucket_start="2026-03-08T00:00:00",
+            bucket_end="2026-03-15T00:00:00",
+            jobs_completed=12,
+            dollars_saved=56.0,
+            net_value=54.5,
+        ),
+    ]
+    serve(
+        _kpis(
+            jobs_completed=42,
+            avg_confidence=0.87,
+            estimated_minutes_saved=336.0,
+            estimated_dollars_saved=196.0,
+            net_value=190.9,
+        ),
+        points,
+        [ReportMetadata(report_id="0123456789", generated_at="2026-03-16T09:00:00", format="json")],
+    )
 
-        self._render(demo_mode=False, mock_api=mock_api, st_stub=st)
+    app = AppTest.from_function(_page).run(timeout=20)
 
-        mock_api.get_roi_summary.assert_called_once()
-        st.metric.assert_called()
+    assert not app.exception and not app.error and not app.warning
+    assert {m.label: m.value for m in app.metric} == {
+        "Jobs Completed": "42",
+        "Avg Confidence": "87.0%",
+        "Minutes Saved": "336",
+        "Dollars Saved": "$196.00",
+        "Net Value": "$190.90",
+    }
+    traces = [json.loads(chart.proto.spec)["data"][0] for chart in app.get("plotly_chart")]
+    assert [trace["y"] for trace in traces] == [[140.0, 56.0], [136.4, 54.5]]
+    assert all(trace["x"] == ["2026-03-01", "2026-03-08"] for trace in traces)
+    assert "Report 01234567... - 2026-03-16 (json)" in [e.label for e in app.expander]
 
-    def test_generate_report_button_hidden_in_demo_mode(self):
-        """Generate Report button is not shown in demo mode."""
-        st = _make_st_stub()
-        st.date_input.return_value = None
-        st.selectbox.return_value = "week"
-        mock_api = self._make_mock_api()
 
-        self._render(demo_mode=True, mock_api=mock_api, st_stub=st)
+def test_empty_period_shows_zeroes(serve):
+    serve(_kpis(), [], [])
 
-        # info should be shown instead of the generate button
-        st.info.assert_called()
-        button_labels = [call[0][0] for call in st.button.call_args_list]
-        assert "Generate Report" not in button_labels
+    app = AppTest.from_function(_page).run(timeout=20)
 
-    def test_empty_state_no_crashes(self):
-        """Page renders without error when API returns empty data."""
-        st = _make_st_stub()
-        st.date_input.return_value = None
-        st.selectbox.return_value = "week"
-        mock_api = MagicMock()
-        mock_api.get_roi_summary.return_value = {}
-        mock_api.get_roi_trends.return_value = {"items": []}
-        mock_api.list_reports.return_value = {"items": []}
+    assert not app.exception and not app.error and not app.warning
+    assert next(m.value for m in app.metric if m.label == "Jobs Completed") == "0"
+    assert "No reports generated yet." in [info.value for info in app.info]
 
-        self._render(demo_mode=False, mock_api=mock_api, st_stub=st)
 
-        st.title.assert_called_with("ROI Dashboard")
-        mock_api.get_roi_summary.assert_called_once()
-        # Empty summary falls back to zero counts instead of failing the page
-        metric_calls = {c.args[0]: c.args[1] for c in st.metric.call_args_list}
-        assert metric_calls["Jobs Completed"] == 0
-        st.error.assert_not_called()
+def test_report_generation_is_disabled_in_demo_mode(serve, monkeypatch):
+    serve(_kpis(), [], [])
+    monkeypatch.setenv("DEMO_MODE", "true")
+
+    app = AppTest.from_function(_page).run(timeout=20)
+
+    assert "Report generation is disabled in demo mode." in [info.value for info in app.info]
+    assert "Generate Report" not in [button.label for button in app.button]
+
+
+async def test_default_range_covers_all_of_today(
+    frontend_api, db_session, seed_stale_review_items, monkeypatch
+):
+    monkeypatch.setenv("DEMO_MODE", "")
+    await seed_stale_review_items(n_stale=0, n_fresh=3)
+    noon_today = datetime.combine(date.today(), time(12), UTC)
+    jobs = (await db_session.execute(select(ExtractionJob))).scalars().all()
+    for job, created_at in zip(
+        jobs, [noon_today, noon_today, noon_today + timedelta(days=1)], strict=True
+    ):
+        job.status = "completed"
+        job.created_at = created_at
+    await db_session.commit()
+
+    app = await asyncio.to_thread(AppTest.from_function(_page).run, timeout=20)
+
+    assert not app.exception and not app.error and not app.warning
+    assert next(m.value for m in app.metric if m.label == "Jobs Completed") == "2"
+    traces = [json.loads(chart.proto.spec)["data"][0] for chart in app.get("plotly_chart")]
+    assert sum(traces[0]["y"]) == pytest.approx(2 * 8 / 60 * 35, abs=0.01)
