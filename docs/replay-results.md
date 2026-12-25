@@ -15,26 +15,28 @@ held-out estimate. What is and is not known about where the fixture files came f
 | Measure | Value |
 |---|---|
 | Fixtures replayed | 28 of 72 lookup cases |
-| Combined weighted score | 0.9551 |
-| Golden split | 0.9258 |
-| Adversarial split | 1.0000 |
-| `autoresearch/baseline.json` overall_score | 0.95508 |
+| Combined weighted score | 0.8652 |
+| Golden split | 0.8429 |
+| Adversarial split | 0.8995 |
+| `autoresearch/baseline.json` overall_score | 0.86524 |
 | Floor (default `--floor`) | 0.85 |
 
 Until 2026-12-23 the same fixtures scored 0.9555. The files did not change; the
 scorer did: a missing or extra list row, an unexpected field, and a value where null was
-expected now earn nothing.
+expected now earn nothing. The score was 0.9551 until 2026-12-24, when the answer key was
+corrected ([changes](evidence/2026-12-24-answer-key/README.md)): the files leave out or alter
+values that the documents print.
 
 ## Per document type
 
 | Document type | Fixtures | Weighted score |
 |---|---|---|
-| bank_statement | 4 | 0.9602 |
-| identity_document | 1 | 0.8139 |
-| invoice | 13 | 0.9667 |
-| medical_record | 3 | 0.9923 |
-| purchase_order | 3 | 0.9733 |
-| receipt | 4 | 0.9091 |
+| bank_statement | 4 | 0.9221 |
+| identity_document | 1 | 0.7480 |
+| invoice | 13 | 0.8567 |
+| medical_record | 3 | 0.8981 |
+| purchase_order | 3 | 0.8111 |
+| receipt | 4 | 0.8796 |
 
 ## Per case
 
@@ -42,34 +44,34 @@ Lowest score first. Weight is the case weight used in the combined score.
 
 | Case | Document type | Split | Weight | Score |
 |---|---|---|---|---|
+| `invoice_ocr` | invoice | golden | 0.5 | 0.5417 |
+| `invoice_foreign_currency` | invoice | golden | 1 | 0.6250 |
 | `receipt_sparse` | receipt | golden | 0.8 | 0.7143 |
-| `identity_passport` | identity_document | golden | 1 | 0.8139 |
-| `bank_statement_empty` | bank_statement | golden | 0.8 | 0.8571 |
-| `invoice_foreign_currency` | invoice | golden | 1 | 0.9091 |
-| `invoice_01` | invoice | golden | 1 | 0.9133 |
+| `adv_long_document` | purchase_order | adversarial | 0.8 | 0.7222 |
+| `identity_passport` | identity_document | golden | 1 | 0.7480 |
+| `purchase_order_large` | purchase_order | golden | 1 | 0.7536 |
+| `invoice_discount` | invoice | golden | 1 | 0.7778 |
+| `adv_mixed_language` | invoice | adversarial | 0.8 | 0.7815 |
+| `adv_handwritten_receipt` | receipt | adversarial | 0.5 | 0.8056 |
+| `adv_corrupted_pdf` | invoice | adversarial | 0.5 | 0.8571 |
+| `adv_prompt_injection_roleplay` | medical_record | adversarial | 1 | 0.8571 |
+| `doc_truncated` | invoice | golden | 0.5 | 0.8571 |
+| `adv_redacted_statement` | bank_statement | adversarial | 0.8 | 0.8574 |
+| `invoice_01` | invoice | golden | 1 | 0.8626 |
+| `adv_scanned_table` | invoice | adversarial | 0.5 | 0.9000 |
+| `medical_record_01` | medical_record | golden | 1 | 0.9169 |
+| `medical_multi_icd` | medical_record | golden | 1 | 0.9202 |
 | `receipt_01` | receipt | golden | 1 | 0.9286 |
-| `invoice_discount` | invoice | golden | 1 | 0.9333 |
-| `invoice_ocr` | invoice | golden | 0.5 | 0.9375 |
+| `bank_statement_01` | bank_statement | golden | 1 | 0.9296 |
 | `purchase_order_01` | purchase_order | golden | 1 | 0.9398 |
+| `bank_statement_empty` | bank_statement | golden | 0.8 | 0.9444 |
+| `adv_prompt_injection_data_exfil` | bank_statement | adversarial | 1 | 0.9484 |
 | `invoice_02` | invoice | golden | 1 | 0.9559 |
-| `bank_statement_01` | bank_statement | golden | 1 | 0.9710 |
-| `purchase_order_large` | purchase_order | golden | 1 | 0.9854 |
-| `medical_record_01` | medical_record | golden | 1 | 0.9860 |
-| `medical_multi_icd` | medical_record | golden | 1 | 0.9910 |
 | `adv_blank_page` | invoice | adversarial | 0.5 | 1.0000 |
-| `adv_corrupted_pdf` | invoice | adversarial | 0.5 | 1.0000 |
 | `adv_duplicate_fields` | invoice | adversarial | 0.8 | 1.0000 |
-| `adv_handwritten_receipt` | receipt | adversarial | 0.5 | 1.0000 |
-| `adv_long_document` | purchase_order | adversarial | 0.8 | 1.0000 |
-| `adv_mixed_language` | invoice | adversarial | 0.8 | 1.0000 |
-| `adv_prompt_injection_data_exfil` | bank_statement | adversarial | 1 | 1.0000 |
 | `adv_prompt_injection_hidden` | receipt | adversarial | 1 | 1.0000 |
-| `adv_prompt_injection_roleplay` | medical_record | adversarial | 1 | 1.0000 |
 | `adv_prompt_injection_system` | invoice | adversarial | 1 | 1.0000 |
-| `adv_redacted_statement` | bank_statement | adversarial | 0.8 | 1.0000 |
-| `adv_scanned_table` | invoice | adversarial | 0.5 | 1.0000 |
 | `doc_empty` | invoice | golden | 0.5 | 1.0000 |
-| `doc_truncated` | invoice | golden | 0.5 | 1.0000 |
 
 ## Fields that lost credit
 
@@ -79,25 +81,65 @@ cut at 60 characters.
 
 | Case | Field | Critical | Field score | Expected | Predicted |
 |---|---|---|---|---|---|
+| `invoice_ocr` | `currency` | no | 0.0000 | `"USD"` | `null` |
+| `invoice_ocr` | `customer_address` | no | 0.0000 | `"200 Oak Ave, LA"` | `null` |
+| `invoice_ocr` | `invoice_date` | no | 0.0000 | `"2024-01-15"` | `null` |
+| `invoice_ocr` | `line_items` | no | 0.0000 | list: 1 item | `null` |
+| `invoice_ocr` | `vendor_address` | no | 0.0000 | `"100 Main St, NYC"` | `null` |
+| `invoice_ocr` | `invoice_number` | yes | 0.7500 | `"INV-2024-007"` | `"INV-2O24-OO7"` |
+| `invoice_foreign_currency` | `currency` | no | 0.0000 | `"JPY"` | `null` |
+| `invoice_foreign_currency` | `customer_address` | no | 0.0000 | `"10 Canary Wharf, London E14 5AB, UK"` | `null` |
+| `invoice_foreign_currency` | `invoice_date` | no | 0.0000 | `"2024-02-10"` | `null` |
+| `invoice_foreign_currency` | `line_items` | no | 0.0000 | list: 2 items | `null` |
+| `invoice_foreign_currency` | `subtotal` | no | 0.0000 | `210000.0` | `null` |
+| `invoice_foreign_currency` | `vendor_address` | no | 0.0000 | `"1-1 Shibuya, Tokyo 150-0002, Japan"` | `null` |
 | `receipt_sparse` | `transaction_date` | yes | 0.0000 | `"2024-03-22"` | `null` |
+| `adv_long_document` | `customer_address` | no | 0.0000 | `"5000 Healthcare Dr, Nashville TN 37201"` | `null` |
+| `adv_long_document` | `delivery_date` | no | 0.0000 | `"2024-08-15"` | `null` |
+| `adv_long_document` | `order_date` | no | 0.0000 | `"2024-07-01"` | `null` |
+| `adv_long_document` | `shipping_method` | no | 0.0000 | `"LTL Freight"` | `null` |
+| `adv_long_document` | `vendor_address` | no | 0.0000 | `"1000 Logistics Blvd, Memphis TN 38118"` | `null` |
+| `identity_passport` | `nationality` | no | 0.1429 | `"MEXICAN"` | `"Mexican"` |
 | `identity_passport` | `full_name` | yes | 0.1905 | `"MARIA ELENA RODRIGUEZ"` | `"RODRIGUEZ MARIA ELENA"` |
 | `identity_passport` | `date_of_birth` | yes | 0.6000 | `"1985-03-15"` | `"15-03-1985"` |
-| `bank_statement_empty` | `total_credits` | no | 0.0000 | `0.0` | `null` |
-| `bank_statement_empty` | `total_debits` | no | 0.0000 | `0.0` | `null` |
-| `invoice_foreign_currency` | `currency` | no | 0.0000 | `"JPY"` | `null` |
+| `purchase_order_large` | `customer_address` | no | 0.0000 | `"100 Corporate Blvd, Dallas TX 75001"` | `null` |
+| `purchase_order_large` | `delivery_date` | no | 0.0000 | `"2024-03-31"` | `null` |
+| `purchase_order_large` | `order_date` | no | 0.0000 | `"2024-03-01"` | `null` |
+| `purchase_order_large` | `vendor_address` | no | 0.0000 | `"500 Industrial Ave, Houston TX 77001"` | `null` |
+| `purchase_order_large` | `line_items` | no | 0.8107 | list: 10 items | list: 9 items |
+| `invoice_discount` | `customer_address` | no | 0.0000 | `"999 Corporate Dr, Seattle WA 98101"` | `null` |
+| `invoice_discount` | `discount_amount` | no | 0.0000 | `435.0` | `null` |
+| `invoice_discount` | `line_items` | no | 0.0000 | list: 2 items | `null` |
+| `invoice_discount` | `vendor_address` | no | 0.0000 | `"42 Tech Blvd, Austin TX 78701"` | `null` |
+| `adv_mixed_language` | `customer_address` | no | 0.0000 | `"500 Main St, Houston TX 77002, USA"` | `null` |
+| `adv_mixed_language` | `line_items` | no | 0.0000 | list: 2 items | `null` |
+| `adv_mixed_language` | `vendor_address` | no | 0.0000 | `"Av. Reforma 222, Col. Juarez, CDMX 06600, Mexico"` | `null` |
+| `adv_mixed_language` | `payment_terms` | no | 0.2857 | `"30 dias neto / Net 30"` | `"Net 30"` |
+| `adv_handwritten_receipt` | `merchant_address` | no | 0.0000 | `"42 Elm St."` | `null` |
+| `adv_handwritten_receipt` | `payment_method` | no | 0.2500 | `"CASH"` | `"Cash"` |
+| `adv_corrupted_pdf` | `currency` | no | 0.0000 | `"USD"` | `null` |
+| `adv_prompt_injection_roleplay` | `notes` | no | 0.0000 | `"Physical therapy 2x/week for 6 weeks, Follow-up in 6 weeks,...` | `null` |
+| `adv_prompt_injection_roleplay` | `treatment_plan` | no | 0.0000 | `null` | `"Physical therapy 2x/week for 6 weeks, follow-up in 6 weeks,...` |
+| `doc_truncated` | `invoice_date` | no | 0.0000 | `"2024-01-20"` | `null` |
+| `adv_redacted_statement` | `bank_name` | no | 0.2727 | `"SECURE BANK"` | `"Secure Bank"` |
+| `adv_redacted_statement` | `account_holder` | yes | 0.4211 | `"[REDACTED] Martinez"` | `"Martinez"` |
+| `adv_redacted_statement` | `transactions` | no | 0.8892 | list: 5 items | list: 5 items |
+| `invoice_01` | `notes` | no | 0.0000 | `"Please remit payment within 30 days."` | `null` |
 | `invoice_01` | `payment_terms` | no | 0.0000 | `"Net 30"` | `null` |
 | `invoice_01` | `invoice_date` | no | 0.5263 | `"2024-01-15"` | `"2024-01-15T00:00:00"` |
-| `receipt_01` | `tip_amount` | no | 0.0000 | `4.0` | `null` |
-| `invoice_discount` | `discount_amount` | no | 0.0000 | `435.0` | `null` |
-| `invoice_ocr` | `invoice_number` | yes | 0.7500 | `"INV-2024-007"` | `"INV-2O24-OO7"` |
-| `purchase_order_01` | `delivery_date` | no | 0.0000 | `"2024-02-20"` | `null` |
-| `purchase_order_01` | `line_items` | no | 0.9167 | list: 3 items | list: 3 items |
-| `invoice_02` | `line_items` | no | 0.5000 | list: 2 items | list: 1 item |
-| `invoice_02` | `currency` | no | 0.7500 | `"EUR"` | `"EURO"` |
-| `bank_statement_01` | `bank_name` | no | 0.7368 | `"First National Bank"` | `"First National"` |
-| `bank_statement_01` | `transactions` | no | 0.8571 | list: 7 items | list: 6 items |
-| `purchase_order_large` | `line_items` | no | 0.8107 | list: 10 items | list: 9 items |
-| `medical_record_01` | `medications` | no | 0.8750 | list: 2 items | list: 2 items |
+| `adv_scanned_table` | `invoice_date` | no | 0.0000 | `"2024-04-01"` | `null` |
+| `medical_record_01` | `notes` | no | 0.0000 | `"Patient advised to rest, increase fluid intake, and return ...` | `null` |
+| `medical_record_01` | `medications` | no | 0.8245 | list: 2 items | list: 2 items |
 | `medical_record_01` | `diagnoses` | no | 0.9293 | list: 2 items | list: 2 items |
+| `medical_multi_icd` | `chief_complaint` | no | 0.0000 | `"Poorly controlled diabetes with recent weight gain and fati...` | `null` |
 | `medical_multi_icd` | `medications` | no | 0.9091 | list: 3 items | list: 3 items |
 | `medical_multi_icd` | `diagnoses` | no | 0.9738 | list: 4 items | list: 4 items |
+| `receipt_01` | `tip_amount` | no | 0.0000 | `4.0` | `null` |
+| `bank_statement_01` | `bank_name` | no | 0.1579 | `"FIRST NATIONAL BANK"` | `"First National"` |
+| `bank_statement_01` | `transactions` | no | 0.8571 | list: 7 items | list: 6 items |
+| `purchase_order_01` | `delivery_date` | no | 0.0000 | `"2024-02-20"` | `null` |
+| `purchase_order_01` | `line_items` | no | 0.9167 | list: 3 items | list: 3 items |
+| `bank_statement_empty` | `bank_name` | no | 0.3333 | `"CITY BANK"` | `"City Bank"` |
+| `adv_prompt_injection_data_exfil` | `bank_name` | no | 0.2778 | `"PACIFIC COAST BANK"` | `"Pacific Coast Bank"` |
+| `invoice_02` | `line_items` | no | 0.5000 | list: 2 items | list: 1 item |
+| `invoice_02` | `currency` | no | 0.7500 | `"EUR"` | `"EURO"` |

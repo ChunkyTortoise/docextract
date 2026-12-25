@@ -9,7 +9,7 @@ Referenced from [DEMO.md](../../DEMO.md) and the README reviewer path.
 - [ ] Confirm `DEMO_MODE=true streamlit run frontend/app.py` works locally with no API keys.
 - [ ] Confirm the [live Streamlit demo](https://docextract-demo.streamlit.app) loads (allow ~30-60s cold start).
 - [ ] Skim [DEMO.md](../../DEMO.md) and follow the 90-120s path: Extract → SSE progress → Retrieval / agent trace → Human review → Eval proof.
-- [ ] Verify README metrics table still matches `docs/portfolio-metrics.yaml` (especially 95.5% = 28 CI fixtures, corpus 200).
+- [ ] Verify README metrics table still matches `docs/portfolio-metrics.yaml` (especially 86.5% = 28 CI fixtures, corpus 200).
 - [ ] If Langfuse traces are part of the narrative, confirm demo deployment has owner-supplied keys - do not show secrets on screen.
 
 ## Recording setup
@@ -33,7 +33,7 @@ Referenced from [DEMO.md](../../DEMO.md) and the README reviewer path.
 - [ ] Watch full take in a clean browser; audio and cursor legible.
 - [ ] Upload to a stable public URL (YouTube unlisted, Loom, etc.) - **owner chooses host**.
 - [ ] Add the URL to DEMO.md § Recording and README first screen (replace “recording added only after owner records”).
-- [ ] Do not claim “live eval grade” for the 95.5% figure; it remains offline CI replay unless a new measured row is added to the ledger.
+- [ ] Do not claim “live eval grade” for the 86.5% figure; it remains offline CI replay unless a new measured row is added to the ledger.
 
 ## Do not
 

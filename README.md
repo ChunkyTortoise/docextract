@@ -7,7 +7,7 @@
 
 DocExtract is a FastAPI service that turns invoices, receipts, statements and other PDFs or scans into validated structured records, using Claude extraction, pgvector, and agentic RAG for questions over stored documents.
 
-CI runs a regression test for the scorer, on 28 fixture files. The replay score is 0.9551 (0.9555 before 2026-12-23, when the scorer began counting missing and extra rows, unexpected fields and invented values as wrong), and 474 of 482 fixture values are found in the source text. Neither number says how well a live model extracts: the origin of the fixture files is unconfirmed ([fixture provenance](docs/eval-boundary.md#fixture-provenance)). The replay fails if the score drops below 0.85 or more than 0.03 under baseline, and a pull request to `main` cannot pass CI with a failing replay: the required `test` check runs the script through [`tests/unit/test_eval_offline_replay.py`](tests/unit/test_eval_offline_replay.py), and the standalone `Offline replay` job in [`eval-gate.yml`](.github/workflows/eval-gate.yml) runs it on eval-relevant pull requests, on pushes to `main` and daily ([recorded failing run](https://github.com/ChunkyTortoise/docextract/actions/runs/29670515963)). The replay covers 28 of the 72 lookup cases and calls no model, so a prompt or model change still needs the paid live eval.
+CI runs a regression test for the scorer, on 28 fixture files. The replay score is 0.8652 (0.9551 until 2026-12-24, when the [answer key was corrected](docs/evidence/2026-12-24-answer-key/README.md) and the unchanged fixture files turned out to leave out or alter values that the documents print), and 474 of 482 fixture values are found in the source text. Neither number says how well a live model extracts: the origin of the fixture files is unconfirmed ([fixture provenance](docs/eval-boundary.md#fixture-provenance)). The replay fails if the score drops below 0.85 or more than 0.03 under baseline, and a pull request to `main` cannot pass CI with a failing replay: the required `test` check runs the script through [`tests/unit/test_eval_offline_replay.py`](tests/unit/test_eval_offline_replay.py), and the standalone `Offline replay` job in [`eval-gate.yml`](.github/workflows/eval-gate.yml) runs it on eval-relevant pull requests, on pushes to `main` and daily ([recorded failing run](https://github.com/ChunkyTortoise/docextract/actions/runs/29670515963)). The replay covers 28 of the 72 lookup cases and calls no model, so a prompt or model change still needs the paid live eval.
 
 Reproduce the replay score with no install and no API key (Python 3.12, standard library only):
 
@@ -42,7 +42,7 @@ Every number below comes from a committed artifact and a command that needs no A
 
 | Metric | Value | n | Dataset | Date | Model | Baseline | Reproduce |
 |---|---|---|---|---|---|---|---|
-| Scorer regression test: weighted field score (critical fields 2x, partial credit for near matches; not F1) | **0.9551** | 28 fixtures (of 72 lookup cases) | [`autoresearch/golden_responses/`](autoresearch/golden_responses/) scored against [`eval_dataset_72.json`](autoresearch/eval_dataset_72.json) | rerun 2026-12-23 | none called (files name claude-sonnet-4-6, unverified) | 0.95508 in [`baseline.json`](autoresearch/baseline.json); CI floor 0.85, max drop 0.03, enforced by the required CI `test` check (through `tests/unit/test_eval_offline_replay.py`) and by the path-filtered `Offline replay` job | `python3 scripts/eval_offline_replay.py --floor 0.85` |
+| Scorer regression test: weighted field score (critical fields 2x, partial credit for near matches; not F1) | **0.8652** | 28 fixtures (of 72 lookup cases) | [`autoresearch/golden_responses/`](autoresearch/golden_responses/) scored against [`eval_dataset_72.json`](autoresearch/eval_dataset_72.json) | rerun 2026-12-24 | none called (files name claude-sonnet-4-6, unverified) | 0.86524 in [`baseline.json`](autoresearch/baseline.json); CI floor 0.85, max drop 0.03, enforced by the required CI `test` check (through `tests/unit/test_eval_offline_replay.py`) and by the path-filtered `Offline replay` job | `python3 scripts/eval_offline_replay.py --floor 0.85` |
 | Fixture values found in the source text (tests the grounding scorer) | **0.9834** (8 unsupported) | 482 values, 28 cases | same 28 fixtures | rerun 2026-11-17 | none called (files name claude-sonnet-4-6, unverified) | gate: unsupported-value rate at most 0.05 | `python3 scripts/eval_hallucination.py` |
 | Planted hallucinations caught by the grounding scorer | **46/46** | 46 planted values | self-test inside the same script | rerun 2026-11-17 | none (synthetic) | none | `python3 scripts/eval_hallucination.py` |
 | Prompt-injection cases flagged by the regex scan (detection only, no model call) | **6/11** (0 of 189 other cases flagged) | 200 corpus cases | [`evals/adversarial_set.jsonl`](evals/adversarial_set.jsonl), [`evals/golden_set.jsonl`](evals/golden_set.jsonl); per case in [injection-scan-results.md](docs/injection-scan-results.md) | 2026-11-17 | none | none | `python3 scripts/eval_injection_scan.py` |
@@ -64,7 +64,7 @@ python3 scripts/eval_offline_replay.py --floor 0.85
 python3 scripts/eval_hallucination.py
 ```
 
-The first script ends with a `PASS: replayed 28/72 corpus cases` line reporting combined field score 0.9551, and the second with `PASS: unsupported-value rate 0.0166 <= 0.05; self-test 46/46`. Both write JSON to `eval_artifacts/`. To browse the 28 replay fixtures field by field, run `streamlit run space_app.py` in the demo environment set up below ([docs/deploy-hf-space.md](docs/deploy-hf-space.md) has the steps to host it as a Space). The [UI explorer](#explore-stored-extractions-in-the-ui) shows three separate stored samples (invoice, contract, receipt), not the replay fixtures.
+The first script ends with a `PASS: replayed 28/72 corpus cases` line reporting combined field score 0.8652, and the second with `PASS: unsupported-value rate 0.0166 <= 0.05; self-test 46/46`. Both write JSON to `eval_artifacts/`. To browse the 28 replay fixtures field by field, run `streamlit run space_app.py` in the demo environment set up below ([docs/deploy-hf-space.md](docs/deploy-hf-space.md) has the steps to host it as a Space). The [UI explorer](#explore-stored-extractions-in-the-ui) shows three separate stored samples (invoice, contract, receipt), not the replay fixtures.
 
 ### Explore stored extractions in the UI
 
@@ -160,14 +160,14 @@ The chart is generated from the replay output by `python scripts/render_eval_cha
 
 | Document type | Score | Replayed fixtures |
 |---|---|---|
-| invoice | 0.9667 | 13 |
-| receipt | 0.9091 | 4 |
-| purchase_order | 0.9733 | 3 |
-| bank_statement | 0.9602 | 4 |
-| medical_record | 0.9923 | 3 |
-| identity_document | 0.8139 | 1 |
+| invoice | 0.8567 | 13 |
+| receipt | 0.8796 | 4 |
+| purchase_order | 0.8111 | 3 |
+| bank_statement | 0.9221 | 4 |
+| medical_record | 0.8981 | 3 |
+| identity_document | 0.7480 | 1 |
 
-The identity_document row is a single fixture (n=1), so its 0.8139 is one case, not a per-type estimate. The overall score across all 28 fixtures is the Results figure. The replay command prints these per-type values under `per_doc_type`.
+The identity_document row is a single fixture (n=1), so its 0.7480 is one case, not a per-type estimate. The overall score across all 28 fixtures is the Results figure. The replay command prints these per-type values under `per_doc_type`.
 
 </details>
 
