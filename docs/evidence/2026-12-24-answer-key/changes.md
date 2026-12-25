@@ -190,7 +190,7 @@ one change. Long dashes are written as `\u2014`. The source is the printed line 
 | `receipt_02_gas_station` | `receipt_number` | added | (none) | `"881922"` | `Pump #: 04 Tr4nsaction: 881922` | Rule 2: the transaction number identifies the receipt |
 | `receipt_02_gas_station` | `merchant_address` | added | (none) | `"1801 S. Fairfax Ave, Los Angeles CA 90019"` | `1801 S. Fairfax Ave, Los Angeles CA 90019` | Rule 2: printed, was missing |
 | `receipt_02_gas_station` | `currency` | added | (none) | `"USD"` | `Price/Gal: $3.799` | Rule 5: the printed currency, was missing |
-| `receipt_02_gas_station` | `critical fields` | tag | `total, fuel` | `total` | (a tag, not a printed value) | Rule 8: schema names; no schema field for fuel |
+| `receipt_02_gas_station` | `critical fields` | tag | `total, fuel` | `total` | (a tag, not a printed value) | Rule 8: schema names; fuel is now in items, not tagged as critical |
 | `receipt_03_restaurant_tip` | `merchant_name` | changed | `merchant: "Fiorentina Ristorante"` | `"FIORENTINA RISTORANTE"` | `FIORENTINA RISTORANTE` | Rule 3: capitals as printed |
 | `receipt_03_restaurant_tip` | `transaction_date` | renamed | `date: "2026-03-15"` | same | `Date: 2026-03-15 Time: 19:32` | Rule 1: schema name, same value |
 | `receipt_03_restaurant_tip` | `items[].description` | renamed | `items[].name: "Salmon Risotto" and 4 more` | same | `Salmon Risotto $28.00` | Rule 1: schema name, same value |
@@ -453,7 +453,7 @@ one change. Long dashes are written as `\u2014`. The source is the printed line 
 | `medical_record_05_surgery_note` | `facility_name` | added | (none) | `"CEDAR RIDGE SURGICAL CENTER"` | `CEDAR RIDGE SURGICAL CENTER` | Rule 2: printed, was missing |
 | `medical_record_05_surgery_note` | `procedures[0].date` | added | (none) | `"2026-03-08"` | `Date of Surgery: 2026-03-08` | Rule 2: the date of surgery is also the date of the procedure |
 | `medical_record_05_surgery_note` | `notes` | added | (none) | `"2 weeks post-op with Dr. Wei."` | `Follow-up: 2 weeks post-op with Dr. Wei.` | Rule 6: printed remark, was missing |
-| `medical_record_05_surgery_note` | `critical fields` | tag | `patient_name, procedure, date_of_surgery` | `patient_name, procedures, visit_date` | (a tag, not a printed value) | Rule 8: schema names; no schema field for procedure |
+| `medical_record_05_surgery_note` | `critical fields` | tag | `patient_name, procedure, date_of_surgery` | `patient_name, procedures, visit_date` | (a tag, not a printed value) | Rule 8: schema names |
 | `identity_passport_02_mex` | `issuing_country` | changed | `country: "Mexico"` | `"MEXICO"` | `MEXICO` | Rule 3: capitals as printed |
 | `identity_passport_02_mex` | `nationality` | changed | `"Mexicana"` | `"MEXICANA"` | `Nacionalidad: MEXICANA` | Rule 3: capitals as printed |
 | `identity_passport_02_mex` | `place_of_birth` | removed | `place_of_birth: "Guadalajara, Jalisco"` | (none) | `Lugar de Nacimiento: GUADALAJARA, JAL.` | Rule 1: the schema has no field for this fact |

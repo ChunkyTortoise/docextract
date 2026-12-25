@@ -6,7 +6,7 @@
 
 - **The answer key of the 72 lookup cases fits the schemas and the printed text.** All 72 were
   checked and 63 changed. 45 keys used old
-  field names or values the schema rejects, and others left out printed values. Every change is in
+  field names, and others left out printed values. Every change is in
   [docs/evidence/2026-12-24-answer-key](docs/evidence/2026-12-24-answer-key/README.md). The replay
   fixtures did not change and leave out many of those values, so they score 0.8652 against this key,
   down from 0.9551. The baseline is reset to match; the 0.85 floor and the 0.03 tolerance are not.

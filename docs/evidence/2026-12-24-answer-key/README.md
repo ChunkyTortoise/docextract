@@ -111,6 +111,6 @@ skipped without an API key in CI. With this key it would fail, and the floor was
 
 - `notes` is the weakest part of the key. Where a remark begins and ends is a choice, and the score
   is an edit distance on the whole field.
-- One agent made this pass. The other 128 cases of the 200-case corpus were not read or changed.
+- One AI agent wrote the key and a second one checked it. The other 128 cases of the 200-case corpus were not read or changed.
 - The replay fixtures were not changed. They leave out many of the values that are now in the key, so
   the replay score is lower than before. It tests the scorer and says nothing about a model.

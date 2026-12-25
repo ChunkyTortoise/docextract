@@ -304,6 +304,17 @@ def target(case: dict, path: str) -> str:
     return new
 
 
+def tag_homes(case: dict, tag: str) -> set[str]:
+    """The top-level schema fields that hold what an old critical tag named; empty if none."""
+
+    def top(path: str) -> str:
+        return re.split(r"[\[.]", path)[0]
+
+    homes = {top(target(case, tag))}
+    homes |= {top(new) for old, new in RENAMED.items() if top(old) == tag}
+    return {name for name in homes if in_schema(case["doc_type"], name)}
+
+
 def printed_in(case_id: str, field: str, value: Any, text: str) -> list[str]:
     """The lines of the case text that print the value."""
     lines = [line for line in text.split("\n") if line.strip()]
@@ -439,9 +450,17 @@ def changes_of(old_case: dict, new_case: dict) -> list[Change]:
 
     was, now = old_case["critical_fields"], new_case["critical_fields"]
     if was != now:
-        gone = [f for f in was if target(old_case, f) not in now and RENAMED.get(f) not in now]
-        gone = [f for f in gone if f not in ("vaccines_administered", "active_medications")]
-        reason = "Rule 8: schema names" + (f"; no schema field for {', '.join(gone)}" if gone else "")
+        reason = "Rule 8: schema names"
+        gone = []
+        for tag in was:
+            homes = tag_homes(old_case, tag)
+            if homes & set(now):
+                continue
+            if homes:
+                reason += f"; {tag} is now in {', '.join(sorted(homes))}, not tagged as critical"
+            else:
+                gone.append(tag)
+        reason += f"; no schema field for {', '.join(gone)}" if gone else ""
         found.append(
             Change(case_id, "critical fields", "tag", ", ".join(was), ", ".join(now) or "(none)",
                    ["(a tag, not a printed value)"], reason)
