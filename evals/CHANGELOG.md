@@ -1,5 +1,9 @@
 # Eval Corpus Changelog
 
+## Answer key correction - 2026-12-24
+
+The expected answers and `critical:` tags of all 72 lookup cases (51 golden, 21 adversarial) were checked against the case texts, and 63 were corrected: schema field names, printed values that were missing, and text as printed. No case text changed, no case was added or retired, and the other 128 cases are unchanged. This is a one-time exception to the append-only convention. Rules, judgment calls and every change: [docs/evidence/2026-12-24-answer-key](../docs/evidence/2026-12-24-answer-key/README.md).
+
 ## Out-of-scope set [1.0.0] - 2026-12-22
 
 New file `out_of_scope_set.jsonl`: 22 synthetic cases (`oos_*`) with doc_type `unknown`, for measuring false accepts in document classification. 13 are near misses for a supported type (two of those also carry a prompt injection) and 9 are unrelated documents. The golden and adversarial sets are unchanged.

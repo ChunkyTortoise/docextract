@@ -28,7 +28,7 @@ LANGFUSE_* (human gate on live demo), OPENAI_API_KEY (optional eval-time multipr
 
 ## Notes for agents
 - Do not invent secrets, walkthrough URLs or metrics. A person supplies the Langfuse and Anthropic API keys.
-- The replay score (0.9551) is a regression test for the scorer, on 28 fixture files whose origin is unconfirmed. Do not present it as model accuracy or F1. Cost and latency figures are modeled until measured.
+- The replay score (0.8652) is a regression test for the scorer, on 28 fixture files whose origin is unconfirmed. Do not present it as model accuracy or F1. Cost and latency figures are modeled until measured.
 - Keep the Streamlit frontend; do not rewrite it in Next.js.
 - GraphRAG is optional and lives under `app/services/graph_rag/`, gated by `graph_retrieval_enabled` (search mode `graph`; hybrid search adds it as a third ranking when the flag is on).
 - The semantic cache is not on the extraction path.

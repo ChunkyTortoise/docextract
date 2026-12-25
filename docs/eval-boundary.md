@@ -1,6 +1,6 @@
 # Eval Boundary: 28-Fixture Replay vs 200-Case Authoring Corpus
 
-This note states what the replay score (0.9551, rounded to 95.5%) is, how it is computed, and what it does not prove. It is a regression test for the scorer, on 28 fixture files.
+This note states what the replay score (0.8652, rounded to 86.5%) is, how it is computed, and what it does not prove. It is a regression test for the scorer, on 28 fixture files. It was 0.9551 until 2026-12-24, when the [answer key was corrected](evidence/2026-12-24-answer-key/README.md) and the unchanged fixture files turned out to leave out or alter values that the documents print.
 
 Related: [eval-methodology.md](eval-methodology.md) (always-on vs paid live paths), [eval-guide.md](eval-guide.md) (eval runner runbook).
 
@@ -10,7 +10,7 @@ Related: [eval-methodology.md](eval-methodology.md) (always-on vs paid live path
 |---|---:|---|---|
 | Authoring corpus | 200 cases (202 lines) | Hand-authored inputs and expected outputs | No |
 | Offline replay fixtures | 28 JSON files | Fixture files scored in CI | Yes |
-| Accepted baseline | 95.5% | Weighted field score on those 28 | Yes (compared, not recomputed as a live grade) |
+| Accepted baseline | 86.5% | Weighted field score on those 28 | Yes (compared, not recomputed as a live grade) |
 
 The authoring corpus is **200 cases** (150 golden + 50 adversarial) stored in 202 JSONL lines:
 
@@ -22,7 +22,7 @@ Each JSONL file starts with a `_meta` object (`version: 2.0.0`). The 200-case fi
 The 28-fixture score lives in `autoresearch/baseline.json`:
 
 ```json
-"overall_score": 0.95508,
+"overall_score": 0.86524,
 "case_count": 28
 ```
 
@@ -58,7 +58,7 @@ autoresearch/golden_responses/<id>.json   28 committed fixtures
 score_extraction(parsed, expected, critical_fields)
                       |
                       v
-autoresearch/baseline.json   overall_score 0.95508, case_count 28
+autoresearch/baseline.json   overall_score 0.86524, case_count 28
 ```
 
 `scripts/eval_offline_replay.py` does **not** read the JSONL authoring files. It loads `autoresearch/eval_dataset_72.json`, looks up `autoresearch/golden_responses/<id>.json`, and scores `parsed_extraction` against `case["expected"]`.
@@ -194,7 +194,7 @@ Null illustration on a single non-critical field: expected `None` and extracted 
 **Unconfirmed:** the origin of these 28 files. Nothing in this repository shows that they came from a model run, so treat them as test fixtures and their score as a test of the scorer only. This page makes no claim about how they were made. What the repository does show:
 
 - No raw API log or request id is committed for any of them.
-- Fourteen of the 28 (the twelve adversarial files, `doc_empty` and `doc_truncated`) equal the expected values exactly.
+- Fourteen of the 28 (the twelve adversarial files, `doc_empty` and `doc_truncated`) equaled the expected values exactly until the answer key was corrected on 2026-12-24. Five still do.
 - Twelve adversarial files store midnight UTC timestamps (`2026-03-24T00:00:00Z` or `2026-03-25T00:00:00Z`). Sixteen others store 1-minute increments on `2026-01-15`. Neither the stamps nor the stored `model` value establish how a file was made.
 - Until 2026-12-23, `docs/eval-guide.md` showed a hand-written example of this shape that carried a model id and a timestamp. The guide now labels such a file as hand-written.
 
@@ -222,7 +222,7 @@ Do not describe CI replay as a live two-pass Claude grade.
 When citing eval results:
 
 1. Name the command: `python scripts/eval_offline_replay.py --floor 0.85`
-2. Name the artifact: `autoresearch/baseline.json` (`overall_score` 0.95508, `case_count` 28)
+2. Name the artifact: `autoresearch/baseline.json` (`overall_score` 0.86524, `case_count` 28)
 3. Name the metric: weighted field score (critical fields 2x), a regression test for the scorer
 4. Name the denominator: 28 fixture files of unconfirmed origin
 5. Keep the 200-case (202-line) corpus labeled as authoring coverage, not the measured population

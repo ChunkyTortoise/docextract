@@ -1,30 +1,30 @@
 {
-  "overall_score": 0.95508,
+  "overall_score": 0.86524,
   "case_count": 28,
-  "timestamp": "2026-12-23T10:38:08+00:00",
+  "timestamp": "2026-12-25T00:11:54+00:00",
   "per_doc_type": {
     "invoice": {
-      "score": 0.9667,
+      "score": 0.8567,
       "count": 13
     },
     "receipt": {
-      "score": 0.9091,
+      "score": 0.8796,
       "count": 4
     },
     "purchase_order": {
-      "score": 0.9733,
+      "score": 0.8111,
       "count": 3
     },
     "bank_statement": {
-      "score": 0.9602,
+      "score": 0.9221,
       "count": 4
     },
     "medical_record": {
-      "score": 0.9923,
+      "score": 0.8981,
       "count": 3
     },
     "identity_document": {
-      "score": 0.8139,
+      "score": 0.748,
       "count": 1
     }
   }

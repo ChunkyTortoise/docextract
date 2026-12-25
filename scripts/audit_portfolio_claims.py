@@ -21,7 +21,7 @@ EXCLUDED_DOC_PARTS: set[str] = set()
 STALE_PATTERNS = {
     "1,155": "Test counts are not a public claim; cite the 83% coverage gate only.",
     "1,185": "Test counts are not a public claim; cite the 83% coverage gate only.",
-    "94.6%": "Use the replay score, 0.9551: a regression test for the scorer, on 28 fixture files.",
+    "94.6%": "Use the replay score, 0.8652: a regression test for the scorer, on 28 fixture files.",
     "74-case": "The replay lookup set is 72 cases (28 replayed, 44 pending).",
     "74 cases": "The replay lookup set is 72 cases (28 replayed, 44 pending).",
     "52 golden": "The authoring corpus is 150 golden + 50 adversarial (200 cases in 202 lines).",
