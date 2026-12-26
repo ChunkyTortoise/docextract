@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Changed
+
+- **Shorter README with an animated hero.** It opens with what the service does and a link to the
+  hosted demo. The full results table, evaluation detail and known limits moved unchanged to
+  `docs/evidence-and-limits.md`.
+
 ### Fixed
 
 - **A document with no recognized type goes to review.** Its job used to fail with a `TypeError`,

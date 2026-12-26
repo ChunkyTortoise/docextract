@@ -21,4 +21,4 @@ The previous image showed controls before results. These replacements show actua
 
 ## README hero
 
-`docs/assets/hero/invoice-*.png` are drawn, not captured. `python scripts/render_readme_hero.py` builds a page from `frontend/demo_data/invoice_sample.json` and saves it with headless Chrome in four versions: wide and narrow, light and dark. The invoice layout is newly written and is not a scan of a real document. No extraction ran, and the yellow marks were placed by the script, not by a model.
+`docs/assets/hero/slot-*.webp` and `docs/assets/hero/social.jpg` are drawn, not captured. `scripts/render_readme_hero.py` fills `docs/assets/hero/slot.html` with values from `frontend/demo_data/invoice_sample.json` and the invoice threshold from `app/config.py`, then saves it with headless Chrome. The scanner is an illustration. The sample's stored confidence is above the threshold, so the loop shows one extraction pass. No extraction ran.
