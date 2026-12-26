@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DocExtract | Invoice in. Record out.</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#171513;--orange:#ff702b;--mint:#85f6c5;--paper:#fffcf5;--mono:Menlo,Consolas,"Liberation Mono",monospace}
+body{margin:0;font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;color:var(--ink);background:#181818;-webkit-font-smoothing:antialiased}
+main{display:flex;flex-direction:column;gap:28px;width:1280px;margin:auto;align-items:center}
+section{position:relative;width:1280px;isolation:isolate;overflow:hidden;flex:none}
+#hero-wide{height:720px}
+#hero-narrow{width:390px;height:560px}
+#social{height:640px}
+.studio{
+  background:radial-gradient(ellipse 85% 122% at 9% 0%,#ffb05f 0%,#ff8838 43%,#ff6925 77%,#f45319 100%);
+}
+.studio::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:var(--grain);mix-blend-mode:soft-light;opacity:.106
+}
+.brand{display:flex;align-items:center;gap:.27em;font-size:37px;font-weight:700;letter-spacing:-.044em;line-height:1}
+.brand svg{width:1.08em;height:1.04em;flex:none}
+.studio .brand,.sample,.pitch,.machine,.progress{position:absolute}
+#hero-wide .brand{top:58px;left:63px}
+.pitch{left:61px;top:218px}
+h1,h2,p{margin:0}
+h1{font-size:88px;line-height:.965;letter-spacing:-.049em;font-weight:700}
+.pitch p{font-size:26.5px;line-height:1.33;letter-spacing:-.018em;margin:32px 0 0 4px;font-weight:500}
+.machine{inset:0;width:100%;height:100%;pointer-events:none}
+.sample{right:48px;bottom:49px;font-size:18px;font-weight:500;letter-spacing:-.01em}
+#hero-wide .sample{font-size:26.5px;bottom:31px}
+.progress{left:65px;bottom:30px;display:flex;align-items:center;gap:15px;font:500 26.5px/1.3 var(--mono);letter-spacing:-.045em}
+.track{display:flex;gap:3px;align-items:center}
+.track i{width:6px;height:20px;background:var(--ink);border-radius:1px}
+#hero-narrow .brand{left:21px;top:22px;font-size:24px}
+#hero-narrow .sample{right:20px;top:28px;bottom:auto;font-size:13px}
+#hero-narrow h2{position:absolute;left:20px;top:68px;font-size:34px;line-height:1;letter-spacing:-.04em}
+#hero-narrow p{position:absolute;bottom:20px;width:100%;text-align:center;font-size:16px;font-weight:500;letter-spacing:-.024em}
+#social .brand{left:65px;top:151px;display:block;font-size:102px;letter-spacing:-.043em}
+#social .brand svg{display:block;width:86px;height:86px;margin:0 0 27px 4px}
+#social p{position:absolute;top:397px;left:73px;font-size:34px;line-height:1.21;letter-spacing:-.026em;font-weight:500}
+#social .sample{bottom:31px}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+svg text{font-variant-numeric:tabular-nums}
+@media(max-width:1279px){#hero-narrow{align-self:flex-start;margin-left:max(0px,(100vw - 390px)/2)}}
+
+</style>
+</head>
+<body>
+<main>
+<section id="hero-wide" class="studio" aria-label="DocExtract, from invoice to saved record">
+  <div class="brand">DocExtract</div>
+  <div class="pitch">
+    <h1>Invoice in.<br>Record out.</h1>
+    <p>Claude extracts the fields and rates<br>its own confidence. A low score<br>triggers a second pass.</p>
+  </div>
+  <div class="progress"><div class="track" aria-hidden="true"><i></i><i></i><i></i><i></i></div><span>Saved to Postgres</span></div>
+  <span class="sample">Sample data</span>
+</section>
+<section id="hero-narrow" class="studio" aria-label="DocExtract on a phone">
+  <div class="brand">DocExtract</div>
+  <h2>Invoice in. Record out.</h2>
+  <p>A low confidence score triggers a second pass.</p>
+  <span class="sample">Sample data</span>
+</section>
+<section id="social" class="studio" aria-label="DocExtract link preview">
+  <div class="brand">DocExtract</div>
+  <p>Turn invoices, receipts and other<br>PDFs into structured records.</p>
+  <span class="sample">Sample data</span>
+</section>
+</main>
+<script>
+/* Filled by scripts/render_readme_hero.py from frontend/demo_data/invoice_sample.json. */
+const SAMPLE=/*SAMPLE*/null;
+/* A seeded, repeating sheet of fine grain stays fixed when scrubbing. */
+function grain(){
+  const tile=document.createElement('canvas');
+  tile.width=tile.height=180;
+  const ctx=tile.getContext('2d'), pixels=ctx.createImageData(180,180);
+  let s=734;
+  for(let i=0;i<pixels.data.length;i+=4){
+    s=(Math.imul(s,1664525)+1013904223)>>>0;
+    pixels.data[i]=pixels.data[i+1]=pixels.data[i+2]=s>>>24;
+    pixels.data[i+3]=255;
+  }
+  ctx.putImageData(pixels,0,0);
+  return tile.toDataURL();
+}
+const texture=grain();
+document.documentElement.style.setProperty('--grain','url('+texture+')');
+const mark=`<svg aria-hidden="true" viewBox="0 0 44 42" fill="currentColor">
+<path d="M7 2h24l6 6v5H7zM1 16h42v9H1zM7 28h30v11H7z"/>
+<path d="M29 2v8h8" fill="none" stroke="var(--mark-cut,#ff9d4c)" stroke-width="2.4"/></svg>`;
+const frames=document.querySelectorAll('.studio');
+function instrument(index){
+  const small=index===1, social=index===2;
+  const [width,height,x,y,scale,angle]=[[1280,720,908,369,1,-10],[390,560,191,323,.549,-8],[1280,640,934,329,.881,-12]][index];
+  const id='optics'+index+'-';
+  const paint=n=>'url(#'+id+n+')';
+  const gradient=(name,stops,vertical=false)=>`<linearGradient id="${id+name}" x2="${vertical?0:1}" y2="${vertical?1:0}">${stops.map(([pos,color,alpha=1])=>`<stop offset="${pos}%" stop-color="${color}" stop-opacity="${alpha}"/>`).join('')}</linearGradient>`;
+  const label=(x,y,size,weight,value,anchor='start',color='#1e1b18',spacing=-.5,mono=false)=>{
+    const fit=mono&&!social?'textLength="'+(value.length*13.2)+'" lengthAdjust="spacingAndGlyphs"':'';
+    return `<text x="${x}" y="${y}" text-anchor="${anchor}" fill="${color}" font-size="${size}" font-weight="${weight}" letter-spacing="${spacing}" class="${mono?'mono':''}" ${fit}>${value}</text>`;
+  };
+  const W=small?250:social?224:234;
+  const inset=W-28;
+  const paper=`
+    <path d="M${-W} -289 H${W} V-38 H${-W}Z" fill="#a29a8f"/>
+    <path d="M${-W} -292 H${W} V-38 H${-W}Z" fill="${paint('paper')}"/>
+    <path d="M${-W} -291 H${W}" stroke="#fff" stroke-width="1.7"/>
+    <rect x="${-W}" y="-292" width="${2*W}" height="248" fill="${paint('texture')}" opacity=".065"/>
+    <g class="reader" opacity="0">
+      <rect x="${-W}" y="-19" width="${2*W}" height="34" fill="${paint('sweep')}"/>
+      <path d="M${-W} 0H${W}" stroke="#2dba89" stroke-width="2"/>
+    </g>
+    ${label(-inset,-232,small?48:44,700,'Invoice','start','#201e1a',-1.8)}
+    ${label(inset,-235,small?32:social?24:27.5,500,SAMPLE.invoice_number,'end','#201e1a',-.85)}
+    <path d="M${-inset} -211H${inset}" stroke="#393630" stroke-width="2"/>
+    ${small?label(-inset,-164,31,500,SAMPLE.vendor_name):
+    label(-inset,-176,social?24:27.5,600,SAMPLE.vendor_name,'start','#1e1b18',-.85)+
+    label(-inset,-143,social?23:27.5,400,SAMPLE.invoice_date,'start','#403d37',-.65)}
+    ${label(-inset,-95,small?34:28,500,'Total')}
+    ${label(inset,-95,small?44:35,700,SAMPLE.total,'end','#171715',-1.35)}
+  `;
+  const fields=small?[['invoice_number',SAMPLE.invoice_number,171],['total',SAMPLE.total,241]]:
+    [['invoice_number',SAMPLE.invoice_number,151],['invoice_date',SAMPLE.invoice_date,197],['total',SAMPLE.total,249]];
+  const record=`
+    <rect x="${-W}" y="4" width="${2*W}" height="282" rx="18" fill="${paint('edge')}"/>
+    <rect x="${-W}" y="1" width="${2*W}" height="280" rx="18" fill="${paint('record')}" stroke="#494c50" stroke-width="1.5"/>
+    <rect x="${-W}" y="2" width="${2*W}" height="279" rx="18" fill="${paint('texture')}" opacity=".055"/>
+    <path d="M${-W+1} 26V260Q${-W+1} 280 ${-W+20} 280H${W-21}" fill="none" stroke="${paint('rim')}" stroke-width="2"/>
+    <g class="engraving">
+      <g transform="translate(${-inset+17} 86) scale(${small?1.24:1})">
+        <circle r="16" fill="#85f6c5"/><path d="m-8 0 5 5 11-11" fill="none" stroke="#152820" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+      </g>
+      ${label(-inset+47,96,small?37:30,600,'Saved record','start','#f7f8f7',-1.2)}
+      <path d="M${-inset} 116H${inset}" stroke="#fff" stroke-opacity=".29" stroke-width="1.2"/>
+    </g>
+    ${fields.map(([key,val,yy])=>`<g class="engraving">
+      ${label(-inset,yy,small?29:social?22:27.5,400,key,'start','#d1d4d5',-.65,true)}
+      ${label(inset,yy,key==='total'?(small?43:34):(small?32:social?25:27.5),key==='total'?600:500,val,'end','#fafafa',-.85)}
+    </g>`).join('')}
+  `;
+  const finish=Array.from({length:148},(_,k)=>`<path d="M-295 ${-36+k*.5}h590" stroke="${k%2?'white':'black'}" stroke-opacity="${.012+(.5+.5*Math.sin(5*k))*.06}" stroke-width=".35"/>`).join('');
+  const vents=Array.from({length:15},(_,k)=>`<g transform="translate(${181+k*6.2} 0)">
+    <rect x="-.5" y="-12" width="3.7" height="26" rx="1.8" fill="#f1e7df"/>
+    <rect y="-13" width="3.2" height="26" rx="1.6" fill="#242322"/>
+    <path d="M.9 -11V10" stroke="#080808" stroke-width="1.4"/></g>`).join('');
+  return `<svg class="machine" role="img" aria-label="An invoice passes through a scanner and emerges as a saved record" viewBox="0 0 ${width} ${height}">
+  <defs>
+    <pattern id="${id}texture" width="180" height="180" patternUnits="userSpaceOnUse"><image href="${texture}" width="180" height="180"/></pattern>
+    <clipPath id="${id}exit"><rect x="-255" y="0" width="510" height="300"/></clipPath>
+    ${gradient('paper',[[0,'#eeeae1'],[9,'#fffef6'],[36,'#fffdf6'],[75,'#f7f4ec'],[100,'#ddd8ce']])}
+    ${gradient('record',[[0,'#34383d'],[34,'#24272a'],[68,'#191b1f'],[100,'#101114']])}
+    ${gradient('edge',[[0,'#0a0b0b'],[9,'#575859'],[50,'#121311'],[95,'#0c0c0c'],[100,'#585553']])}
+    ${gradient('rim',[[0,'#fbf8f4',.56],[25,'#cdc6ba',.06],[66,'#cbc2b8',.15],[100,'white',0]])}
+    ${gradient('top',[[0,'#c0c1c1'],[3,'#fff'],[12,'#e6e6e6'],[48,'#b5b4b1'],[93,'#c7c7c4'],[99,'#fff5e8']])}
+    ${gradient('body',[[0,'#999894'],[.8,'#d9d8d5'],[1.9,'#fffffc'],[5,'#edecea'],[16,'#c5c7c7'],[41,'#f5f5f3'],[67,'#c3c3c2'],[89,'#a5a5a5'],[96,'#c5c1bb'],[99,'#736f6d'],[100,'#494542']])}
+    ${gradient('bevel',[[0,'#fff',.95],[3,'#ecebe8',.42],[8,'#fff',.02],[67,'#777777',.07],[92,'#4f4946',.21],[97,'#2c2a29',.57],[100,'#fff',.48]],true)}
+    ${gradient('side',[[0,'#fbf3e4'],[7,'#a89f94'],[16,'#706960'],[68,'#4b4745'],[91,'#282624'],[100,'#151311']],true)}
+    ${gradient('lip',[[0,'#837a71'],[2,'#22211f'],[7,'#4d4a47'],[34,'#151414'],[90,'#0c0b0a'],[99,'#4a4746'],[100,'#131211']])}
+    ${gradient('lens',[[0,'#101013'],[7,'#191a1a'],[21,'#343636'],[26,'#292b2a'],[52,'#101012'],[86,'#101112'],[96,'#272726'],[100,'#121212']])}
+    ${gradient('feedShade',[[0,'#46352b',0],[62,'#52453c',.08],[91,'#2c211a',.3],[100,'#241b15',.76]],true)}
+    ${gradient('outShade',[[0,'#000',.85],[25,'#000',.23],[100,'#000',0]],true)}
+    ${gradient('beam',[[0,'#66ffc1',0],[20,'#66ffc1',.68],[55,'#defff1',1],[91,'#66ffc1',.58],[100,'#66ffc1',0]])}
+    ${gradient('sweep',[[0,'#a4ffda',0],[56,'#a4ffda',.54],[100,'#a4ffda',0]],true)}
+    <filter id="${id}soft" x="-80%" y="-100%" width="260%" height="300%"><feGaussianBlur stdDeviation="24"/></filter>
+    <filter id="${id}light" x="-50%" y="-400%" width="200%" height="900%"><feGaussianBlur stdDeviation="4"/></filter>
+  </defs>
+  <g transform="translate(${x} ${y}) rotate(${angle}) scale(${scale} ${scale*.96})">
+    <g filter="${paint('soft')}" fill="#7c210a">
+      <path class="cast" d="M-196 -247H234L250 298H-193Z" opacity=".33" transform="translate(30 31)"/>
+      <rect x="-287" y="3" width="614" height="93" rx="35" opacity=".51"/>
+    </g>
+    <path d="M-304 14V32Q-304 46-289 46H274Q289 46 302 31L323 6V-31Z" fill="${paint('lip')}"/>
+    <g clip-path="${paint('exit')}"><g class="output">${record}</g></g>
+    <rect class="shadow" x="${-W}" y="39" width="${2*W}" height="41" fill="${paint('outShade')}"/>
+    <path d="M-303 -28Q-303-38-294-46L-277-64Q-270-72-257-72H302Q326-72 326-49V-1Q326 8 318 16L302 34Q295 42 284 42H-278Z" fill="${paint('side')}"/>
+    <path d="M-303-26Q-303-37-294-46L-277-64Q-270-72-257-72H301Q317-72 322-62L299-31Z" fill="${paint('top')}"/>
+    <path d="M-291-48L-275-65Q-268-71-258-71H300Q311-71 317-66" stroke="#fff" opacity=".8" stroke-width="1.6" fill="none"/>
+    <path d="M310-45V17M314-50V13M318-54V9" stroke="#221f1c" stroke-width="1.6" opacity=".7"/>
+    <path d="M${-W+1}-45l16-19h${W*2+26}l-16 19Z" fill="#77736d"/>
+    <path d="M${-W+3}-45l15-17h${W*2+22}l-15 17Z" fill="#100f0e"/>
+    <g transform="translate(19 0)">
+      <g class="input">${paper}</g>
+      <rect x="${-W}" y="-128" width="${2*W}" height="82" fill="${paint('feedShade')}"/>
+    </g>
+    <path d="M-295-38L-286-48H303L296-32Z" fill="${paint('top')}"/>
+    <path d="M-290-47H300" stroke="#fff" stroke-width=".95"/>
+    <rect x="-304" y="-39" width="608" height="81" rx="16" fill="${paint('body')}"/>
+    <rect x="-304" y="-39" width="608" height="81" rx="16" fill="${paint('bevel')}"/>
+    <g>${finish}</g>
+    <path d="M-302-21Q-302-37-286-37H286Q301-37 302-22" fill="none" stroke="white" stroke-width="1.8" opacity=".9"/>
+    <path d="M-300 31Q-297 40-285 40H287Q298 40 302 29" fill="none" stroke="#2d2a28" stroke-width="1.35"/>
+    <rect x="-279" y="-18" width="433" height="38" rx="19" fill="#f4f3ec"/>
+    <rect x="-279" y="-19" width="433" height="37" rx="18.5" fill="#5d5b58"/>
+    <rect x="-278" y="-17.5" width="431" height="34" rx="17" fill="${paint('lens')}" stroke="#101010" stroke-width="1.4"/>
+    <path d="M-272-11Q-268-15-259-15H134Q143-15 147-10" stroke="#939390" stroke-opacity=".6" stroke-width="1" fill="none"/>
+    <circle cx="-256" cy="0" r="7" fill="#080a09" stroke="#4f5251" stroke-width="1"/>
+    <circle cx="-256" cy="0" r="4.4" fill="#94ffcd"/>
+    <circle cx="-256" cy="0" r="6" fill="#66ffbf" opacity=".55" filter="${paint('light')}"/>
+    <path d="M-231 0H131" stroke="#000" stroke-width="8" stroke-linecap="round"/>
+    <g class="laser">
+      <rect x="-230" y="-3" width="360" height="6" fill="${paint('beam')}" opacity=".85" filter="${paint('light')}"/>
+      <rect x="-230" y="-1.2" width="360" height="2.4" fill="${paint('beam')}"/>
+    </g>
+    ${vents}
+  </g></svg>`;
+}
+frames.forEach((frame,index)=>{
+  frame.querySelector('.brand').insertAdjacentHTML('afterbegin',mark);
+  frame.insertAdjacentHTML('beforeend',instrument(index));
+});
+const wide=frames[0], part=s=>wide.querySelector(s);
+const input=part('.input'), output=part('.output'), reader=part('.reader');
+const engravings=wide.querySelectorAll('.engraving'), lights=wide.querySelectorAll('.track i');
+const statusLine=part('.progress span'),cast=part('.cast'),laser=part('.laser'),shadow=part('.shadow');
+const smooth=(t,a,b)=>{
+  const v=Math.min(1,Math.max(0,(t-a)/(b-a)));
+  return v*v*(3-2*v);
+};
+window.LOOP_SECONDS=8;
+window.seek=function(t){
+  const time=((t%LOOP_SECONDS)+LOOP_SECONDS)%LOOP_SECONDS;
+  const read=smooth(time,.25,2.2);
+  const feed=smooth(time,3.7,5.0)-smooth(time,7.2,7.9);
+  const offset=(1-feed)*218;
+  input.setAttribute('transform','translate(0 '+(8*Math.sin(Math.PI*read))+')');
+  reader.setAttribute('transform','translate(0 '+(-270+193*read)+')');
+  reader.setAttribute('opacity',smooth(time,.05,.25)-smooth(time,2.15,2.35));
+  output.setAttribute('transform','translate(0 '+(-offset)+')');
+  cast.setAttribute('d','M-196 -247H234L250 '+(298-offset)+'H-193Z');
+  shadow.setAttribute('height',Math.min(41,237-offset));
+  engravings.forEach((g,i)=>{
+    const clearance=[13,71,117,161][i];
+    g.setAttribute('visibility',offset<=clearance?'visible':'hidden');
+  });
+  const phase=time<2.3?0:time<3.7?1:time<5?2:3;
+  statusLine.textContent=['Extracting fields','Confidence '+SAMPLE.confidence+', above '+SAMPLE.threshold,'No second pass needed','Saved to Postgres'][phase];
+  lights.forEach((l,i)=>l.style.opacity=i<=phase?'1':'.23');
+  laser.setAttribute('opacity',.55+.45*(phase===3?1:Math.sin(time*Math.PI*2)**2));
+};
+if(new URLSearchParams(location.search).has('still')){
+  window.seek(6.2);
+}else{
+  const start=performance.now();
+  function play(now){window.seek((now-start)/1000);requestAnimationFrame(play)}
+  window.seek(0);
+  requestAnimationFrame(play);
+}
+
+</script>
+</body>
+</html>
