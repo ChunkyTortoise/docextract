@@ -13,6 +13,9 @@
 - **Shorter README with an animated hero.** It opens with what the service does and a link to the
   hosted demo. The full results table, evaluation detail and known limits moved to
   `docs/evidence-and-limits.md`.
+- **Dates are asked for as YYYY-MM-DD.** The extraction prompt asked for dates exactly as printed,
+  while the date checks read only ISO dates and skipped the rest. A date whose day and month
+  cannot be told apart is still copied as printed.
 
 ### Fixed
 

@@ -20,7 +20,10 @@ _YAML_PATH = Path(__file__).parent.parent.parent / "autoresearch" / "prompts.yam
 _DEFAULT_EXTRACT_SYSTEM = """You are a document data extraction specialist.
 Extract all structured data from the document according to the schema provided.
 Be precise and extract exactly what's in the document — do not infer or hallucinate data.
-For each field, extract the value exactly as it appears in the document.
+For each field except dates, extract the value exactly as it appears in the document.
+Write every date field as YYYY-MM-DD when the day, month and year are all clear from the
+document. If they are not, for example 03/04/2026 with no sign of which number is the month,
+copy the date as it appears.
 If a field is not present, use null."""
 
 _DEFAULT_EXTRACT_PROMPT = """Extract all data from this {doc_type} document into the provided JSON schema.
