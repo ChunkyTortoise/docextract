@@ -127,6 +127,27 @@ class TestReceiptValidation:
         assert any(e.error_type == "TOTAL_MISMATCH" for e in result.errors)
 
 
+class TestReceiptTaxAndTip:
+    @staticmethod
+    def _receipt(total, **extra):
+        items = [{"total": 5.50}, {"total": 3.25}]
+        return {"receipt_number": "R-001", "items": items, "total": total, **extra}
+
+    def test_total_includes_tax_and_tip(self):
+        data = self._receipt(11.20, tax_amount=0.70, tip_amount=1.75)
+        result = validate("receipt", data, confidence=0.99)
+        assert result.is_valid
+        assert not result.needs_review
+
+    def test_tip_alone_or_tax_alone(self):
+        assert validate("receipt", self._receipt(9.45, tax_amount=0.70)).is_valid
+        assert validate("receipt", self._receipt(10.50, tip_amount=1.75)).is_valid
+
+    def test_total_that_leaves_out_the_tax_is_an_error(self):
+        result = validate("receipt", self._receipt(8.75, tax_amount=0.70))
+        assert any(e.error_type == "TOTAL_MISMATCH" for e in result.errors)
+
+
 class TestBankStatementValidation:
     def test_balance_calculation_correct(self):
         data = {

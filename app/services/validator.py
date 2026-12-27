@@ -141,13 +141,17 @@ def _validate_receipt(data: dict[str, Any]) -> list[ValidationError]:
     items = data.get("items", [])
     if items:
         items_sum = sum((item.get("total") or 0) for item in items)
+        tax = data.get("tax_amount") or 0
+        tip = data.get("tip_amount") or 0
+        # The schema has no discount field, so a discounted receipt still goes to review
+        expected = items_sum + tax + tip
         total = data.get("total")
-        if total is not None and abs(total - items_sum) > 0.01:
+        if total is not None and abs(total - expected) > 0.01:
             errors.append(
                 ValidationError(
                     field_path="total",
                     error_type="TOTAL_MISMATCH",
-                    message=f"Total {total} != sum of items {items_sum:.2f} (tolerance +/-$0.01)",
+                    message=f"Total {total} != items {items_sum:.2f} + tax {tax} + tip {tip} = {expected:.2f} (tolerance +/-$0.01)",
                 )
             )
 
