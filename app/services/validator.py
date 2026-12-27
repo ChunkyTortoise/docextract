@@ -69,9 +69,9 @@ def validate(doc_type: str, data: dict[str, Any], confidence: float = 1.0) -> Va
     if validator_fn:
         errors = validator_fn(data)
 
-    # Check review triggers
-    needs_review = any(trigger(data, confidence) for trigger in REVIEW_TRIGGERS)
     is_valid = not any(e.severity == ErrorSeverity.ERROR for e in errors)
+    # A failed rule needs a person, as does any review trigger
+    needs_review = not is_valid or any(trigger(data, confidence) for trigger in REVIEW_TRIGGERS)
 
     return ValidationResult(
         is_valid=is_valid,
@@ -84,21 +84,23 @@ def validate(doc_type: str, data: dict[str, Any], confidence: float = 1.0) -> Va
 def _validate_invoice(data: dict[str, Any]) -> list[ValidationError]:
     errors: list[ValidationError] = []
 
-    subtotal = data.get("subtotal") or 0
+    subtotal = data.get("subtotal")
     tax = data.get("tax_amount") or 0
     discount = data.get("discount_amount") or 0
     total = data.get("total_amount")
 
     if total is not None:
-        expected = subtotal + tax - discount
-        if abs(total - expected) > TOLERANCE:
-            errors.append(
-                ValidationError(
-                    field_path="total_amount",
-                    error_type="CALCULATION_MISMATCH",
-                    message=f"Total {total} != subtotal {subtotal} + tax {tax} - discount {discount} = {expected:.2f} (tolerance +/-${TOLERANCE})",
+        # Without a subtotal there is nothing to check the total against
+        if subtotal is not None:
+            expected = subtotal + tax - discount
+            if abs(total - expected) > TOLERANCE:
+                errors.append(
+                    ValidationError(
+                        field_path="total_amount",
+                        error_type="CALCULATION_MISMATCH",
+                        message=f"Total {total} != subtotal {subtotal} + tax {tax} - discount {discount} = {expected:.2f} (tolerance +/-${TOLERANCE})",
+                    )
                 )
-            )
 
         if total < 0:
             errors.append(

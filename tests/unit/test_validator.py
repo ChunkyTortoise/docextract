@@ -269,3 +269,22 @@ class TestUnknownDocType:
         result = validate("unknown_type", {"some": "data"}, confidence=0.99)
         assert result.is_valid
         assert len(result.errors) == 0
+
+
+class TestRuleErrorsNeedReview:
+    def test_error_severity_failure_needs_review(self):
+        data = {"invoice_number": "INV-001", "subtotal": 100.0, "total_amount": 500.0}
+        result = validate("invoice", data, confidence=0.99)
+        assert not result.is_valid
+        assert result.needs_review
+
+    def test_warnings_alone_do_not_need_review(self):
+        result = validate("medical_record", {"mrn": "MRN-001", "visit_date": "2025-01-01"}, 0.99)
+        assert result.errors
+        assert not result.needs_review
+
+    def test_invoice_without_subtotal_skips_the_total_check(self):
+        data = {"invoice_number": "INV-001", "tax_amount": 10.0, "total_amount": 110.0}
+        result = validate("invoice", data, confidence=0.99)
+        assert result.is_valid
+        assert not result.needs_review
