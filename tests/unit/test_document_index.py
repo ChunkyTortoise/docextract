@@ -1,0 +1,371 @@
+"""The whole document is indexed for vector search, in redacted pieces."""
+
+from __future__ import annotations
+
+import math
+import re
+import uuid
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, MagicMock, patch
+
+import pytest
+from arq import Retry
+from sqlalchemy import select
+
+from app.config import settings
+from app.services import embedder
+from app.services.agentic_rag import AgenticRAG
+from app.services.rag_tools import RagTools, SearchResult, fuse_by_record
+
+SSN = "123-45-6789"
+
+
+def words(count: int, start: int = 0) -> str:
+    """*count* different words, so a missing piece of text shows up as missing words."""
+    return " ".join(f"w{start + i}x" for i in range(count))
+
+
+class Provider:
+    """The Gemini client: one vector for each text, or the error queued for that call."""
+
+    def __init__(self, *errors: Exception | None) -> None:
+        self.errors = list(errors)
+        self.calls: list[list[str]] = []
+        self.aio = SimpleNamespace(models=SimpleNamespace(embed_content=self.embed_content))
+
+    async def embed_content(self, *, model, contents, config):
+        texts = [c if isinstance(c, str) else c.parts[0].text for c in contents]
+        self.calls.append(texts)
+        error = self.errors.pop(0) if self.errors else None
+        if error:
+            raise error
+        return SimpleNamespace(embeddings=[SimpleNamespace(values=[0.1] * 768) for _ in texts])
+
+    @property
+    def texts(self) -> list[str]:
+        return [text for call in self.calls for text in call]
+
+
+@pytest.fixture
+def provider(monkeypatch) -> Provider:
+    fake = Provider()
+    monkeypatch.setattr(embedder, "_get_client", lambda: fake)
+    return fake
+
+
+@pytest.fixture
+async def run_job(db_session, monkeypatch):
+    """Runs the real worker on one text file. Returns the job, its record and its index rows."""
+    from app.models.document import Document
+    from app.models.embedding import DocumentEmbedding
+    from app.models.job import ExtractionJob
+    from app.models.record import ExtractedRecord
+    from app.services.classifier import ClassificationResult
+    from app.services.claude_extractor import ExtractionResult
+    from app.services.pdf_extractor import ExtractedContent
+    from app.services.validator import ValidationResult
+    from worker import tasks
+
+    document_id, job_id = str(uuid.uuid4()), str(uuid.uuid4())
+    db_session.add(
+        Document(
+            id=document_id,
+            original_filename="long.txt",
+            stored_path="long.txt",
+            mime_type="text/plain",
+            file_size_bytes=1,
+            sha256_hash=uuid.uuid4().hex,
+        )
+    )
+    db_session.add(ExtractionJob(id=job_id, document_id=document_id, status="queued"))
+    await db_session.commit()
+
+    session = MagicMock()
+    session.__aenter__ = AsyncMock(return_value=db_session)
+
+    async def leave(*_exc):
+        await db_session.rollback()  # closing a session drops what was not committed
+        return False
+
+    session.__aexit__ = AsyncMock(side_effect=leave)
+    monkeypatch.setattr(tasks, "AsyncSessionLocal", lambda: session)
+    monkeypatch.setattr(tasks, "_start_task_span", lambda job_id: None)
+
+    async def run(text: str, job_try: int = 1):
+        with (
+            patch("app.dependencies.get_storage", AsyncMock()),
+            patch("app.utils.mime.detect_mime_type", return_value="text/plain"),
+            patch.object(
+                tasks,
+                "run_parse_subprocess",
+                return_value=ExtractedContent(text=text, metadata={}, page_count=1),
+            ),
+            patch(
+                "app.services.classifier.classify",
+                AsyncMock(return_value=ClassificationResult("invoice", 0.95, "")),
+            ),
+            patch(
+                "app.services.claude_extractor.extract",
+                AsyncMock(return_value=ExtractionResult(data={}, confidence=0.95)),
+            ),
+            patch(
+                "app.services.validator.validate",
+                return_value=ValidationResult(is_valid=True, confidence=0.95),
+            ),
+            patch("worker.events.publish_event", AsyncMock()),
+        ):
+            await tasks.process_document({"redis": AsyncMock(), "job_try": job_try}, job_id)
+        return await stored()
+
+    async def stored():
+        job = (
+            await db_session.execute(select(ExtractionJob).where(ExtractionJob.id == job_id))
+        ).scalar_one()
+        record = (
+            await db_session.execute(
+                select(ExtractedRecord).where(ExtractedRecord.job_id == job_id)
+            )
+        ).scalar_one_or_none()
+        rows = (await db_session.execute(select(DocumentEmbedding))).scalars().all()
+        return job, record, rows
+
+    run.stored = stored
+    return run
+
+
+# ---------------------------------------------------------------------------
+# Worker
+# ---------------------------------------------------------------------------
+
+
+async def test_every_word_of_a_long_document_is_embedded_and_stored(run_job, provider):
+    text = words(3000)
+
+    _, record, rows = await run_job(text)
+
+    stored = " ".join(row.content_text for row in rows)
+    assert set(text.split()) == set(stored.split())
+    assert sorted(provider.texts) == sorted(row.content_text for row in rows)
+    assert {str(row.record_id) for row in rows} == {str(record.id)}
+    assert sorted(row.chunk_index for row in rows) == list(range(len(rows)))
+
+
+async def test_a_short_document_is_one_piece_with_its_text_unchanged(run_job, provider):
+    text = "Invoice #12345\n\n  Total: $500.00\n"
+
+    _, _, rows = await run_job(text)
+
+    assert [row.content_text for row in rows] == [text]
+    assert provider.calls == [[text]]
+
+
+# 1,990 and 4,990 put the number across the old cuts at 2,000 and 5,000 characters. The others
+# move it over the edges of the pieces, whatever their size is.
+@pytest.mark.parametrize("position", [1990, 1995, 4990, 9000, *range(3560, 4100, 60)])
+async def test_a_number_is_redacted_wherever_it_stands(run_job, provider, monkeypatch, position):
+    monkeypatch.setattr(settings, "pii_redaction_enabled", True)
+    filler = "lorem ipsum " * 1000
+    text = f"{filler[:position]} {SSN} {filler[position:]}"
+
+    _, record, rows = await run_job(text)
+
+    kept = [row.content_text for row in rows] + provider.texts + [record.raw_text]
+    assert not [t for t in kept if re.search(r"\d", t)]
+    assert any("[SSN]" in row.content_text for row in rows)
+
+
+async def test_an_empty_document_makes_no_embedding_call(run_job, provider):
+    job, record, rows = await run_job("  \n\n ")
+
+    assert job.status == "completed", job.error_message
+    assert record is not None
+    assert rows == []
+    assert provider.calls == []
+
+
+async def test_a_very_long_document_stops_at_the_limit_and_says_so(run_job, provider):
+    text = words(100_000)
+
+    job, _, rows = await run_job(text)
+
+    assert job.status == "completed", job.error_message
+    assert len(rows) == settings.embedding_max_chunks == 200
+    assert len(provider.calls) == 2
+    last = max(rows, key=lambda row: row.chunk_index).content_text
+    reach = text.index(last) + len(last)
+    assert f"first {reach:,} of {len(text):,} characters" in job.stage_detail
+
+
+async def test_a_document_within_the_limit_carries_no_note(run_job, provider):
+    job, _, _ = await run_job(words(3000))
+
+    assert job.stage_detail == "embedding"
+
+
+async def test_a_call_that_fails_part_way_stores_nothing_and_the_retry_stores_each_piece_once(
+    run_job, provider
+):
+    text = words(30_000)
+    provider.errors = [None, ConnectionError("reset by peer")]
+
+    with pytest.raises(Retry):
+        await run_job(text)
+    _, record, rows = await run_job.stored()
+    assert record is None and rows == []
+    assert len(provider.calls) == 2
+
+    job, _, first = await run_job(text, job_try=2)
+    assert job.status == "completed"
+    indexes = sorted(row.chunk_index for row in first)
+    assert indexes == list(range(len(first))) and len(first) > 100
+
+    # The queue may deliver a finished job again.
+    _, _, again = await run_job(text, job_try=3)
+    assert sorted(row.chunk_index for row in again) == indexes
+    assert len(provider.calls) == 4
+
+
+# ---------------------------------------------------------------------------
+# Splitting
+# ---------------------------------------------------------------------------
+
+
+def test_pieces_fit_the_embedder_and_overlap():
+    from app.services.chunker import split_for_index
+
+    text = words(3000)
+    pieces = split_for_index(text)
+
+    assert max(map(len, pieces)) <= embedder.MAX_CHARS
+    for before, after in zip(pieces, pieces[1:]):
+        shared = text.index(before) + len(before) - text.index(after)
+        assert 200 <= shared <= 220
+        assert after.split()[0] in text.split()  # a word is never cut
+
+
+@pytest.mark.parametrize("length", [1999, 2000, 2001, 3800, 3801, 12_345])
+def test_text_without_spaces_is_covered_too(length):
+    from app.services.chunker import split_for_index
+
+    text = "".join(chr(0x4E00 + i % 20_000) for i in range(length))
+    pieces = split_for_index(text)
+
+    assert set("".join(pieces)) == set(text)
+    assert max(map(len, pieces)) <= 2000
+    assert len(pieces) <= math.ceil(length / 1800)
+
+
+def test_a_long_run_after_a_few_words_does_not_multiply_the_pieces():
+    from app.services.chunker import split_for_index
+
+    text = "a b c d " * 30 + "x" * 20_000
+
+    assert len(split_for_index(text)) <= 13
+
+
+# ---------------------------------------------------------------------------
+# Embedder
+# ---------------------------------------------------------------------------
+
+
+async def test_each_text_is_its_own_content_so_each_gets_its_own_vector(monkeypatch):
+    """gemini-embedding-2 joins plain strings of one call into one vector."""
+    from google.genai import types
+
+    client = MagicMock()
+    client.aio.models.embed_content = AsyncMock(
+        return_value=SimpleNamespace(embeddings=[SimpleNamespace(values=[0.0])] * 2)
+    )
+    monkeypatch.setattr(embedder, "_get_client", lambda: client)
+
+    await embedder.embed_batch(["one", "two"])
+
+    contents = client.aio.models.embed_content.call_args.kwargs["contents"]
+    assert all(isinstance(c, types.Content) for c in contents)
+    assert [c.parts[0].text for c in contents] == ["one", "two"]
+
+
+async def test_a_missing_vector_is_an_error(monkeypatch):
+    client = MagicMock()
+    client.aio.models.embed_content = AsyncMock(
+        return_value=SimpleNamespace(embeddings=[SimpleNamespace(values=[0.0])])
+    )
+    monkeypatch.setattr(embedder, "_get_client", lambda: client)
+
+    with pytest.raises(ValueError, match="1 vector.* for 2 texts"):
+        await embedder.embed_batch(["one", "two"])
+
+
+# ---------------------------------------------------------------------------
+# From the search to the answer
+# ---------------------------------------------------------------------------
+
+
+def hit(content: str, record_id: str = "r") -> SearchResult:
+    return SearchResult(doc_id="d", content=content, score=0.5, metadata={"record_id": record_id})
+
+
+def test_two_passages_of_one_record_are_one_result_with_both():
+    (result,) = fuse_by_record([hit("the opening"), hit("the answer")]).values()
+
+    assert "the opening" in result.content and "the answer" in result.content
+
+
+def test_a_result_keeps_its_three_newest_passages():
+    passages = [f"passage {i}" for i in range(5)]
+    fused: list[SearchResult] = []
+    for passage in passages:  # the agent merges after every search
+        fused = list(fuse_by_record([*fused, hit(passage)]).values())
+
+    (result,) = fused
+    assert [p for p in passages if p in result.content] == passages[2:]
+
+
+def test_a_passage_found_again_is_not_repeated():
+    def fuse(*results):
+        return list(fuse_by_record(list(results)).values())
+
+    first = fuse(hit("alpha"), hit("beta"))
+    second = fuse(hit("beta"), hit("gamma"))
+
+    (result,) = fuse(*first, *second)
+    assert [result.content.count(p) for p in ("alpha", "beta", "gamma")] == [1, 1, 1]
+
+
+async def test_keyword_search_returns_the_passage_that_matches():
+    record = MagicMock(id="r", document_id="d", document_type="lease", confidence_score=0.9)
+    record.raw_text = words(500) + " the escrow agent is Halvorsen Trust " + words(100, 500)
+    others = [MagicMock(id=f"o{i}", document_id=f"o{i}", raw_text="lunch menu") for i in range(3)]
+    db = AsyncMock()
+    db.execute.return_value = MagicMock()
+    db.execute.return_value.scalars.return_value.all.return_value = [record, *others]
+    assert record.raw_text.index("Halvorsen") > 2000
+
+    (result,) = await RagTools(db=db).search_bm25("who is the escrow agent")
+
+    assert "Halvorsen" in result.content
+    assert len(result.content) <= 2000
+
+
+async def test_the_whole_passage_reaches_the_evaluate_and_answer_steps():
+    passage = "x" * 1900 + " Halvorsen"
+    agent = AgenticRAG(tools=MagicMock(), model_router=MagicMock())
+    agent._call_llm = AsyncMock(return_value="ok")
+
+    await agent._generate_answer("who?", [hit(passage)], models=["m"])
+
+    assert passage in agent._call_llm.call_args.kwargs["user"]
+    assert passage in agent._build_evaluate_prompt("who?", [hit(passage)])
+
+
+async def test_the_whole_passage_reaches_the_synthesis_step():
+    from app.services.multi_doc_synthesizer import MultiDocSynthesizer
+
+    passage = "x" * 1900 + " Halvorsen"
+    tools = MagicMock(search_vectors=AsyncMock(return_value=[hit(passage)]))
+    synthesizer = MultiDocSynthesizer(tools=tools, model_router=MagicMock())
+    synthesizer._call_llm = AsyncMock(return_value="NONE")
+
+    await synthesizer.synthesize("who?", ["d"])
+
+    assert passage in synthesizer._call_llm.call_args.kwargs["user"]

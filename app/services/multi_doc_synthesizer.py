@@ -95,7 +95,7 @@ class MultiDocSynthesizer:
                         passages_found=0,
                     )
 
-                context = "\n\n".join(f"[{i + 1}] {r.content[:500]}" for i, r in enumerate(results))
+                context = "\n\n".join(f"[{i + 1}] {r.content}" for i, r in enumerate(results))
                 prompt = (
                     f"Question: {question}\n\n"
                     f"Document excerpts:\n{context}\n\n"

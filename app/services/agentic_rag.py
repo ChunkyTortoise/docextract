@@ -552,7 +552,7 @@ class AgenticRAG:
         db: AsyncSession | None = None,
     ) -> str:
         """Generate a final answer given question + context passages."""
-        context = "\n\n".join(f"[{i + 1}] {r.content[:500]}" for i, r in enumerate(results[:5]))
+        context = "\n\n".join(f"[{i + 1}] {r.content}" for i, r in enumerate(results[:5]))
         if context:
             context = injection_guard.wrap_untrusted(context)
         user_prompt = (
@@ -597,7 +597,7 @@ class AgenticRAG:
         results: list[SearchResult],
     ) -> str:
         context = "\n\n".join(
-            f"[{i + 1}] (score={r.score:.3f}) {r.content[:400]}" for i, r in enumerate(results[:5])
+            f"[{i + 1}] (score={r.score:.3f}) {r.content}" for i, r in enumerate(results[:5])
         )
         if context:
             context = injection_guard.wrap_untrusted(context)

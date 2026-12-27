@@ -46,7 +46,7 @@ These are targets, not measurements. No committed load test, metered run or prod
 | Cost per extraction (Sonnet) | < $0.03 per single-page document |
 | Cost per extraction (Haiku) | < $0.005 per single-page document; design target only, the first extraction pass does not fall back to Haiku, except while repeated correction errors keep the shared breaker open ([ADR-0006](adr/0006-circuit-breaker-model-fallback.md)) |
 | Cost per 1,000 documents | < $25 (blended design target, assuming 80% Sonnet / 20% Haiku; first extraction passes use Sonnet, except while repeated correction errors keep the shared breaker open) |
-| Embedding cost per document | < $0.001 (Gemini embedding) |
+| Embedding cost per document | < $0.001 up to about 18,000 characters, about $0.02 at the limit of 200 pieces (Gemini embedding; estimated at $0.20 per million tokens and 4 characters per token, not metered) |
 
 ## Monitoring
 

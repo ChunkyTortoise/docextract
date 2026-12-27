@@ -94,6 +94,9 @@ class Settings(BaseSettings):
     # Processing limits
     max_file_size_mb: int = 50
     max_pages: int = 100
+    # Pieces of up to 2,000 characters embedded per document. 200 cover about 360,000
+    # characters, at most 2 embedding requests. The job says so when text is left out.
+    embedding_max_chunks: int = Field(default=200, ge=1)
     ocr_engine: str = "tesseract"  # "tesseract", "paddle", or "vision"
     vision_extraction_enabled: bool = False  # when True, route image MIMEs to vision_extractor
 

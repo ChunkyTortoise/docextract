@@ -22,6 +22,13 @@
 
 ### Fixed
 
+- **Vector search covers whole documents.** Only the first 2,000 characters of a document were
+  embedded, so an answer further down could not be found by meaning. The text is now embedded in
+  overlapping pieces, up to 200 per document, and a search returns each document once with the piece
+  that matches. The agent used to read the first 400 or 500 characters of a result; it now reads the
+  whole piece. Personal data is redacted before the text is cut, so a number on a cut is caught too.
+  Migration 016 lets a record have several embeddings. Documents indexed earlier are not embedded
+  again and are still found by their first 2,000 characters.
 - **The answer key of the 72 lookup cases fits the schemas and the printed text.** All 72 were
   checked and 63 changed. 45 keys used old
   field names, and others left out printed values. Every change is in

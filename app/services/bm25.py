@@ -6,6 +6,8 @@ import re
 
 from rank_bm25 import BM25Okapi
 
+from app.services.chunker import split_for_index
+
 
 def _tokenize(text: str) -> list[str]:
     """Simple whitespace + punctuation tokenizer."""
@@ -43,3 +45,17 @@ def search_bm25(
         reverse=True,
     )
     return [(rid, score) for rid, score in ranked[:limit] if score > 0]
+
+
+def best_passage(query: str, text: str) -> str:
+    """The piece of *text* that shares the most words with *query*, rare words counting more.
+
+    BM25 itself is no use here: with two or three pieces it gives most words a weight of 0.
+    """
+    passages = split_for_index(text)
+    if len(passages) < 2:
+        return text
+    words = [set(_tokenize(p)) for p in passages]
+    weights = {t: 1 / n for t in set(_tokenize(query)) if (n := sum(t in w for w in words))}
+    scores = [sum(weights[t] for t in weights.keys() & w) for w in words]
+    return passages[scores.index(max(scores))]

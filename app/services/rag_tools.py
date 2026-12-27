@@ -34,13 +34,28 @@ def result_key(result: SearchResult) -> str:
     return result.metadata.get("record_id") or result.chunk_id or result.doc_id
 
 
+# Searches can match different passages of one record. A result keeps the newest few, so a
+# prompt stays within MAX_PASSAGES pieces of text per source.
+MAX_PASSAGES = 3
+PASSAGE_BREAK = "\n[...]\n"
+
+
+def _join_passages(kept: str, new: str) -> str:
+    passages = kept.split(PASSAGE_BREAK)
+    for passage in new.split(PASSAGE_BREAK):
+        if not any(passage in p for p in passages):
+            passages = [p for p in passages if p not in passage] + [passage]
+    return PASSAGE_BREAK.join(passages[-MAX_PASSAGES:])
+
+
 def fuse_by_record(results: list[SearchResult]) -> dict[str, SearchResult]:
-    """Keep one result per key, the first seen, with the longest content of its copies."""
+    """Keep one result per key, the first seen, with the different passages of its copies."""
     fused: dict[str, SearchResult] = {}
     for result in results:
         kept = fused.setdefault(result_key(result), result)
-        if len(result.content) > len(kept.content):
-            fused[result_key(result)] = kept.model_copy(update={"content": result.content})
+        content = _join_passages(kept.content, result.content)
+        if content != kept.content:
+            fused[result_key(result)] = kept.model_copy(update={"content": content})
     return fused
 
 
@@ -74,37 +89,20 @@ class RagTools:
         top_k: int = 5,
         doc_ids: list[str] | None = None,
     ) -> list[SearchResult]:
-        """Semantic vector search using pgvector cosine distance."""
+        """Semantic vector search using pgvector cosine distance.
+
+        Each record is one result, and its content is the piece of text nearest to *query*.
+        """
         if self._db is None:
             logger.warning("search_vectors called without DB session — returning empty")
             return []
 
-        from sqlalchemy import select
-
-        from app.models.embedding import DocumentEmbedding
-        from app.models.record import ExtractedRecord
         from app.services.embedder import embed
+        from app.services.vector_search import nearest_records
 
         try:
             query_vector = await embed(query, db=self._db)
-            stmt = (
-                select(
-                    ExtractedRecord,
-                    DocumentEmbedding,
-                    DocumentEmbedding.embedding.cosine_distance(query_vector).label("distance"),
-                )
-                .join(DocumentEmbedding, DocumentEmbedding.record_id == ExtractedRecord.id)
-                .order_by("distance")
-                .limit(top_k)
-            )
-            if doc_ids is not None:
-                import uuid as uuid_mod
-
-                uuid_list = [uuid_mod.UUID(d) for d in doc_ids]
-                stmt = stmt.where(ExtractedRecord.document_id.in_(uuid_list))
-
-            result = await self._db.execute(stmt)
-            rows = result.all()
+            rows = await nearest_records(self._db, query_vector, top_k, doc_ids=doc_ids)
 
             return [
                 SearchResult(
@@ -134,7 +132,10 @@ class RagTools:
         top_k: int = 5,
         doc_ids: list[str] | None = None,
     ) -> list[SearchResult]:
-        """BM25 keyword search over raw text of extracted records."""
+        """BM25 keyword search over raw text of extracted records.
+
+        The content of a result is the piece of the raw text that matches *query* best.
+        """
         if self._db is None:
             logger.warning("search_bm25 called without DB session — returning empty")
             return []
@@ -142,7 +143,7 @@ class RagTools:
         from sqlalchemy import desc, select
 
         from app.models.record import ExtractedRecord
-        from app.services.bm25 import build_index, search_bm25
+        from app.services.bm25 import best_passage, build_index, search_bm25
 
         try:
             stmt = select(ExtractedRecord).order_by(desc(ExtractedRecord.created_at)).limit(10_000)
@@ -173,7 +174,7 @@ class RagTools:
                 SearchResult(
                     doc_id=str(id_to_record[rid].document_id),
                     chunk_id=rid,
-                    content=id_to_record[rid].raw_text or "",
+                    content=best_passage(query, id_to_record[rid].raw_text or ""),
                     score=round(score / max_score, 4),
                     metadata={
                         "record_id": rid,
@@ -217,6 +218,7 @@ class RagTools:
         from sqlalchemy import select
 
         from app.models.record import ExtractedRecord
+        from app.services.bm25 import best_passage
         from app.services.graph_rag.store import search_graph as store_search_graph
 
         try:
@@ -239,7 +241,7 @@ class RagTools:
                     doc_id=document_of[hit.doc_id],
                     # Chunk numbers restart at 0 in every record
                     chunk_id=f"{hit.doc_id}:{hit.chunk_id}",
-                    content=hit.text,
+                    content=best_passage(query, hit.text),
                     score=round(hit.score, 4),
                     metadata={"source": hit.source, "entity_ids": hit.entity_ids},
                 )
