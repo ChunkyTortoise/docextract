@@ -152,7 +152,7 @@ The identity_document row is a single fixture (n=1), so its 0.8139 is one case, 
 
 **Demo and screenshots**
 - The screenshot shows the local fixture explorer with stored invoice output. It makes no live model call. Sample confidence values are stored metadata, not calibrated probabilities or the replay score. The walkthrough GIF is three actual browser states, not continuous video ([provenance](screenshots/PROVENANCE.md)).
-- The [hosted explorer](https://docextract-demo.streamlit.app) opened without a sign-in on 2026-12-25. It sleeps when idle, shows stored samples and calls no model. A static preview and trace visualizer live in [`site/`](../site/) and [`frontend/views/agent_trace.py`](../frontend/views/agent_trace.py).
+- The [hosted explorer](https://docextract-demo.streamlit.app) opened without a sign-in on 2026-12-25. It sleeps when idle and wakes when a visitor presses the button on its page. It shows stored samples and calls no model. A static preview and trace visualizer live in [`site/`](../site/) and [`frontend/views/agent_trace.py`](../frontend/views/agent_trace.py).
 - The package requires Python 3.12+ (`pyproject.toml` `requires-python`). The two standalone eval scripts use only the standard library and were run on Python 3.12; older versions are not tested.
 
 **Feature scope**

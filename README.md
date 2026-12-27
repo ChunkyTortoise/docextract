@@ -18,7 +18,7 @@ DocExtract turns invoices, receipts, statements and other PDFs or scans into str
 </p>
 <p align="center"><sub>An illustration, drawn from <a href="frontend/demo_data/invoice_sample.json">a stored, made-up sample</a>. It is not a live run.</sub></p>
 
-**[Open the demo](https://docextract-demo.streamlit.app)**: point at a saved value and see where it sits on the page. No sign-in. It shows stored samples and calls no model. It sleeps when idle, so the first load can take a minute or more.
+**[Open the demo](https://docextract-demo.streamlit.app)**: point at a saved value and see where it sits on the page. No sign-in. It shows stored samples and calls no model. If it is asleep, press "Yes, get this app back up!" and give it a minute or so.
 
 ## What it does
 

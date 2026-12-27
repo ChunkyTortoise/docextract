@@ -1,6 +1,6 @@
 """The regex injection scan has known misses and false positives; these tests pin them.
 
-The README and docs/injection-scan-results.md state the limits. If a test here starts
+docs/evidence-and-limits.md and docs/injection-scan-results.md state the limits. If a test here starts
 failing because the scan got better, update the docs and move the case to the detected
 list in tests/unit/test_injection_guard.py in the same change.
 """

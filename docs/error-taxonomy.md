@@ -19,4 +19,4 @@ What each category implies:
 - Wrong number: a check that line totals sum to the stated subtotal would flag both. `app/services/validator.py` checks invoice totals against subtotal plus tax minus discount and receipt totals against the sum of items, but not subtotals against line items, and the replay does not run the validator at all.
 - Name substitution and paraphrase: the field-level replay gives these partial credit through string similarity, so they lower the score only slightly. The grounding scorer is the check that catches them.
 
-Not covered here: retrieval errors, agent tool-choice errors and prompt-injection outcomes are not measured by any committed artifact (see the README section "Decisions, failures, limits"). Failure modes the eval set is designed around are in [eval-failure-analysis.md](eval-failure-analysis.md).
+Not covered here: retrieval errors, agent tool-choice errors and prompt-injection outcomes are not measured by any committed artifact (see [Decisions, failures, limits](evidence-and-limits.md#decisions-failures-limits)). Failure modes the eval set is designed around are in [eval-failure-analysis.md](eval-failure-analysis.md).
