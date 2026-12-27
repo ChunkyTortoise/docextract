@@ -1,0 +1,36 @@
+{
+  "started_at": "2026-12-27T04:55:16.120977+00:00",
+  "commit": "a9d7b6e49da947855e8fa0204850c8f8a94bd8b4",
+  "model": "claude-sonnet-5-6",
+  "max_usd": "5",
+  "counted_usd_before": "0",
+  "case_ids": [
+    "invoice_01",
+    "invoice_02",
+    "receipt_01"
+  ],
+  "dataset": "autoresearch/eval_dataset_72.json",
+  "dataset_sha256": "88a78d14864f8fd57b8289f9cf3f512f6d512e445ba44ef7a38d593526467cfc",
+  "prompt_fingerprint": "2f3613fa379e",
+  "usd_per_1k_tokens": {
+    "input": "0.002",
+    "output": "0.010",
+    "cache_write_5m": "0.0025",
+    "cache_write_1h": "0.004",
+    "cache_read": "0.0001"
+  },
+  "confidence_thresholds": {
+    "invoice": 0.8,
+    "purchase_order": 0.8,
+    "receipt": 0.75,
+    "bank_statement": 0.8,
+    "identity_document": 0.9,
+    "medical_record": 0.85,
+    "unknown": 0.8
+  },
+  "confidence_threshold_default": 0.8,
+  "packages": {
+    "anthropic": "2.23.0",
+    "instructor": "1.18.0"
+  }
+}

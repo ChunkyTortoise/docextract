@@ -1,0 +1,45 @@
+{
+  "case_id": "invoice_02",
+  "model": "claude-sonnet-5-6",
+  "recorded_at": "2026-12-27T04:55:40.965290+00:00",
+  "error": null,
+  "request_ids": [
+    "req_011CiRdoKvP2jbo3RMJpdH5b"
+  ],
+  "raw_files": [
+    "raw/0002.json"
+  ],
+  "parsed_extraction": {
+    "invoice_number": "EUR-2024-0892",
+    "invoice_date": "15.03.2024",
+    "due_date": "15.04.2024",
+    "vendor_name": "Berlin Software GmbH",
+    "vendor_address": "Kurfuerstendamm 45, 10719 Berlin, Deutschland",
+    "customer_name": "Paris Analytics SAS",
+    "customer_address": "12 Rue de Rivoli, 75001 Paris, France",
+    "line_items": [
+      {
+        "description": "API Access License",
+        "quantity": 1.0,
+        "unit_price": 950.0,
+        "total": 950.0,
+        "sku": null
+      },
+      {
+        "description": "Support & Maintenance",
+        "quantity": 12.0,
+        "unit_price": 25.0,
+        "total": 300.0,
+        "sku": null
+      }
+    ],
+    "subtotal": 1250.0,
+    "tax_amount": 237.5,
+    "discount_amount": null,
+    "total_amount": 1487.5,
+    "currency": "EUR",
+    "payment_terms": "30 Tage netto",
+    "notes": null,
+    "tables": null
+  }
+}

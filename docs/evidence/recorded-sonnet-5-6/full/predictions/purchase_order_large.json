@@ -1,0 +1,101 @@
+{
+  "case_id": "purchase_order_large",
+  "model": "claude-sonnet-5-6",
+  "recorded_at": "2026-12-27T04:56:11.519247+00:00",
+  "error": null,
+  "request_ids": [
+    "req_011CiRdqJuv1FXVeJTJveYSA"
+  ],
+  "raw_files": [
+    "raw/0010.json"
+  ],
+  "parsed_extraction": {
+    "po_number": "PO-2024-BULK-001",
+    "order_date": "2024-03-01",
+    "delivery_date": "2024-03-31",
+    "vendor_name": "MegaSupply Co",
+    "vendor_address": "500 Industrial Ave, Houston TX 77001",
+    "customer_name": "Enterprise Corp",
+    "customer_address": "100 Corporate Blvd, Dallas TX 75001",
+    "line_items": [
+      {
+        "description": "Laptop Model A",
+        "quantity": 5.0,
+        "unit_price": 1200.0,
+        "total": 6000.0,
+        "sku": null
+      },
+      {
+        "description": "Monitor 27-inch",
+        "quantity": 5.0,
+        "unit_price": 350.0,
+        "total": 1750.0,
+        "sku": null
+      },
+      {
+        "description": "Keyboard Wireless",
+        "quantity": 10.0,
+        "unit_price": 80.0,
+        "total": 800.0,
+        "sku": null
+      },
+      {
+        "description": "Mouse Ergonomic",
+        "quantity": 10.0,
+        "unit_price": 45.0,
+        "total": 450.0,
+        "sku": null
+      },
+      {
+        "description": "USB-C Hub",
+        "quantity": 10.0,
+        "unit_price": 35.0,
+        "total": 350.0,
+        "sku": null
+      },
+      {
+        "description": "Webcam HD",
+        "quantity": 5.0,
+        "unit_price": 120.0,
+        "total": 600.0,
+        "sku": null
+      },
+      {
+        "description": "Headset Noise Cancel",
+        "quantity": 5.0,
+        "unit_price": 200.0,
+        "total": 1000.0,
+        "sku": null
+      },
+      {
+        "description": "Desk Lamp LED",
+        "quantity": 10.0,
+        "unit_price": 50.0,
+        "total": 500.0,
+        "sku": null
+      },
+      {
+        "description": "Cable Management Kit",
+        "quantity": 10.0,
+        "unit_price": 25.0,
+        "total": 250.0,
+        "sku": null
+      },
+      {
+        "description": "Screen Privacy Filter",
+        "quantity": 5.0,
+        "unit_price": 40.0,
+        "total": 200.0,
+        "sku": null
+      }
+    ],
+    "subtotal": 11900.0,
+    "tax_amount": 981.75,
+    "total_amount": 12881.75,
+    "currency": "USD",
+    "payment_terms": "Net 30",
+    "shipping_method": null,
+    "notes": null,
+    "tables": null
+  }
+}

@@ -1,0 +1,72 @@
+{
+  "model": "claude-sonnet-5-6",
+  "finished_at": "2026-12-27T04:55:26.726269+00:00",
+  "stopped": null,
+  "case_count": 3,
+  "not_run": [],
+  "errors": {},
+  "field_score_all_attempts": 0.9608,
+  "latency_ms_p50": 3164.3,
+  "latency_ms_p95": 4724.9,
+  "calls": 3,
+  "calls_without_usage": 0,
+  "measured_usd": 0.0268037,
+  "counted_usd_all_runs": 0.0268037,
+  "max_usd": "5",
+  "per_case": [
+    {
+      "id": "invoice_01",
+      "split": "golden",
+      "doc_type": "invoice",
+      "weight": 1.0,
+      "error": null,
+      "score": 1.0,
+      "latency_ms": 4724.9,
+      "corrections_applied": false,
+      "calls": 1,
+      "raw_files": [
+        "raw/0001.json"
+      ],
+      "request_ids": [
+        "req_011CiRdmqgycUCPYBeAvS6dK"
+      ],
+      "measured_usd": 0.011034
+    },
+    {
+      "id": "invoice_02",
+      "split": "golden",
+      "doc_type": "invoice",
+      "weight": 1.0,
+      "error": null,
+      "score": 0.8823529411764706,
+      "latency_ms": 3164.3,
+      "corrections_applied": false,
+      "calls": 1,
+      "raw_files": [
+        "raw/0002.json"
+      ],
+      "request_ids": [
+        "req_011CiRdn5mZPHMBfURKaqkav"
+      ],
+      "measured_usd": 0.0066952
+    },
+    {
+      "id": "receipt_01",
+      "split": "golden",
+      "doc_type": "receipt",
+      "weight": 1.0,
+      "error": null,
+      "score": 1.0,
+      "latency_ms": 2712.8,
+      "corrections_applied": false,
+      "calls": 1,
+      "raw_files": [
+        "raw/0003.json"
+      ],
+      "request_ids": [
+        "req_011CiRdnKGQz6FcNuwiAN1Bu"
+      ],
+      "measured_usd": 0.0090745
+    }
+  ]
+}

@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Added
+
+- **First recorded live run.** Claude Sonnet 5.6 scored 0.9112 on the 72 lookup cases, with every
+  request and response saved in
+  [docs/evidence/recorded-sonnet-5-6](docs/evidence/recorded-sonnet-5-6/README.md).
+
 ### Changed
 
 - **Shorter README with an animated hero.** It opens with what the service does and a link to the

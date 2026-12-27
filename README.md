@@ -46,7 +46,9 @@ python3 scripts/eval_hallucination.py
 | Planted false values caught | **46 of 46** | a self-test in the same script |
 | Prompt-injection cases flagged | **6 of 11** | a regex first layer; it misses paraphrases |
 
-**These test the scoring code, not the model.** The origin of the fixture files is [unconfirmed](docs/eval-boundary.md#fixture-provenance), and no live-model accuracy has been published yet. The score was 0.9551 until 2026-12-24, when the [answer key was corrected](docs/evidence/2026-12-24-answer-key/README.md); the files did not change. A pull request cannot pass the required CI check if the replay score falls below 0.85 or drops more than 0.03. A demo branch with eight corrupted fixtures [failed that check as intended](docs/eval-gate-proof.md).
+**These test the scoring code, not the model.** The origin of the fixture files is [unconfirmed](docs/eval-boundary.md#fixture-provenance). The score was 0.9551 until 2026-12-24, when the [answer key was corrected](docs/evidence/2026-12-24-answer-key/README.md); the files did not change. A pull request cannot pass the required CI check if the replay score falls below 0.85 or drops more than 0.03. A demo branch with eight corrupted fixtures [failed that check as intended](docs/eval-gate-proof.md).
+
+**On a live model:** Claude Sonnet 5.6 scored **0.9112** on 72 synthetic text cases on 2026-12-26, for about 0.008 USD and 3.7 seconds (median) per document. 20 cases were perfect. The correcting pass ran on 4 cases and changed nothing. Scans, PDFs and held-out documents are not covered ([results, misses and raw responses](docs/evidence/recorded-sonnet-5-6/README.md)).
 
 Datasets, dates and methods for each row: [Evidence and limits](docs/evidence-and-limits.md).
 
@@ -121,10 +123,10 @@ make eval                                # optional paid live eval; needs creden
 
 ## Roadmap
 
-- Replace the fixture files with a recorded run over all 72 lookup cases, with raw responses and request ids kept ([eval dataset](autoresearch/eval_dataset_72.json)).
+- Replace the fixture files in the replay with the responses from the [recorded run](docs/evidence/recorded-sonnet-5-6/README.md) over all 72 lookup cases.
 - Run the [held-out live eval protocol](docs/held-out-live-eval-protocol.md) and publish the live-model result next to the replay score.
 - Measure retrieval recall, support and abstention on a labeled query set ([what is needed](docs/retrieval-extraction-evidence.md#retrieval-measures-are-separate)).
-- Replace modeled cost and latency with a metered `scripts/benchmark.py` run ([cost model](docs/cost-model.md)).
+- Replace modeled cost and latency with the metered figures from the [recorded run](docs/evidence/recorded-sonnet-5-6/README.md) ([cost model](docs/cost-model.md)).
 
 ## License
 

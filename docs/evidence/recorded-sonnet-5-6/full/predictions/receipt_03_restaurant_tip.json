@@ -1,0 +1,61 @@
+{
+  "case_id": "receipt_03_restaurant_tip",
+  "model": "claude-sonnet-5-6",
+  "recorded_at": "2026-12-27T04:57:26.141636+00:00",
+  "error": null,
+  "request_ids": [
+    "req_011CiRdw6nLGn5itqBAueeB5"
+  ],
+  "raw_files": [
+    "raw/0031.json"
+  ],
+  "parsed_extraction": {
+    "receipt_number": "2241",
+    "merchant_name": "FIORENTINA RISTORANTE",
+    "merchant_address": "440 Columbus Ave, San Francisco CA 94133",
+    "transaction_date": "2026-03-15",
+    "items": [
+      {
+        "description": "Salmon Risotto",
+        "quantity": null,
+        "unit_price": null,
+        "total": 28.0,
+        "sku": null
+      },
+      {
+        "description": "Filet Mignon 8oz",
+        "quantity": null,
+        "unit_price": null,
+        "total": 42.0,
+        "sku": null
+      },
+      {
+        "description": "House Salad",
+        "quantity": null,
+        "unit_price": null,
+        "total": 12.0,
+        "sku": null
+      },
+      {
+        "description": "San Pellegrino (1L)",
+        "quantity": null,
+        "unit_price": null,
+        "total": 6.0,
+        "sku": null
+      },
+      {
+        "description": "Tiramisu",
+        "quantity": null,
+        "unit_price": null,
+        "total": 9.0,
+        "sku": null
+      }
+    ],
+    "subtotal": 97.0,
+    "tax_amount": 7.52,
+    "tip_amount": 17.46,
+    "total": 121.98,
+    "currency": "USD",
+    "payment_method": "Visa ***7731"
+  }
+}

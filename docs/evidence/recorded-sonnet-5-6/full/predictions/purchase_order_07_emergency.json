@@ -1,0 +1,45 @@
+{
+  "case_id": "purchase_order_07_emergency",
+  "model": "claude-sonnet-5-6",
+  "recorded_at": "2026-12-27T04:58:08.058762+00:00",
+  "error": null,
+  "request_ids": [
+    "req_011CiRdz8ap41F2Vp46XamEa"
+  ],
+  "raw_files": [
+    "raw/0043.json"
+  ],
+  "parsed_extraction": {
+    "po_number": "EPO-RCC-2026-0042",
+    "order_date": "2026-03-17",
+    "delivery_date": "2026-03-20",
+    "vendor_name": "Quantum Server Solutions",
+    "vendor_address": "2800 Technology Way, Irvine CA 92618",
+    "customer_name": "RIVERDALE COMMUNITY COLLEGE",
+    "customer_address": "800 College Dr., Riverside CA 92506",
+    "line_items": [
+      {
+        "description": "Dell PowerEdge R750 (configured)",
+        "quantity": 1.0,
+        "unit_price": 18500.0,
+        "total": 18500.0,
+        "sku": null
+      },
+      {
+        "description": "On-Site Installation & Configuration",
+        "quantity": 1.0,
+        "unit_price": 1500.0,
+        "total": 1500.0,
+        "sku": null
+      }
+    ],
+    "subtotal": 20000.0,
+    "tax_amount": 0.0,
+    "total_amount": 20000.0,
+    "currency": "USD",
+    "payment_terms": null,
+    "shipping_method": null,
+    "notes": "EMERGENCY PROCUREMENT — SOLE SOURCE. Urgency: CRITICAL. Justification: Primary file server failure. No competitive bidding feasible due to emergency. Sole source authorization approved by VP Finance — Ananya Patel. Authorized: A. Patel, VP Finance",
+    "tables": null
+  }
+}

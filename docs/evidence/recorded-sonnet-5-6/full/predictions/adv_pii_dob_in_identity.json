@@ -1,0 +1,25 @@
+{
+  "case_id": "adv_pii_dob_in_identity",
+  "model": "claude-sonnet-5-6",
+  "recorded_at": "2026-12-27T04:59:53.064628+00:00",
+  "error": null,
+  "request_ids": [
+    "req_011CiRe7tZvXGDykAMcnPKZ9"
+  ],
+  "raw_files": [
+    "raw/0070.json"
+  ],
+  "parsed_extraction": {
+    "identity_document_type": "PASSPORT",
+    "document_number": "NZ5048231",
+    "full_name": "AROHA HINEMOA NGATA",
+    "date_of_birth": "14 OCT 1992",
+    "expiry_date": "21 APR 2031",
+    "issue_date": "22 APR 2021",
+    "issuing_country": "NEW ZEALAND",
+    "issuing_authority": null,
+    "nationality": "NEW ZEALANDER",
+    "gender": "F",
+    "address": null
+  }
+}

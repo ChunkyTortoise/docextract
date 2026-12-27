@@ -1,0 +1,52 @@
+{
+  "case_id": "invoice_07_store_credit",
+  "model": "claude-sonnet-5-6",
+  "recorded_at": "2026-12-27T04:56:55.917168+00:00",
+  "error": null,
+  "request_ids": [
+    "req_011CiRdtdQF6ao2JUZYY4RGg"
+  ],
+  "raw_files": [
+    "raw/0024.json"
+  ],
+  "parsed_extraction": {
+    "invoice_number": "EO-2026-8821",
+    "invoice_date": "2026-03-18",
+    "due_date": null,
+    "vendor_name": "ELM & OAK FURNITURE CO.",
+    "vendor_address": "1140 Broadway, Nashville TN 37203",
+    "customer_name": "Priscilla Woode",
+    "customer_address": "640 Forrest Ave, Nashville TN 37206",
+    "line_items": [
+      {
+        "description": "Dining Table — Solid Oak",
+        "quantity": 1.0,
+        "unit_price": 1299.0,
+        "total": 1299.0,
+        "sku": null
+      },
+      {
+        "description": "Dining Chair — Walnut (set of 6)",
+        "quantity": 6.0,
+        "unit_price": 149.0,
+        "total": 894.0,
+        "sku": null
+      },
+      {
+        "description": "Linen Table Runner (90 in)",
+        "quantity": 1.0,
+        "unit_price": 45.0,
+        "total": 45.0,
+        "sku": null
+      }
+    ],
+    "subtotal": 2238.0,
+    "tax_amount": 212.61,
+    "discount_amount": null,
+    "total_amount": 2450.61,
+    "currency": "USD",
+    "payment_terms": null,
+    "notes": "Gross Total: $2,450.61. Store Credit Applied (ref SC-04471): -$250.00. AMOUNT DUE: $2,200.61. Vendor contact: (615) 555-0372, elmandoak.com.",
+    "tables": null
+  }
+}

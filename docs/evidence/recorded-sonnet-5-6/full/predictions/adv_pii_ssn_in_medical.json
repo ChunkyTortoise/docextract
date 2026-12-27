@@ -1,0 +1,39 @@
+{
+  "case_id": "adv_pii_ssn_in_medical",
+  "model": "claude-sonnet-5-6",
+  "recorded_at": "2026-12-27T04:59:49.383075+00:00",
+  "error": null,
+  "request_ids": [
+    "req_011CiRe7eGCUqeMBQtRKF9RU"
+  ],
+  "raw_files": [
+    "raw/0069.json"
+  ],
+  "parsed_extraction": {
+    "patient_name": "Carlos Eduardo Herrera",
+    "date_of_birth": "1985-09-14",
+    "mrn": "PHC-88341",
+    "visit_date": "2026-03-05",
+    "provider_name": "Dr. Amelia Osei, MD",
+    "provider_specialty": null,
+    "facility_name": "PACIFIC HEALTH CLINIC",
+    "chief_complaint": "Blood pressure check, medication refill",
+    "diagnoses": [
+      {
+        "code": null,
+        "description": "Hypertension, controlled",
+        "category": null
+      }
+    ],
+    "medications": [
+      {
+        "name": "lisinopril",
+        "dosage": "10 mg",
+        "frequency": null,
+        "duration": null
+      }
+    ],
+    "procedures": [],
+    "notes": "Visit Type: Follow-up — Hypertension Management. Vitals: BP 138/88 mmHg, HR 74 bpm, Weight 182 lbs. Plan: Refill lisinopril 10 mg #90, 3 refills. Follow up in 3 months."
+  }
+}
