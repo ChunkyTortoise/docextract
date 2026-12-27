@@ -156,7 +156,7 @@ Query text → Gemini embedding (768-dim)
 |-----|----------|-----|
 | [001](adr/0001-arq-over-celery.md) | ARQ over Celery | Async worker interface fits existing services; no comparative throughput benchmark |
 | [002](adr/0002-pgvector-over-dedicated-vector-db.md) | pgvector over Pinecone | Single storage dependency, ACID transactions, scales to ~100M vectors |
-| [003](adr/0003-two-pass-extraction.md) | Two-pass extraction | Confidence-gated optional correction; ran on 4 of 72 cases in the recorded run and changed none; accuracy lift unproven |
+| [003](adr/0003-two-pass-extraction.md) | Two-pass extraction | Confidence-gated optional correction; ran on 4 of 72 cases in each recorded run, changed one field in total and made that answer invalid; accuracy lift unproven |
 | [004](adr/0004-gemini-embeddings.md) | Gemini embeddings | Configured Gemini adapter with 768 output dimensions; comparative retrieval quality and actual cost unmeasured |
 | [005](adr/0005-sse-over-websocket.md) | SSE over WebSocket | Unidirectional pattern, works through standard proxies |
 | [006](adr/0006-circuit-breaker-model-fallback.md) | Circuit breaker fallback | Availability over marginal cost; fails fast during outages |

@@ -1,0 +1,52 @@
+{
+  "case_id": "invoice_b2b_po",
+  "model": "claude-sonnet-5-6",
+  "recorded_at": "2026-12-27T06:53:16.392922+00:00",
+  "error": null,
+  "request_ids": [
+    "req_011CiRnmNKyySeUgzezX6x7S"
+  ],
+  "raw_files": [
+    "raw/0029.json"
+  ],
+  "parsed_extraction": {
+    "invoice_number": "SOS-2026-7714",
+    "invoice_date": "2026-03-10",
+    "due_date": "2026-04-09",
+    "vendor_name": "SUMMIT OFFICE SUPPLIES",
+    "vendor_address": "800 Commerce Dr., Columbus OH 43228",
+    "customer_name": "Brightfield Consulting Group",
+    "customer_address": "500 W. Madison St., Ste 1400, Chicago, IL 60661",
+    "line_items": [
+      {
+        "description": "Copy Paper (Case/10 reams)",
+        "quantity": 10.0,
+        "unit_price": 45.0,
+        "total": 450.0,
+        "sku": null
+      },
+      {
+        "description": "HP 952XL Cartridges (4-pack)",
+        "quantity": 4.0,
+        "unit_price": 89.0,
+        "total": 356.0,
+        "sku": null
+      },
+      {
+        "description": "Mesh Desk Organizer Set",
+        "quantity": 6.0,
+        "unit_price": 24.99,
+        "total": 149.94,
+        "sku": null
+      }
+    ],
+    "subtotal": 955.94,
+    "tax_amount": 84.84,
+    "discount_amount": null,
+    "total_amount": 1040.78,
+    "currency": "USD",
+    "payment_terms": "Net 30",
+    "notes": "Your PO #: PO-BCG-2026-0312. Reference PO attached.",
+    "tables": null
+  }
+}

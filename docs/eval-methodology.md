@@ -11,6 +11,7 @@ DocExtract separates a deterministic, merge-safe offline replay from optional pa
 | Offline replay fixtures | 28 cases | Deterministic zero-cost CI signal |
 | Accepted replay baseline | 86.5% | Weighted field score over the 28 fixture files |
 | [Recorded live run](evidence/recorded-sonnet-5-6/README.md) | 72 cases | One paid run on Claude Sonnet 5.6, weighted field score 0.9112; not held out |
+| [Second recorded run](evidence/recorded-sonnet-5-6-iso-dates/README.md) | 72 cases | Same cases after the ISO date prompt, weighted field score 0.9308; not held out |
 | Held-out live protocol | n/a | Paid live extract on a locked test partition; performance unmeasured |
 
 The 200-case authoring corpus (202 JSONL lines including two metadata rows) is separate from the 28-fixture replay. The published 86.5% result uses only the replay fixtures as its denominator and must not be described as F1 or as a 200-case live-model result.

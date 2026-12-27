@@ -1,0 +1,73 @@
+{
+  "case_id": "invoice_03_partial_payment",
+  "model": "claude-sonnet-5-6",
+  "recorded_at": "2026-12-27T06:52:35.509919+00:00",
+  "error": null,
+  "request_ids": [
+    "req_011CiRniJVUDkWd9QZt1vuNw"
+  ],
+  "raw_files": [
+    "raw/0019.json"
+  ],
+  "parsed_extraction": {
+    "invoice_number": "HPD-2026-0117",
+    "invoice_date": "2026-03-15",
+    "due_date": "2026-04-14",
+    "vendor_name": "HARTLEY PRINT & DESIGN",
+    "vendor_address": "1822 SE Morrison St., Portland OR 97214",
+    "customer_name": "Stone River Realty Group",
+    "customer_address": "3500 NW Murray Blvd, Ste 200, Portland, OR 97229",
+    "line_items": [
+      {
+        "description": "Brand Identity Package (logo + guidelines)",
+        "quantity": null,
+        "unit_price": null,
+        "total": 1800.0,
+        "sku": null
+      },
+      {
+        "description": "Business Card Design (2 variants)",
+        "quantity": null,
+        "unit_price": null,
+        "total": 350.0,
+        "sku": null
+      },
+      {
+        "description": "Letterhead & Envelope Templates",
+        "quantity": null,
+        "unit_price": null,
+        "total": 450.0,
+        "sku": null
+      },
+      {
+        "description": "Email Signature Design",
+        "quantity": null,
+        "unit_price": null,
+        "total": 200.0,
+        "sku": null
+      },
+      {
+        "description": "Print File Preparation",
+        "quantity": null,
+        "unit_price": null,
+        "total": 250.0,
+        "sku": null
+      },
+      {
+        "description": "Rush Delivery Fee",
+        "quantity": null,
+        "unit_price": null,
+        "total": 400.0,
+        "sku": null
+      }
+    ],
+    "subtotal": 3450.0,
+    "tax_amount": 0.0,
+    "discount_amount": null,
+    "total_amount": 3450.0,
+    "currency": "USD",
+    "payment_terms": null,
+    "notes": "Payment Received 2026-03-10: -$1,000.00; BALANCE DUE: $2,450.00",
+    "tables": null
+  }
+}

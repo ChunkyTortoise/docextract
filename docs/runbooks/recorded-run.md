@@ -1,6 +1,6 @@
 # Recorded run: 72 cases on one model, under a spend cap
 
-Status: run on 2026-12-26 ([results](../evidence/recorded-sonnet-5-6/README.md)). On 2026-12-24 the answer key was corrected from the case texts ([every change](../evidence/2026-12-24-answer-key/README.md)), and all 72 cases now pass the check in step 2 below.
+Status: run twice on 2026-12-26 ([first results](../evidence/recorded-sonnet-5-6/README.md), [second, after a prompt change](../evidence/recorded-sonnet-5-6-iso-dates/README.md)). On 2026-12-24 the answer key was corrected from the case texts ([every change](../evidence/2026-12-24-answer-key/README.md)), and all 72 cases now pass the check in step 2 below.
 
 `scripts/recorded_run.py` sends the 72 text cases in `autoresearch/eval_dataset_72.json` through the real extractor on `claude-sonnet-5-6`, one attempt per case. It is a paid run and needs the owner's approval. The approved limit is 5 USD in total, smoke run and retries included. The script refuses a higher `--max-usd`.
 

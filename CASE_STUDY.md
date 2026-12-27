@@ -109,8 +109,8 @@ It does not catch prompt or extractor regressions; those depend on code review a
 A regression beyond the configured tolerance fails two checks: the standalone Offline replay job, and the required CI `test` check, which runs the same script through [tests/unit/test_eval_offline_replay.py](tests/unit/test_eval_offline_replay.py) on every pull request to `main`.
 `main` has required `test` since 2026-10-03 ([evidence note](docs/retrieval-extraction-evidence.md#ci-and-merge-enforcement)); [PR #32](https://github.com/ChunkyTortoise/docextract/pull/32) is an intentionally failing check demonstration.
 
-The two-pass correction catch rate remains an unmeasured design target: in the recorded run the pass ran on 4 of 72 cases and changed nothing.
-That run metered about 0.008 USD and 3.7 seconds (median) per document; other cost and latency figures are modeled.
+The two-pass correction catch rate remains an unmeasured design target: in each of two recorded runs the pass ran on 4 of 72 cases. It changed nothing in the first, and in the [second](docs/evidence/recorded-sonnet-5-6-iso-dates/README.md) it changed one field, which made that answer invalid.
+Both runs metered about 0.008 USD and under 4 seconds (median) per document; other cost and latency figures are modeled.
 
 ## Failure walkthrough: two adversarial cases
 

@@ -1,0 +1,25 @@
+{
+  "case_id": "identity_drivers_license_01",
+  "model": "claude-sonnet-5-6",
+  "recorded_at": "2026-12-27T06:54:46.054774+00:00",
+  "error": null,
+  "request_ids": [
+    "req_011CiRnt4g3ga98pQvb4QkmJ"
+  ],
+  "raw_files": [
+    "raw/0052.json"
+  ],
+  "parsed_extraction": {
+    "identity_document_type": "DRIVER LICENSE",
+    "document_number": "Y1234567",
+    "full_name": "SARAH ELIZABETH THORNTON",
+    "date_of_birth": "1992-08-15",
+    "expiry_date": "2028-08-15",
+    "issue_date": "2024-08-28",
+    "issuing_country": null,
+    "issuing_authority": null,
+    "nationality": null,
+    "gender": "F",
+    "address": "4821 MAPLE AVE\nSACRAMENTO CA 95814"
+  }
+}

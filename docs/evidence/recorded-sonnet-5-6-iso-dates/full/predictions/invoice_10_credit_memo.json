@@ -1,0 +1,38 @@
+{
+  "case_id": "invoice_10_credit_memo",
+  "model": "claude-sonnet-5-6",
+  "recorded_at": "2026-12-27T06:53:08.215603+00:00",
+  "error": null,
+  "request_ids": [
+    "req_011CiRnkpa2Y9rsLyCZdz94T"
+  ],
+  "raw_files": [
+    "raw/0027.json"
+  ],
+  "parsed_extraction": {
+    "invoice_number": "ZCS-CM-2026-0041",
+    "invoice_date": "2026-03-25",
+    "due_date": null,
+    "vendor_name": "ZENITH CLOUD SOLUTIONS",
+    "vendor_address": "4400 Market St., Philadelphia PA 19104",
+    "customer_name": "Lakehouse Analytics Inc.",
+    "customer_address": "230 Park Ave, New York NY 10169",
+    "line_items": [
+      {
+        "description": "Cloud Migration Planning (credit)",
+        "quantity": null,
+        "unit_price": null,
+        "total": -1650.0,
+        "sku": null
+      }
+    ],
+    "subtotal": null,
+    "tax_amount": null,
+    "discount_amount": null,
+    "total_amount": -1650.0,
+    "currency": null,
+    "payment_terms": null,
+    "notes": "CREDIT MEMO. Reference Invoice: ZCS-2026-0391. Reason: Services cancelled prior to delivery. Full credit issued per cancellation policy. Credit will be applied to your next invoice or refunded within 5-7 business days.",
+    "tables": null
+  }
+}
