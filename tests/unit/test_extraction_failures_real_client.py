@@ -184,26 +184,12 @@ CASE = {
     "expected": {"invoice_number": "INV-1", "notes": None},
     "critical_fields": ["invoice_number"],
 }
-# The first never validates; the second validates until a correction breaks it.
-FAILING = {
-    "never_validates": ({"extraction_confidence": 7}, {}),
-    "broken_by_correction": (
-        {"invoice_number": "INV-1", "extraction_confidence": 0.1},
-        {"total_amount": "unknown"},
-    ),
-}
 
 
-@pytest.fixture(params=FAILING)
-def failing_api(request, use_api):
-    first, corrections = FAILING[request.param]
-
-    def answer(payload):
-        if payload["tools"][0]["name"] == "apply_corrections":
-            return tool_answer(payload, {"corrections": corrections})
-        return tool_answer(payload, first)
-
-    use_api(answer)
+@pytest.fixture
+def failing_api(use_api):
+    """No answer ever fits the schema."""
+    use_api(lambda payload: tool_answer(payload, {"extraction_confidence": 7}))
 
 
 async def test_benchmark_counts_invalid_output_as_an_error(failing_api, monkeypatch, tmp_path):

@@ -37,11 +37,22 @@ async def _run(client: MagicMock, **kwargs):
 
 
 @pytest.mark.asyncio
-async def test_correction_that_breaks_a_number_is_reported_invalid() -> None:
+async def test_correction_that_breaks_a_number_is_not_used() -> None:
     result = await _run(_client(GOOD, {"total_amount": "about a hundred"}))
+    assert result.corrections_applied is False
+    assert result.schema_valid is True
+    assert result.data["total_amount"] == 100.0
+    assert "total_amount" in result.review_notes[0]
+
+
+@pytest.mark.asyncio
+async def test_correction_does_not_hide_an_error_in_another_field() -> None:
+    result = await _run(_client(BAD, {"invoice_number": "INV-002"}))
     assert result.corrections_applied is True
+    assert result.data["invoice_number"] == "INV-002"
     assert result.schema_valid is False
     assert result.validation_errors
+    assert result.review_notes == []
 
 
 @pytest.mark.asyncio

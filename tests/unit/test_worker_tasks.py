@@ -458,10 +458,10 @@ class TestProcessPipeline:
                 p.stop()
 
     @pytest.mark.asyncio
-    async def test_record_broken_by_correction_is_stored_for_review(
+    async def test_correction_that_does_not_fit_keeps_the_first_value_for_review(
         self, job_id, mock_job, mock_redis, pipeline_mocks
     ):
-        """A correction that breaks a numeric field must reach review, not pass on pass-1 status."""
+        """The stored record keeps the valid number, and a person is told about the bad one."""
         import json
 
         from app.models.record import ExtractedRecord
@@ -496,7 +496,8 @@ class TestProcessPipeline:
             added = [call.args[0] for call in mock_db.add.call_args_list]
             records = [r for r in added if isinstance(r, ExtractedRecord)]
             assert [r.validation_status for r in records] == ["pending_review"]
-            assert "failed schema validation" in records[0].review_reason
+            assert records[0].extracted_data["total_amount"] == 100.0
+            assert "total_amount" in records[0].review_reason
         finally:
             for p in patches:
                 p.stop()

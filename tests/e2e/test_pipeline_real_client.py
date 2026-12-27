@@ -105,7 +105,11 @@ async def test_correction_with_a_wrong_type_goes_to_review(
     job, record, errors = await _process_upload(client, db_session, monkeypatch, doc_type, api)
     assert job.status == "needs_review"
     assert record.validation_status == "pending_review"
-    assert "SCHEMA_VALIDATION_FAILED" in {e.rule_name for e in errors}
+    rules = {e.rule_name for e in errors}
+    assert "CORRECTION_NOT_APPLIED" in rules
+    assert "SCHEMA_VALIDATION_FAILED" not in rules
+    for name in first:  # nothing the first pass read is lost
+        assert record.extracted_data[name]
 
 
 async def test_number_corrected_as_text_is_stored_as_a_number(
@@ -149,7 +153,9 @@ async def test_date_corrected_with_a_wrong_type_goes_to_review(
     job, record, errors = await _process_upload(client, db_session, monkeypatch, doc_type, api)
     assert job.status == "needs_review"
     assert record.validation_status == "pending_review"
-    assert "SCHEMA_VALIDATION_FAILED" in {e.rule_name for e in errors}
+    assert record.extracted_data[field] is None
+    assert [e.message for e in errors if e.rule_name == "CORRECTION_NOT_APPLIED"]
+    assert "SCHEMA_VALIDATION_FAILED" not in {e.rule_name for e in errors}
 
 
 ROWS = [{"description": f"Bolt {i}", "quantity": 1.0, "sku": None} for i in range(80)]
