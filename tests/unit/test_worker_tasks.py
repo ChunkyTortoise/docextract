@@ -13,6 +13,7 @@ from arq import Retry
 
 from app.config import settings
 from app.services.claude_extractor import extract as real_extract
+from app.services.validator import validate as real_validate
 from app.services.webhook_sender import RETRY_DELAYS
 
 # ---- Stub out heavy optional dependencies before importing worker.tasks ----
@@ -631,6 +632,41 @@ class TestProcessPipeline:
             assert mock_db.add.call_count == 4
         finally:
             validate_patch.stop()
+            for p in patches:
+                p.stop()
+
+    @pytest.mark.asyncio
+    async def test_failed_business_rule_is_queued_for_review_with_its_message(
+        self, job_id, mock_job, mock_redis, pipeline_mocks
+    ):
+        from app.models.record import ExtractedRecord
+        from app.services.claude_extractor import ExtractionResult
+
+        mock_db, patches, _ = pipeline_mocks
+        extraction = ExtractionResult(
+            data={"invoice_number": "12345", "subtotal": 100.0, "total_amount": 500.0},
+            confidence=0.92,
+        )
+
+        try:
+            with (
+                patch("app.services.validator.validate", new=real_validate),
+                patch(
+                    "app.services.claude_extractor.extract",
+                    new=AsyncMock(return_value=extraction),
+                ),
+            ):
+                from worker.tasks import _process
+
+                result = await _process(mock_db, mock_redis, job_id)
+
+            assert result["status"] == "needs_review"
+            assert mock_job.status == "needs_review"
+            added = [call.args[0] for call in mock_db.add.call_args_list]
+            (record,) = (r for r in added if isinstance(r, ExtractedRecord))
+            assert record.validation_status == "pending_review"
+            assert "Total 500.0 != subtotal 100.0" in record.review_reason
+        finally:
             for p in patches:
                 p.stop()
 

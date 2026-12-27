@@ -139,7 +139,7 @@ async def _process(db: AsyncSession, redis: aioredis.Redis, job_id: str) -> dict
     from app.services.embedder import embed
     from app.services.ingestion import UnsupportedMimeType
     from app.services.pii_sanitizer import redact_pii
-    from app.services.validator import ValidationResult, validate
+    from app.services.validator import ErrorSeverity, ValidationResult, validate
     from app.services.webhook_sender import RETRY_DELAYS
     from app.utils.mime import detect_mime_type
     from worker.events import publish_event
@@ -280,6 +280,9 @@ async def _process(db: AsyncSession, redis: aioredis.Redis, job_id: str) -> dict
         elif extraction_validation_errors:
             reasons.append("Extraction output failed schema validation")
         reasons.extend(extraction_result.review_notes)
+        reasons.extend(
+            e.message for e in validation_result.errors if e.severity == ErrorSeverity.ERROR
+        )
         if guardrail_result and guardrail_result.pii_detected:
             pii_types = {m.pattern_type for m in guardrail_result.pii_detected}
             reasons.append(f"PII detected: {', '.join(sorted(pii_types))}")

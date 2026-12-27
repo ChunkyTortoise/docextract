@@ -29,6 +29,21 @@ class SearchResult(BaseModel):
     metadata: dict = {}
 
 
+def result_key(result: SearchResult) -> str:
+    """Identity of a result. Searches number chunks differently but share record_id."""
+    return result.metadata.get("record_id") or result.chunk_id or result.doc_id
+
+
+def fuse_by_record(results: list[SearchResult]) -> dict[str, SearchResult]:
+    """Keep one result per key, the first seen, with the longest content of its copies."""
+    fused: dict[str, SearchResult] = {}
+    for result in results:
+        kept = fused.setdefault(result_key(result), result)
+        if len(result.content) > len(kept.content):
+            fused[result_key(result)] = kept.model_copy(update={"content": result.content})
+    return fused
+
+
 # ---------------------------------------------------------------------------
 # RagTools
 # ---------------------------------------------------------------------------
@@ -187,24 +202,43 @@ class RagTools:
 
         When *doc_ids* is given, only hits from those documents are returned. The graph
         store has no document filter, so it is over-fetched and filtered here.
+
+        The store files text under record ids, which are looked up here to get the document
+        ids that callers use. Text of a record that no longer exists is left out.
         """
         from app.config import settings
 
         if not settings.graph_retrieval_enabled:
             return []
+        if self._db is None:
+            logger.warning("search_graph called without DB session — returning empty")
+            return []
 
+        from sqlalchemy import select
+
+        from app.models.record import ExtractedRecord
         from app.services.graph_rag.store import search_graph as store_search_graph
 
         try:
             allowed = {str(d) for d in doc_ids} if doc_ids is not None else None
             fetch_k = max(top_k * 5, 50) if allowed else top_k
             hits = store_search_graph(query, k=fetch_k)
+            if not hits:
+                return []
+            rows = await self._db.execute(
+                select(ExtractedRecord.id, ExtractedRecord.document_id).where(
+                    ExtractedRecord.id.in_({hit.doc_id for hit in hits})
+                )
+            )
+            document_of = {str(record): str(document) for record, document in rows.all()}
+            hits = [h for h in hits if h.doc_id in document_of]
             if allowed is not None:
-                hits = [h for h in hits if str(h.doc_id) in allowed][:top_k]
+                hits = [h for h in hits if document_of[h.doc_id] in allowed][:top_k]
             return [
                 SearchResult(
-                    doc_id=hit.doc_id,
-                    chunk_id=str(hit.chunk_id),
+                    doc_id=document_of[hit.doc_id],
+                    # Chunk numbers restart at 0 in every record
+                    chunk_id=f"{hit.doc_id}:{hit.chunk_id}",
                     content=hit.text,
                     score=round(hit.score, 4),
                     metadata={"source": hit.source, "entity_ids": hit.entity_ids},
@@ -238,19 +272,14 @@ class RagTools:
             vector_results = await self.search_vectors(query, top_k=top_k * 2, doc_ids=doc_ids)
             bm25_results = await self.search_bm25(query, top_k=top_k * 2, doc_ids=doc_ids)
 
-            # Build rank maps keyed by chunk_id (falls back to doc_id)
-            def _key(r: SearchResult) -> str:
-                return r.chunk_id or r.doc_id
-
-            vector_ranks: dict[str, int] = {_key(r): i for i, r in enumerate(vector_results)}
-            bm25_ranks: dict[str, int] = {_key(r): i for i, r in enumerate(bm25_results)}
+            # Build rank maps keyed by record
+            vector_ranks: dict[str, int] = {result_key(r): i for i, r in enumerate(vector_results)}
+            bm25_ranks: dict[str, int] = {result_key(r): i for i, r in enumerate(bm25_results)}
             all_keys = set(vector_ranks) | set(bm25_ranks)
             k = 60  # RRF constant
 
             scored: list[tuple[SearchResult, float]] = []
-            result_map: dict[str, SearchResult] = {
-                _key(r): r for r in [*vector_results, *bm25_results]
-            }
+            result_map = fuse_by_record([*vector_results, *bm25_results])
 
             for key in all_keys:
                 v_rank = vector_ranks.get(key, len(all_keys))
