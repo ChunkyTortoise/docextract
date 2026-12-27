@@ -30,6 +30,7 @@ import random
 import re
 import sys
 import uuid
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -150,7 +151,7 @@ async def _store(db: AsyncSession, texts: dict[str, str]) -> None:
     for name in texts:
         db.add(ExtractionJob(id=_id("job", name), document_id=_id("document", name), status="done"))
     await db.flush()
-    for name, text in texts.items():
+    for number, (name, text) in enumerate(texts.items()):
         db.add(
             ExtractedRecord(
                 id=_id("record", name),
@@ -160,6 +161,8 @@ async def _store(db: AsyncSession, texts: dict[str, str]) -> None:
                 extracted_data={},
                 raw_text=text[:RAW_TEXT_CHARS],
                 confidence_score=0.9,
+                # Keyword search reads the newest first, so equal times would leave it open.
+                created_at=datetime(2026, 1, 1, tzinfo=UTC) + timedelta(minutes=number),
             )
         )
     await db.flush()

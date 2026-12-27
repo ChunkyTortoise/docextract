@@ -4,6 +4,10 @@
 
 ### Added
 
+- **Offline search comparison.** 60 labelled questions about 40 synthetic documents, asked through the
+  app's keyword, vector and hybrid search with a stand-in embedder and no model calls. Hybrid search
+  over whole documents found 43 of 60 in the first 3 results, up from 37
+  ([results](docs/evidence/2026-12-27-search-index/README.md)).
 - **Second recorded live run.** With the ISO date prompt, Claude Sonnet 5.6 scored 0.9308 on the same
   72 cases, up from 0.9112. One case failed because the correction pass wrote a currency the schema
   rejects ([results](docs/evidence/recorded-sonnet-5-6-iso-dates/README.md)).
