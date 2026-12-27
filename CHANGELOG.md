@@ -37,13 +37,14 @@
   also go to Haiku until the breaker lets Sonnet be tried again.
 - **A document that breaks a business rule goes to review.** Its job used to finish as
   completed, with the failure only in the validation errors. Now the message is also in the review
-  reason. An invoice with no subtotal
-  is not checked against 0.
+  reason. An invoice with no subtotal is not checked against 0.
 - **Receipt totals count tax and tip.** Item prices may leave the tax out or already include it. A
   receipt with a discount still goes to review, because the schema has no field for it.
 - **A bank statement is balanced only when both totals were read.** A missing credit or debit total
-  counted as 0 and made a correct statement look wrong.
-- **The JSON export carries reviewer corrections** and the validation status of each record.
+  counted as 0 and made a correct statement look wrong. A debit total printed as a negative number
+  still counts as money out.
+- **The JSON export carries reviewer corrections** and the validation status of each record. A
+  corrected number typed as text is exported as a number.
 - **One record is one search result** when vector and keyword search both find it, with its longest
   text. The two searches number their results differently, so the match was never made.
 - **The agent's graph search works with a document scope.** It compared record ids with document

@@ -200,6 +200,17 @@ class TestBankStatementValidation:
         assert result.is_valid
         assert not result.needs_review
 
+    @pytest.mark.parametrize(("closing", "valid"), [(1500.0, True), (1900.0, False)])
+    def test_a_debit_total_printed_as_negative_is_still_money_out(self, closing, valid):
+        data = {
+            "account_number": "1234",
+            "opening_balance": 1000.0,
+            "closing_balance": closing,
+            "total_credits": 700.0,
+            "total_debits": -200.0,
+        }
+        assert validate("bank_statement", data).is_valid is valid
+
     def test_a_printed_zero_is_still_checked(self):
         data = {
             "account_number": "1234",

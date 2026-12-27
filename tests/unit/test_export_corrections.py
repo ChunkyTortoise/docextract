@@ -53,6 +53,33 @@ async def test_export_lays_reviewer_corrections_over_the_extraction(client, db_s
     assert row["validation_status"] == "approved"
 
 
+async def test_corrections_typed_as_text_keep_the_type_of_their_field(client, db_session):
+    """The review page sends every edited field as a string."""
+    record_id = await _add_record(
+        db_session,
+        extracted_data={"invoice_number": "INV-1", "subtotal": 100.0, "tax_amount": None},
+        corrected_data={
+            "invoice_number": "42",
+            "subtotal": "110.50",
+            "tax_amount": "9",
+            "total_amount": "about 120",
+            "discount_amount": "nan",
+            "not_in_the_schema": "7",
+        },
+    )
+
+    row = await _export_one(client, record_id)
+
+    assert row["extracted_data"] == {
+        "invoice_number": "42",
+        "subtotal": 110.5,
+        "tax_amount": 9.0,
+        "total_amount": "about 120",  # not a number, so shown as the reviewer wrote it
+        "discount_amount": "nan",  # NaN is not valid JSON
+        "not_in_the_schema": "7",
+    }
+
+
 async def test_export_redacts_corrected_values(client, db_session, monkeypatch):
     monkeypatch.setattr(settings, "pii_redaction_enabled", True)
     record_id = await _add_record(

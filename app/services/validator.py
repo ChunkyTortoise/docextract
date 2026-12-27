@@ -170,13 +170,14 @@ def _validate_bank_statement(data: dict[str, Any]) -> list[ValidationError]:
 
     # A total that was not read is unknown, not 0, so there is nothing to check against
     if opening is not None and closing is not None and credits is not None and debits is not None:
-        expected_closing = opening + credits - debits
+        # Some statements print money out as a negative number
+        expected_closing = opening + credits - abs(debits)
         if abs(closing - expected_closing) > 0.01:
             errors.append(
                 ValidationError(
                     field_path="closing_balance",
                     error_type="BALANCE_MISMATCH",
-                    message=f"Closing balance {closing} != opening {opening} + credits {credits} - debits {debits} = {expected_closing:.2f}",
+                    message=f"Closing balance {closing} != opening {opening} + credits {credits} - debits {abs(debits)} = {expected_closing:.2f}",
                 )
             )
 
