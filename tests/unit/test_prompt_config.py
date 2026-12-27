@@ -137,3 +137,12 @@ class TestLoadPromptConfigFromActualYaml:
         assert "invoice" in rendered
         assert "0.75" in rendered
         assert "sample text" in rendered
+
+
+@pytest.mark.parametrize("source", [PromptConfig(), load_prompt_config()], ids=["builtin", "yaml"])
+def test_prompt_asks_for_iso_dates(source: PromptConfig) -> None:
+    """Dates are compared and checked as YYYY-MM-DD, so the prompt must not ask for a verbatim copy."""
+    prompt = " ".join(source.extract_system_prompt.split())
+    assert "For each field, extract the value exactly as it appears" not in prompt
+    assert "Write every date field as YYYY-MM-DD" in prompt
+    assert "copy the date as it appears" in prompt  # an unclear date must not be guessed
