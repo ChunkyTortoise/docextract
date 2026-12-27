@@ -29,6 +29,21 @@ class SearchResult(BaseModel):
     metadata: dict = {}
 
 
+def result_key(result: SearchResult) -> str:
+    """Identity of a result. Searches number chunks differently but share record_id."""
+    return result.metadata.get("record_id") or result.chunk_id or result.doc_id
+
+
+def fuse_by_record(results: list[SearchResult]) -> dict[str, SearchResult]:
+    """Keep one result per key, the first seen, with the longest content of its copies."""
+    fused: dict[str, SearchResult] = {}
+    for result in results:
+        kept = fused.setdefault(result_key(result), result)
+        if len(result.content) > len(kept.content):
+            fused[result_key(result)] = kept.model_copy(update={"content": result.content})
+    return fused
+
+
 # ---------------------------------------------------------------------------
 # RagTools
 # ---------------------------------------------------------------------------
@@ -238,19 +253,14 @@ class RagTools:
             vector_results = await self.search_vectors(query, top_k=top_k * 2, doc_ids=doc_ids)
             bm25_results = await self.search_bm25(query, top_k=top_k * 2, doc_ids=doc_ids)
 
-            # Build rank maps keyed by chunk_id (falls back to doc_id)
-            def _key(r: SearchResult) -> str:
-                return r.chunk_id or r.doc_id
-
-            vector_ranks: dict[str, int] = {_key(r): i for i, r in enumerate(vector_results)}
-            bm25_ranks: dict[str, int] = {_key(r): i for i, r in enumerate(bm25_results)}
+            # Build rank maps keyed by record
+            vector_ranks: dict[str, int] = {result_key(r): i for i, r in enumerate(vector_results)}
+            bm25_ranks: dict[str, int] = {result_key(r): i for i, r in enumerate(bm25_results)}
             all_keys = set(vector_ranks) | set(bm25_ranks)
             k = 60  # RRF constant
 
             scored: list[tuple[SearchResult, float]] = []
-            result_map: dict[str, SearchResult] = {
-                _key(r): r for r in [*vector_results, *bm25_results]
-            }
+            result_map = fuse_by_record([*vector_results, *bm25_results])
 
             for key in all_keys:
                 v_rank = vector_ranks.get(key, len(all_keys))

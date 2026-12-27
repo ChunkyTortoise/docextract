@@ -20,7 +20,7 @@ from pydantic import BaseModel
 from app.services import injection_guard
 from app.services.cost_tracker import CostTracker
 from app.services.llm_response import text_of, thinking_kwargs
-from app.services.rag_tools import RagTools, SearchResult
+from app.services.rag_tools import RagTools, SearchResult, fuse_by_record
 
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
@@ -644,23 +644,10 @@ def _merge_results(
     existing: list[SearchResult],
     new: list[SearchResult],
 ) -> list[SearchResult]:
-    """Merge new results into existing, deduplicating by chunk_id/doc_id."""
-    seen = {(r.chunk_id or r.doc_id) for r in existing}
-    merged = list(existing)
-    for r in new:
-        key = r.chunk_id or r.doc_id
-        if key not in seen:
-            merged.append(r)
-            seen.add(key)
+    """Merge new results into existing, keeping one result per record."""
+    merged = fuse_by_record([*existing, *new]).values()
     return sorted(merged, key=lambda x: x.score, reverse=True)
 
 
 def _deduplicate(results: list[SearchResult]) -> list[SearchResult]:
-    seen: set[str] = set()
-    out: list[SearchResult] = []
-    for r in results:
-        key = r.chunk_id or r.doc_id
-        if key not in seen:
-            out.append(r)
-            seen.add(key)
-    return out
+    return list(fuse_by_record(results).values())
