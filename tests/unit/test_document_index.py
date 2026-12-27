@@ -369,3 +369,52 @@ async def test_the_whole_passage_reaches_the_synthesis_step():
     await synthesizer.synthesize("who?", ["d"])
 
     assert passage in synthesizer._call_llm.call_args.kwargs["user"]
+
+
+async def test_a_passage_from_the_middle_is_shown_with_the_opening_of_its_document():
+    """Two leases can have the same clause with other values, and only the opening names them."""
+    from app.services.multi_doc_synthesizer import MultiDocSynthesizer
+
+    opening = "Lease of Mateo Lindqvist."
+    record = MagicMock(id="r", document_id="d", document_type="lease", confidence_score=0.9)
+    record.raw_text = f"{opening} {words(800)}"
+    piece = MagicMock(id="p", content_text="The tenant must give notice of 92 days.")
+    tools = RagTools(db=AsyncMock())
+    with (
+        patch("app.services.embedder.embed", AsyncMock(return_value=[0.1] * 768)),
+        patch(
+            "app.services.vector_search.nearest_records",
+            AsyncMock(return_value=[(record, piece, 0.2)]),
+        ),
+    ):
+        results = await tools.search_vectors("notice")
+        synthesizer = MultiDocSynthesizer(tools=tools, model_router=MagicMock())
+        synthesizer._call_llm = AsyncMock(return_value="NONE")
+        await synthesizer.synthesize("notice", ["d"])
+    agent = AgenticRAG(tools=MagicMock(), model_router=MagicMock())
+    agent._call_llm = AsyncMock(return_value="ok")
+    await agent._generate_answer("notice", results, models=["m"])
+
+    for prompt in (
+        agent._call_llm.call_args.kwargs["user"],
+        agent._build_evaluate_prompt("notice", results),
+        synthesizer._call_llm.call_args.kwargs["user"],
+    ):
+        assert prompt.index(opening) < prompt.index(piece.content_text)
+
+    piece.content_text = record.raw_text[:2000]
+    assert agent._build_evaluate_prompt("notice", results).count(opening) == 1
+
+
+async def test_equal_hybrid_scores_come_back_in_the_same_order_every_time():
+    def hits(prefix):
+        return [hit(f"{prefix}{i}").model_copy(update={"metadata": {"record_id": f"{prefix}{i}"}})
+                for i in range(8)]
+
+    tools = RagTools(db=AsyncMock())
+    tools.search_vectors = AsyncMock(return_value=hits("v"))
+    tools.search_bm25 = AsyncMock(return_value=hits("b"))
+
+    results = await tools.search_hybrid("q", top_k=16)
+
+    assert [r.content for r in results] == [f"{p}{i}" for i in range(8) for p in "vb"]

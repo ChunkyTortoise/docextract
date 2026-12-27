@@ -40,6 +40,21 @@ MAX_PASSAGES = 3
 PASSAGE_BREAK = "\n[...]\n"
 
 
+# Start of the document that a prompt shows with a passage from further down.
+OPENING_CHARS = 300
+
+
+def prompt_text(result: SearchResult) -> str:
+    """The content of *result* for a prompt, after the opening of its document.
+
+    A passage from the middle of a contract does not say whose contract it is.
+    """
+    opening = result.metadata.get("opening", "")
+    if opening in result.content:
+        return result.content
+    return f"{opening}{PASSAGE_BREAK}{result.content}"
+
+
 def _join_passages(kept: str, new: str) -> str:
     passages = kept.split(PASSAGE_BREAK)
     for passage in new.split(PASSAGE_BREAK):
@@ -114,6 +129,7 @@ class RagTools:
                         "record_id": str(record.id),
                         "document_type": record.document_type,
                         "confidence_score": record.confidence_score,
+                        "opening": (record.raw_text or "")[:OPENING_CHARS],
                     },
                 )
                 for record, embedding, distance in rows
@@ -180,6 +196,7 @@ class RagTools:
                         "record_id": rid,
                         "document_type": id_to_record[rid].document_type,
                         "confidence_score": id_to_record[rid].confidence_score,
+                        "opening": (id_to_record[rid].raw_text or "")[:OPENING_CHARS],
                     },
                 )
                 for rid, score in hits
@@ -283,7 +300,7 @@ class RagTools:
             scored: list[tuple[SearchResult, float]] = []
             result_map = fuse_by_record([*vector_results, *bm25_results])
 
-            for key in all_keys:
+            for key in result_map:  # in a fixed order, so equal scores do not trade places
                 v_rank = vector_ranks.get(key, len(all_keys))
                 b_rank = bm25_ranks.get(key, len(all_keys))
                 rrf = alpha / (k + v_rank) + (1 - alpha) / (k + b_rank)
