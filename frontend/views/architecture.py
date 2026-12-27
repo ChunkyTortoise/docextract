@@ -65,5 +65,5 @@ def show() -> None:
     st.markdown(
         "GraphRAG is opt-in: a file-backed entity graph built with regex. "
         "The semantic cache is implemented, off by default, and not on the extraction path. "
-        "The README footnotes cover both."
+        "docs/evidence-and-limits.md covers both."
     )

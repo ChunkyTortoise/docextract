@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Changed
+
+- **Shorter README with an animated hero.** It opens with what the service does and a link to the
+  hosted demo. The full results table, evaluation detail and known limits moved to
+  `docs/evidence-and-limits.md`.
+
 ### Fixed
 
 - **The answer key of the 72 lookup cases fits the schemas and the printed text.** All 72 were

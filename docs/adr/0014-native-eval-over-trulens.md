@@ -9,7 +9,7 @@ DocExtract needed online quality monitoring: a way to measure extraction accurac
 
 ## Decision
 
-Use a native `LLMJudge` with extraction rubrics for completeness, field_accuracy, hallucination_absence and format_compliance. The [sampling task](../../worker/judge_tasks.py) evaluates each dimension separately and stores the scores in `eval_log`. The document-processing path enqueues `judge_extraction_sample` when `hash(job_id) % 10 == 0`, targeting approximately one in ten job IDs. The judge is disabled by default (`llm_judge_enabled=False`); when enabled, it tries Gemini first and falls back to Claude. Disabled or failed evaluations currently produce neutral dimension scores in the sampling task, not measured quality verdicts.
+Use a native `LLMJudge` with extraction rubrics for completeness, field_accuracy, hallucination_absence and format_compliance. The [sampling task](../../worker/judge_tasks.py) evaluates each dimension separately and stores the scores in `eval_log`. The document-processing path enqueues `judge_extraction_sample` when the judge is enabled and `hash(job_id) % 10 == 0`, targeting approximately one in ten job IDs. The judge is disabled by default (`llm_judge_enabled=False`); when enabled, it tries Gemini first and falls back to Claude. If any dimension has no usable score, the sampling task logs that the job was not scored and writes no row.
 
 ## Alternatives Considered
 

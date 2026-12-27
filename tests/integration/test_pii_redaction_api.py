@@ -156,6 +156,28 @@ class TestReviewCorrectionsBoundary:
         assert "[EMAIL]" in (row.reviewer_notes or "")
 
     @pytest.mark.asyncio
+    async def test_earlier_corrections_are_redacted_when_kept(
+        self, client, db_session, monkeypatch
+    ):
+        # Stored before redaction was turned on, then kept by a later review.
+        from app.config import settings
+
+        record_id = await _seed_pii_record(db_session)
+        row = await _db_row(db_session, record_id)
+        row.corrected_data = {"customer_ssn": "999-88-7777"}
+        await db_session.commit()
+        monkeypatch.setattr(settings, "pii_redaction_enabled", True)
+
+        resp = await client.patch(
+            f"/api/v1/records/{record_id}/review",
+            json={"decision": "approve", "corrections": {"vendor": "Acme"}},
+        )
+        assert resp.status_code == 200
+
+        row = await _db_row(db_session, record_id)
+        assert row.corrected_data == {"customer_ssn": "[SSN]", "vendor": "Acme"}
+
+    @pytest.mark.asyncio
     async def test_reject_decision_persists_within_status_domain(
         self, client, db_session
     ):

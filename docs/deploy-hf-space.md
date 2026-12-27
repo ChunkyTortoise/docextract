@@ -38,7 +38,7 @@ Pushing asks for a Hugging Face access token with write scope. No Space secrets 
 ## 4. After it builds
 
 - Open the Space and confirm the three metrics match step 1.
-- If you want the README to link it, add the URL to the Quickstart section. Until then the README does not mention a hosted demo.
+- If you want the README to link it, add the URL under "Check the numbers yourself". The demo the README already links is the Streamlit fixture explorer, not this Space.
 
 ## Updating
 

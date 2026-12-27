@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import os
-from datetime import date, timedelta
+from datetime import date, datetime, time, timedelta
 
 import plotly.graph_objects as go
 import streamlit as st
@@ -27,27 +27,24 @@ def render() -> None:
         interval = st.selectbox("Interval", ["week", "month"], index=0)
 
     date_from_str = date_from.isoformat() if date_from else None
-    date_to_str = date_to.isoformat() if date_to else None
+    # A bare date means midnight to the API, which would leave out the last day.
+    date_to_str = datetime.combine(date_to, time.max).isoformat() if date_to else None
 
     try:
-        summary = api.get_roi_summary(date_from=date_from_str, date_to=date_to_str)
+        kpis = api.get_roi_summary(date_from=date_from_str, date_to=date_to_str)["kpis"]
 
         # KPI cards
         col1, col2, col3, col4, col5 = st.columns(5)
         with col1:
-            st.metric("Jobs Completed", summary.get("jobs_completed", 0))
+            st.metric("Jobs Completed", kpis["jobs_completed"])
         with col2:
-            avg_conf = summary.get("avg_confidence", 0)
-            st.metric("Avg Confidence", f"{avg_conf:.1%}")
+            st.metric("Avg Confidence", f"{kpis['avg_confidence']:.1%}")
         with col3:
-            minutes_saved = summary.get("minutes_saved", 0)
-            st.metric("Minutes Saved", f"{minutes_saved:,.0f}")
+            st.metric("Minutes Saved", f"{kpis['estimated_minutes_saved']:,.0f}")
         with col4:
-            dollars_saved = summary.get("dollars_saved", 0)
-            st.metric("Dollars Saved", f"${dollars_saved:,.2f}")
+            st.metric("Dollars Saved", f"${kpis['estimated_dollars_saved']:,.2f}")
         with col5:
-            net_value = summary.get("net_value", 0)
-            st.metric("Net Value", f"${net_value:,.2f}")
+            st.metric("Net Value", f"${kpis['net_value']:,.2f}")
 
         st.divider()
 
@@ -58,17 +55,17 @@ def render() -> None:
                 date_from=date_from_str,
                 date_to=date_to_str,
             )
-            trend_items = trends.get("items", [])
+            points = trends["points"]
 
             col_left, col_right = st.columns(2)
 
             with col_left:
                 st.subheader("Dollars Saved Over Time")
-                if trend_items:
+                if points:
                     fig = go.Figure(
                         go.Scatter(
-                            x=[t.get("period") for t in trend_items],
-                            y=[t.get("dollars_saved", 0) for t in trend_items],
+                            x=[p["bucket_start"][:10] for p in points],
+                            y=[p["dollars_saved"] for p in points],
                             mode="lines+markers",
                             line=dict(color=SERIES[0]),
                         )
@@ -82,11 +79,11 @@ def render() -> None:
 
             with col_right:
                 st.subheader("Net Value Over Time")
-                if trend_items:
+                if points:
                     fig = go.Figure(
                         go.Scatter(
-                            x=[t.get("period") for t in trend_items],
-                            y=[t.get("net_value", 0) for t in trend_items],
+                            x=[p["bucket_start"][:10] for p in points],
+                            y=[p["net_value"] for p in points],
                             mode="lines+markers",
                             line=dict(color=SERIES[0]),
                         )
@@ -129,19 +126,12 @@ def render() -> None:
 
     # Past reports table
     try:
-        reports_data = api.list_reports(limit=20)
-        report_items = (
-            reports_data.get("items", reports_data)
-            if isinstance(reports_data, dict)
-            else reports_data
-        )
+        report_items = api.list_reports(limit=20)["items"]
         if report_items:
             st.caption(f"{len(report_items)} report(s) available")
             for r in report_items:
-                report_id = r.get("report_id") or r.get("id", "")
-                created = r.get("created_at", "")
-                fmt = r.get("format", "")
-                with st.expander(f"Report {report_id[:8]}... - {created[:10]} ({fmt})"):
+                generated = (r["generated_at"] or "")[:10]
+                with st.expander(f"Report {r['report_id'][:8]}... - {generated} ({r['format']})"):
                     st.json(r)
         else:
             st.info("No reports generated yet.")

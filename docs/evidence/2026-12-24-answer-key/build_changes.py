@@ -100,6 +100,9 @@ REASONS = {
     ("adv_corrupted_pdf", "currency"): "Rule 5: `$` is printed although the amount is not readable",
     ("invoice_05_eur_web_dev", "customer_name"): "Rule 3: two printed lines, joined like an address",
     ("invoice_05_eur_web_dev", "notes"): "Rule 6: printed remark; how to pay, not a payment term",
+    ("invoice_07_store_credit", "total_amount"): (
+        "Judgment: store credit pays part of the bill, so the total is the full invoice"
+    ),
     ("receipt_02_gas_station", "merchant_name"): "Rule 3: capitals as printed, the zero repaired",
     ("receipt_02_gas_station", "receipt_number"): "Rule 2: the transaction number identifies the receipt",
     ("receipt_03_restaurant_tip", "receipt_number"): "Rule 2: the check number identifies the receipt",

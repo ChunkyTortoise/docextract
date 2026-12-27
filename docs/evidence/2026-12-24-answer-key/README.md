@@ -57,7 +57,7 @@ skipped without an API key in CI. With this key it would fail, and the floor was
 
 | Case | Choice | Why |
 |---|---|---|
-| `invoice_07_store_credit` | total is 2200.61, AMOUNT DUE | Earlier value, and the last total printed. Gross Total is 2450.61. The store credit is not entered as a discount |
+| `invoice_07_store_credit` | total is 2450.61, the printed Gross Total | Store credit pays part of the bill, like the payment and the deposit in the next row. Subtotal plus tax gives this total. The key had 2200.61, AMOUNT DUE, until the repository owner chose this value on 2026-12-26 |
 | `invoice_03_partial_payment`, `invoice_08_prepaid_deposit` | total is the full invoice, not the balance | Earlier value, on the lines INVOICE TOTAL and TOTAL CONTRACT VALUE |
 | `invoice_08_prepaid_deposit` | due date is the event date | The balance is "due at event" and the event date is printed |
 | `purchase_order_04_blanket` | the category limits are the row totals | The only amounts on the order; 24000 is the printed total |
@@ -84,7 +84,6 @@ skipped without an API key in CI. With this key it would fail, and the floor was
 | Rows that start with `2x` or end with `x2` | a leading `2x` is the quantity and not part of the description; a trailing `x2` stays in it | A leading `2x` works as a quantity column |
 | Procedure and diagnosis codes | `CPT` stays in the code; `ICD-10:` is dropped | `CPT` is printed inline as part of the code. `ICD-10:` followed by a colon is a label |
 | `invoice_08_prepaid_deposit` | the due date stays, and is not null | It combines two printed lines; null would also be defensible |
-| `invoice_07_store_credit` | total stays 2200.61 | It is inconsistent with `invoice_03_partial_payment` and `invoice_08_prepaid_deposit`, whose logic would give 2450.61. Kept because AMOUNT DUE is the author's value |
 
 ## Facts with no schema field
 

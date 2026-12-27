@@ -276,6 +276,36 @@ class TestProcessPipeline:
                 p.stop()
 
     @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("judge_enabled", "id_hash", "expected_calls"),
+        [(True, 20, 1), (False, 20, 0), (True, 21, 0)],
+    )
+    async def test_judge_sampling_is_queued_only_for_sampled_ids_when_enabled(
+        self, mock_redis, pipeline_mocks, monkeypatch, judge_enabled, id_hash, expected_calls
+    ):
+        class JobId(str):
+            def __hash__(self):
+                return id_hash
+
+        monkeypatch.setattr(settings, "llm_judge_enabled", judge_enabled)
+        mock_db, patches, _ = pipeline_mocks
+        job_id = JobId(uuid.uuid4())
+        try:
+            from worker.tasks import _process
+
+            await _process(mock_db, mock_redis, job_id)
+        finally:
+            for p in patches:
+                p.stop()
+
+        judge_calls = [
+            c for c in mock_redis.enqueue_job.await_args_list
+            if c.args[0] == "judge_extraction_sample"
+        ]
+        assert len(judge_calls) == expected_calls
+        assert all(c.kwargs == {"job_id": job_id} for c in judge_calls)
+
+    @pytest.mark.asyncio
     async def test_vision_ingestion_in_worker_context_does_not_raise(
         self, job_id, mock_redis, pipeline_mocks, monkeypatch
     ):
