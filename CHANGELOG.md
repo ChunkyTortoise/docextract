@@ -33,10 +33,14 @@
 - **The low-confidence correction pass runs again.** With the installed Instructor client the
   second call raised a `TypeError` that was logged and swallowed, so no correction was applied.
   A test now runs both passes through the real client on a fake transport.
-- **A bad correction no longer fails the job.** Values of the wrong type are stored for review, and
-  a number returned as text is stored as a number. The correction pass now reads the same text as
-  the first pass, so it cannot drop rows it never saw. Business rules run only on data that fits the
-  schema, so a wrong type in any field cannot stop the job.
+- **A corrected value the schema rejects no longer spoils a valid answer.** The correction pass could
+  set a currency to `$`, and the whole answer was then marked invalid. Now only that change is
+  dropped, the first extraction is kept for the field, and the record goes to review with the field
+  named. Corrections that are not a set of fields are not used either.
+- **A bad correction no longer fails the job.** A number returned as text is stored as a number. The
+  correction pass now reads the same text as the first pass, so it cannot drop rows it never saw.
+  Business rules run only on data that fits the schema, so a wrong type in any field cannot stop
+  the job.
 - **A correction can no longer remove rows unnoticed.** A correction that was cut off, or a corrected
   list with fewer rows or missing columns, is not used. The first extraction is kept and the record
   goes to review. The correction pass may now write as many tokens as the first pass.

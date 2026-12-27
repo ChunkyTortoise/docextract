@@ -12,7 +12,7 @@ import anthropic
 import instructor
 import structlog
 from anthropic import AsyncAnthropic
-from pydantic import BaseModel, Field, create_model
+from pydantic import BaseModel, Field, ValidationError, create_model
 
 from app.config import settings
 from app.schemas.citations import CitationGrounding, ExtractionCitation
@@ -413,8 +413,8 @@ async def _apply_corrections_pass(
 ) -> tuple[dict[str, Any], bool]:
     """Pass 2: Use tool_use to correct low-confidence extractions.
 
-    A correction that is cut off, or a corrected list that lost content, is not used. The
-    reason is added to *review_notes*.
+    A correction that is cut off or is not an object, a corrected list that lost content, and
+    a value the schema rejects are not used. The reason is added to *review_notes*.
     """
     from app.services.llm_tracer import trace_llm_call
     from app.services.model_router import get_shared_router
@@ -474,6 +474,12 @@ async def _apply_corrections_pass(
         for block in response.content:
             if block.type == "tool_use" and block.name == "apply_corrections":
                 corrections: Any = block.input.get("corrections", {})
+                if not isinstance(corrections, dict):
+                    logger.warning("Correction pass returned no field names for %s", doc_type)
+                    review_notes.append(
+                        "The correction was not a set of fields, so the first extraction was kept"
+                    )
+                    return original, False
                 lost = _lists_that_lost_content(original, corrections, doc_type)
                 if lost:
                     logger.warning("Correction pass lost rows for %s: %s", doc_type, lost)
@@ -482,6 +488,14 @@ async def _apply_corrections_pass(
                         f"so the first extraction was kept for: {', '.join(lost)}"
                     )
                     corrections = {k: v for k, v in corrections.items() if k not in lost}
+                rejected = _rejected_fields(original, corrections, doc_type)
+                if rejected:
+                    logger.warning("Correction does not fit %s schema: %s", doc_type, rejected)
+                    review_notes.append(
+                        "The correction had values that do not fit the schema, "
+                        f"so the first extraction was kept for: {', '.join(rejected)}"
+                    )
+                    corrections = {k: v for k, v in corrections.items() if k not in rejected}
                 if corrections:
                     merged = apply_corrections(original, corrections)
                     return merged, True
@@ -491,6 +505,24 @@ async def _apply_corrections_pass(
     except Exception as e:
         logger.warning("Correction pass failed: %s", e)
         return original, False
+
+
+def _rejected_fields(
+    original: dict[str, Any], corrections: dict[str, Any], doc_type: str
+) -> list[str]:
+    """Names of corrected fields whose new value the schema does not accept.
+
+    An error in a field that was not corrected is left for the final schema check.
+    """
+    schema = DOCUMENT_TYPE_MAP.get(doc_type)
+    if schema is None:
+        return []
+    try:
+        schema.model_validate(apply_corrections(original, corrections))
+    except ValidationError as e:
+        failed = {err["loc"][0] for err in e.errors() if err["loc"]}
+        return [name for name in corrections if name in failed]
+    return []
 
 
 def _lists_that_lost_content(
