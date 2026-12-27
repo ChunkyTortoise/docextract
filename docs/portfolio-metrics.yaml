@@ -16,13 +16,13 @@ eval_corpus:
   source: "ID counts in evals/*.jsonl (202 JSONL lines including two _meta rows); the separate 28-fixture deterministic replay lives in autoresearch/golden_responses/."
 metrics:
   - id: extraction_accuracy
-    value: "95.5%"
-    value_percent: 95.5
+    value: "86.5%"
+    value_percent: 86.5
     status: measured
     source_command: "python scripts/run_eval_ci.py --ci"
     artifact_path: "autoresearch/baseline.json"
-    date: "2026-12-23"
-    context: "28-case deterministic golden baseline; weighted field score 0.9551, a regression test for the scorer on fixture files of unconfirmed origin (artifact keys may still say f1 for legacy reasons). Not a live Gemini grade."
+    date: "2026-12-24"
+    context: "28-case deterministic golden baseline; weighted field score 0.8652, a regression test for the scorer on fixture files of unconfirmed origin (artifact keys may still say f1 for legacy reasons). Not a live Gemini grade."
   - id: coverage_gate
     value: "83%"
     status: measured
@@ -62,7 +62,7 @@ metrics:
     context: "design target; do not cite in README until metered"
 notes:
   - "Only status=measured rows may be cited in README; modeled cost/latency live in cost-model.md only."
-  - "95.5% is the replay score of a regression test for the scorer, on 28 fixture files (autoresearch/baseline.json). Never label it accuracy, F1 or a model result."
+  - "86.5% is the replay score of a regression test for the scorer, on 28 fixture files (autoresearch/baseline.json). Never label it accuracy, F1 or a model result."
   - "Paid live evaluation (Promptfoo/Ragas/LLM-judge) runs only when ANTHROPIC_API_KEY is present in the workflow; it is not required for merge when the key is absent."
   - "To flip modeled -> measured: follow docs/metering-runbook.md."
   - "CONT-RA14 apply 2026-09-07: historical 1,366 collect-only inventory is not public; omit pending clean main collection."

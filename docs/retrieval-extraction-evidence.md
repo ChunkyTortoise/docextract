@@ -4,7 +4,7 @@ This note keeps extraction replay evidence separate from retrieval evidence. It 
 
 ## Extraction replay
 
-The offline extraction replay was run from detached commit `7b1a515303cff036a8a16670aad39dc10b5b7b7a`. To reproduce it from a clean checkout:
+The table shows the offline extraction replay as of 2026-12-24, after the [answer key correction](evidence/2026-12-24-answer-key/README.md). To reproduce it from a clean checkout:
 
 ```sh
 python3 scripts/eval_offline_replay.py --floor 0.85
@@ -14,14 +14,14 @@ The command exited with status 0. It replayed 28 of 72 lookup cases and reported
 
 | Result | Value |
 |---|---:|
-| Combined weighted field score | 0.9551 |
-| Golden fixture score | 0.9258 |
-| Adversarial fixture score | 1.0 |
-| Baseline score | 0.95508 |
+| Combined weighted field score | 0.8652 |
+| Golden fixture score | 0.8429 |
+| Adversarial fixture score | 0.8995 |
+| Baseline score | 0.86524 |
 | Floor | 0.85 |
 | Pending fixtures | 44 |
 
-The JSON output goes to `eval_artifacts/offline_replay.json` (gitignored; rerun the command to regenerate it). The committed comparison artifact is [autoresearch/baseline.json](../autoresearch/baseline.json), with `case_count` 28 and `overall_score` 0.95508.
+The JSON output goes to `eval_artifacts/offline_replay.json` (gitignored; rerun the command to regenerate it). The committed comparison artifact is [autoresearch/baseline.json](../autoresearch/baseline.json), with `case_count` 28 and `overall_score` 0.86524.
 
 The replay score is a weighted field score over 28 fixture files. It is a regression test for the scorer ([fixture provenance](eval-boundary.md#fixture-provenance)). Output recorded before 2026-09 used `f1` key names and current output uses `field_acc`; neither is F1. It is also not a live model result.
 
@@ -45,7 +45,7 @@ Support, called faithfulness in the evaluator, is the fraction of answer claims 
 
 Abstention is whether the system declines to answer when the available evidence is insufficient. Its population must include labeled answerable and unanswerable queries, recorded system decisions, and an explicit abstention metric such as recall on unanswerable queries plus false-abstention rate on answerable queries. Abstention is unmeasured in the committed tree because no such labeled retrieval population and result artifact are committed.
 
-The 0.9551 extraction replay score establishes none of retrieval recall, support, or abstention. It compares the fixture files' fields with expected document fields. It does not execute retrieval, inspect retrieved contexts, score answer claims, or test abstention decisions.
+The 0.8652 extraction replay score establishes none of retrieval recall, support, or abstention. It compares the fixture files' fields with expected document fields. It does not execute retrieval, inspect retrieved contexts, score answer claims, or test abstention decisions.
 
 ## Optional LLM judge implementation
 

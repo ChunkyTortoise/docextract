@@ -41,12 +41,12 @@ python3 scripts/eval_hallucination.py
 
 | What is tested | Result | What it covers |
 |---|---|---|
-| Scorer regression test | **0.9551** | 28 stored fixture files, scored field by field |
+| Scorer regression test | **0.8652** | 28 stored fixture files, scored field by field |
 | Fixture values found in the source text | **474 of 482** | the same 28 files |
 | Planted false values caught | **46 of 46** | a self-test in the same script |
 | Prompt-injection cases flagged | **6 of 11** | a regex first layer; it misses paraphrases |
 
-**These test the scoring code, not the model.** The origin of the fixture files is [unconfirmed](docs/eval-boundary.md#fixture-provenance), and no live-model accuracy has been published yet. A pull request cannot pass the required CI check if the replay score falls below 0.85 or drops more than 0.03. A demo branch with eight corrupted fixtures [failed that check as intended](docs/eval-gate-proof.md).
+**These test the scoring code, not the model.** The origin of the fixture files is [unconfirmed](docs/eval-boundary.md#fixture-provenance), and no live-model accuracy has been published yet. The score was 0.9551 until 2026-12-24, when the [answer key was corrected](docs/evidence/2026-12-24-answer-key/README.md); the files did not change. A pull request cannot pass the required CI check if the replay score falls below 0.85 or drops more than 0.03. A demo branch with eight corrupted fixtures [failed that check as intended](docs/eval-gate-proof.md).
 
 Datasets, dates and methods for each row: [Evidence and limits](docs/evidence-and-limits.md).
 

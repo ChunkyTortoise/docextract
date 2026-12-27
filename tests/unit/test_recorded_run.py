@@ -82,8 +82,6 @@ def _offline(monkeypatch):
 
     monkeypatch.setattr(recorded_run.settings, "anthropic_api_key", "test-key")
     monkeypatch.setattr(recorded_run, "git_state", lambda: {"commit": "abc", "dirty": False})
-    # The committed answer key does not pass this check yet; test_recorded_run_answer_key.py has it.
-    monkeypatch.setattr(recorded_run, "answer_key_problems", lambda cases: [])
     monkeypatch.setattr("anthropic._base_client.anyio.sleep", no_wait)
 
 

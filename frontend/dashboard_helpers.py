@@ -25,7 +25,7 @@ def render_demo_mode_eval_proof_panel(page_name: str) -> None:
         "data, not measured telemetry.\n\n"
         "For measured results you can check without API keys, see the **Eval gate** section in the "
         "[README](https://github.com/ChunkyTortoise/docextract#eval-gate): "
-        "28-fixture scorer regression test in CI (replay score 0.9551), "
+        "28-fixture scorer regression test in CI (replay score 0.8652), "
         "200-case versioned corpus, and [eval-methodology.md]"
         "(https://github.com/ChunkyTortoise/docextract/blob/main/docs/eval-methodology.md).\n\n"
         "To populate live charts, deploy with `DEMO_MODE` unset, API keys configured, "

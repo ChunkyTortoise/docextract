@@ -45,7 +45,7 @@ Short verbatim spans from `input_text` that the extraction answer should be grou
 
 ## Labeling Methodology
 
-Single annotator (Cayman Roden). Steps per new case:
+Single annotator (Cayman Roden), with one exception: on 2026-12-24 an AI agent checked the expected answers of the 72 lookup cases and changed 63 to fit the schemas and the printed text, and a second one checked the result ([rules, judgment calls and every change](../docs/evidence/2026-12-24-answer-key/README.md)). Steps per new case:
 1. Author `input_text` (real or synthetic document)
 2. Manually compute `expected_output` from the text
 3. Run `python scripts/eval_ragas.py --single <id>` and inspect output

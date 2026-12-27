@@ -1,6 +1,6 @@
 # Metering Runbook - flip modeled → measured
 
-`extraction_f1` (95.5%, a legacy key name) is the replay score: a regression test for the
+`extraction_f1` (86.5%, a legacy key name) is the replay score: a regression test for the
 scorer, on 28 fixture files, computed by `scripts/eval_offline_replay.py` at zero API cost.
 
 `avg_cost_per_document`, `p95_latency`, and `straight_through_rate` are **modeled**
