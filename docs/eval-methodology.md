@@ -6,7 +6,7 @@ DocExtract separates a deterministic, merge-safe offline replay from optional pa
 
 | Asset | Current size | Purpose |
 |---|---:|---|
-| Golden authoring corpus | 150 cases (151 lines incl. `_meta`) | Authored extraction inputs and expected outputs; an AI agent corrected the answers of the 51 cases in the lookup set on [2026-12-24](evidence/2026-12-24-answer-key/README.md) |
+| Golden authoring corpus | 150 cases (151 lines incl. `_meta`) | Authored extraction inputs and expected outputs; an AI agent checked the 51 cases in the lookup set and changed 46 on [2026-12-24](evidence/2026-12-24-answer-key/README.md) |
 | Adversarial authoring corpus | 50 cases (51 lines incl. `_meta`) | Failure-mode and prompt-injection coverage |
 | Offline replay fixtures | 28 cases | Deterministic zero-cost CI signal |
 | Accepted replay baseline | 86.5% | Weighted field score over the 28 fixture files |
