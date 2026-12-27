@@ -8,7 +8,7 @@ Related: [eval-methodology.md](eval-methodology.md) (always-on vs paid live path
 
 | Asset | Size | Role | Scored by the CI badge? |
 |---|---:|---|---|
-| Authoring corpus | 200 cases (202 lines) | Hand-authored inputs and expected outputs | No |
+| Authoring corpus | 200 cases (202 lines) | Authored inputs and expected outputs; an AI agent corrected the answers of 72 cases on [2026-12-24](evidence/2026-12-24-answer-key/README.md) | No |
 | Offline replay fixtures | 28 JSON files | Fixture files scored in CI | Yes |
 | Accepted baseline | 86.5% | Weighted field score on those 28 | Yes (compared, not recomputed as a live grade) |
 

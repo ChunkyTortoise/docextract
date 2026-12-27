@@ -3,8 +3,9 @@
 Produces autoresearch/eval_dataset_72.json so autoresearch.eval can score the full
 72-case corpus with the same weighted field-level F1 used for the 28-case baseline.
 
-The `expected_output` labels are human-authored ground truth (see docs/eval-methodology.md);
-this script only re-keys/parses, it does not synthesize labels. A `split` field is added
+The `expected_output` labels were corrected by an AI agent on 2026-12-24 (see
+docs/evidence/2026-12-24-answer-key/README.md); this script only re-keys/parses, it does not
+synthesize labels. A `split` field is added
 so downstream reporting can separate golden vs adversarial F1 (legacy runner ignores it).
 """
 
