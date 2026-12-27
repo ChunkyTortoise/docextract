@@ -124,6 +124,64 @@ async def test_pgvector_cosine_search_orders_by_distance():
         await engine.dispose()
 
 
+async def test_graph_search_translates_record_ids_to_documents(tmp_path, monkeypatch):
+    """The id lookup binds on real UUID columns, scoped and unscoped."""
+    from app.config import settings
+    from app.models.document import Document
+    from app.models.job import ExtractionJob
+    from app.models.record import ExtractedRecord
+    from app.services.graph_rag import store
+    from app.services.rag_tools import RagTools
+
+    monkeypatch.setattr(settings, "graph_retrieval_enabled", True)
+    monkeypatch.setattr(settings, "graph_store_path", str(tmp_path / "graph.json"))
+    store.reset_corpus()
+    engine, session = await _make_session()
+    try:
+        doc_id, job_id, record_id = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+        session.add(
+            Document(
+                id=doc_id,
+                original_filename="g.pdf",
+                stored_path="documents/g/g.pdf",
+                file_size_bytes=10,
+                mime_type="application/pdf",
+                sha256_hash=uuid.uuid4().hex * 2,
+            )
+        )
+        await session.flush()
+        session.add(ExtractionJob(id=job_id, document_id=doc_id, status="completed"))
+        await session.flush()
+        session.add(
+            ExtractedRecord(
+                id=record_id,
+                job_id=job_id,
+                document_id=doc_id,
+                document_type="invoice",
+                extracted_data={},
+                confidence_score=0.9,
+            )
+        )
+        await session.flush()
+        store.index_document(str(record_id), "Acme Technologies signed the lease.")
+        # The ranker ignores a word found in half the texts or more, so add unrelated ones.
+        for other in ("Lunch is at noon.", "Parking is free.", "Rain is likely today."):
+            store.index_document(str(uuid.uuid4()), other)
+
+        tools = RagTools(db=session)
+        everywhere = await tools.search_graph("Acme lease")
+        scoped = await tools.search_graph("Acme lease", doc_ids=[str(doc_id)])
+        elsewhere = await tools.search_graph("Acme lease", doc_ids=[str(uuid.uuid4())])
+
+        assert [r.doc_id for r in everywhere] == [str(doc_id)]
+        assert [r.doc_id for r in scoped] == [str(doc_id)]
+        assert elsewhere == []
+    finally:
+        store.reset_corpus()
+        await session.close()
+        await engine.dispose()
+
+
 async def test_record_per_job_unique_constraint():
     """Redelivery can never create a second record for one job."""
     from app.models.document import Document

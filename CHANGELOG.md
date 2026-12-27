@@ -35,6 +35,20 @@
   correction pass falls back to Haiku; an error in the first extraction pass fails the job. Both
   extraction passes share one breaker, so after repeated correction errors on Sonnet, first passes
   also go to Haiku until the breaker lets Sonnet be tried again.
+- **A document that breaks a business rule goes to review.** Its job used to finish as
+  completed, with the failure only in the validation errors. Now the message is also in the review
+  reason. An invoice with no subtotal
+  is not checked against 0.
+- **Receipt totals count tax and tip.** Item prices may leave the tax out or already include it. A
+  receipt with a discount still goes to review, because the schema has no field for it.
+- **A bank statement is balanced only when both totals were read.** A missing credit or debit total
+  counted as 0 and made a correct statement look wrong.
+- **The JSON export carries reviewer corrections** and the validation status of each record.
+- **One record is one search result** when vector and keyword search both find it, with its longest
+  text. The two searches number their results differently, so the match was never made.
+- **The agent's graph search works with a document scope.** It compared record ids with document
+  ids, so a scoped search found nothing. Results now name their document, and the first chunks of
+  different documents are no longer dropped as duplicates.
 - **A wrong-type invoice date goes to review.** It was turned into text and stored as the date.
 - **The benchmark and eval scripts count output that fails the schema as an error.** They no
   longer write a replay fixture for it, and the benchmark does not count it as straight-through.

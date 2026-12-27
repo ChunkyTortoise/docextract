@@ -143,15 +143,17 @@ def _validate_receipt(data: dict[str, Any]) -> list[ValidationError]:
         items_sum = sum((item.get("total") or 0) for item in items)
         tax = data.get("tax_amount") or 0
         tip = data.get("tip_amount") or 0
-        # The schema has no discount field, so a discounted receipt still goes to review
-        expected = items_sum + tax + tip
+        # Item prices may leave out the tax or already include it, and both are normal.
+        # The schema has no discount field, so a discounted receipt still goes to review.
+        without_tax = items_sum + tip
+        with_tax = without_tax + tax
         total = data.get("total")
-        if total is not None and abs(total - expected) > 0.01:
+        if total is not None and min(abs(total - with_tax), abs(total - without_tax)) > 0.01:
             errors.append(
                 ValidationError(
                     field_path="total",
                     error_type="TOTAL_MISMATCH",
-                    message=f"Total {total} != items {items_sum:.2f} + tax {tax} + tip {tip} = {expected:.2f} (tolerance +/-$0.01)",
+                    message=f"Total {total} != items {items_sum:.2f} + tax {tax} + tip {tip} = {with_tax:.2f}, nor {without_tax:.2f} with tax already in the prices (tolerance +/-$0.01)",
                 )
             )
 
@@ -163,10 +165,11 @@ def _validate_bank_statement(data: dict[str, Any]) -> list[ValidationError]:
 
     opening = data.get("opening_balance")
     closing = data.get("closing_balance")
-    credits = data.get("total_credits") or 0
-    debits = data.get("total_debits") or 0
+    credits = data.get("total_credits")
+    debits = data.get("total_debits")
 
-    if opening is not None and closing is not None:
+    # A total that was not read is unknown, not 0, so there is nothing to check against
+    if opening is not None and closing is not None and credits is not None and debits is not None:
         expected_closing = opening + credits - debits
         if abs(closing - expected_closing) > 0.01:
             errors.append(

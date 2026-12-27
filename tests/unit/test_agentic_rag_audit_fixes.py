@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import uuid
 from unittest.mock import AsyncMock, MagicMock
 
 import anthropic
@@ -64,15 +65,20 @@ async def test_graph_search_filters_hits_by_doc_ids(monkeypatch) -> None:
         doc_id=doc, chunk_id=f"c-{doc}", text="t", score=0.5, source="graph", entity_ids=[]
     )
     seen_k: list[int] = []
+    kept, dropped = str(uuid.uuid4()), str(uuid.uuid4())
 
     def fake_search(query: str, k: int):
         seen_k.append(k)
-        return [hit("keep"), hit("drop"), hit("keep")]
+        return [hit(kept), hit(dropped), hit(kept)]
 
     monkeypatch.setattr(settings, "graph_retrieval_enabled", True)
     monkeypatch.setattr(store, "search_graph", fake_search)
 
-    results = await RagTools(db=None).search_graph("q", top_k=5, doc_ids=["keep"])
+    rows = MagicMock()
+    rows.all.return_value = [(kept, "keep"), (dropped, "drop")]
+    db = MagicMock(execute=AsyncMock(return_value=rows))
+
+    results = await RagTools(db=db).search_graph("q", top_k=5, doc_ids=["keep"])
 
     assert [r.doc_id for r in results] == ["keep", "keep"]
     assert seen_k[0] >= 50  # over-fetched so the filter does not starve the result list

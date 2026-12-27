@@ -1,5 +1,7 @@
 """Tests for business rule validator."""
 
+import pytest
+
 from app.services.validator import (
     ErrorSeverity,
     _has_conflicting_dates,
@@ -143,8 +145,17 @@ class TestReceiptTaxAndTip:
         assert validate("receipt", self._receipt(9.45, tax_amount=0.70)).is_valid
         assert validate("receipt", self._receipt(10.50, tip_amount=1.75)).is_valid
 
-    def test_total_that_leaves_out_the_tax_is_an_error(self):
-        result = validate("receipt", self._receipt(8.75, tax_amount=0.70))
+    def test_prices_that_already_include_the_tax(self):
+        for data in (
+            self._receipt(8.75, tax_amount=0.70),
+            self._receipt(10.50, tax_amount=0.70, tip_amount=1.75),
+        ):
+            result = validate("receipt", data, confidence=0.99)
+            assert result.is_valid
+            assert not result.needs_review
+
+    def test_total_that_fits_neither_way_of_listing_tax_is_an_error(self):
+        result = validate("receipt", self._receipt(9.00, tax_amount=0.70))
         assert any(e.error_type == "TOTAL_MISMATCH" for e in result.errors)
 
 
@@ -167,6 +178,35 @@ class TestBankStatementValidation:
             "closing_balance": 2000.0,  # should be 1500
             "total_credits": 700.0,
             "total_debits": 200.0,
+        }
+        result = validate("bank_statement", data)
+        assert any(e.error_type == "BALANCE_MISMATCH" for e in result.errors)
+
+
+    @pytest.mark.parametrize("missing", ["total_credits", "total_debits"])
+    @pytest.mark.parametrize("as_null", [True, False])
+    def test_an_unread_total_skips_the_balance_check(self, missing, as_null):
+        data = {
+            "account_number": "1234",
+            "opening_balance": 1000.0,
+            "closing_balance": 1500.0,
+            "total_credits": 700.0,
+            "total_debits": 200.0,
+        }
+        del data[missing]
+        if as_null:
+            data[missing] = None
+        result = validate("bank_statement", data, confidence=0.99)
+        assert result.is_valid
+        assert not result.needs_review
+
+    def test_a_printed_zero_is_still_checked(self):
+        data = {
+            "account_number": "1234",
+            "opening_balance": 1000.0,
+            "closing_balance": 2000.0,
+            "total_credits": 700.0,
+            "total_debits": 0.0,
         }
         result = validate("bank_statement", data)
         assert any(e.error_type == "BALANCE_MISMATCH" for e in result.errors)
