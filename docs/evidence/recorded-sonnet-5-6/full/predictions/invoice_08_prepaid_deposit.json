@@ -1,0 +1,59 @@
+{
+  "case_id": "invoice_08_prepaid_deposit",
+  "model": "claude-sonnet-5-6",
+  "recorded_at": "2026-12-27T04:57:01.932307+00:00",
+  "error": null,
+  "request_ids": [
+    "req_011CiRdu6FXZozXAm9mXc8jd"
+  ],
+  "raw_files": [
+    "raw/0025.json"
+  ],
+  "parsed_extraction": {
+    "invoice_number": "MB-2026-0311",
+    "invoice_date": "2026-03-12",
+    "due_date": "2026-05-17",
+    "vendor_name": "THE MERIDIAN BALLROOM",
+    "vendor_address": "2200 Pacific Coast Hwy, Malibu CA 90265",
+    "customer_name": "Amara & Kwesi Boateng",
+    "customer_address": "4110 Crenshaw Blvd, Los Angeles CA 90008",
+    "line_items": [
+      {
+        "description": "Venue Rental (8h)",
+        "quantity": null,
+        "unit_price": null,
+        "total": 3200.0,
+        "sku": null
+      },
+      {
+        "description": "AV Package (sound + lighting)",
+        "quantity": null,
+        "unit_price": null,
+        "total": 800.0,
+        "sku": null
+      },
+      {
+        "description": "Catering Coordinator (day-of)",
+        "quantity": null,
+        "unit_price": null,
+        "total": 400.0,
+        "sku": null
+      },
+      {
+        "description": "Parking — Valet (est. 80 guests)",
+        "quantity": null,
+        "unit_price": null,
+        "total": 200.0,
+        "sku": null
+      }
+    ],
+    "subtotal": 4600.0,
+    "tax_amount": 368.0,
+    "discount_amount": null,
+    "total_amount": 4968.0,
+    "currency": "USD",
+    "payment_terms": "50% deposit paid 2026-03-12; balance due at event",
+    "notes": "Event Date: 2026-05-17. Total contract value: $4,968.00. Deposit Paid (50%) on 2026-03-12: -$2,484.00. Balance due at event: $2,484.00. Vendor contact: (310) 555-0194, meridianballroom.com. Tax rate: 8%.",
+    "tables": null
+  }
+}

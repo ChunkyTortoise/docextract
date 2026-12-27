@@ -1,0 +1,99 @@
+{
+  "case_id": "bank_statement_02_mxn",
+  "model": "claude-sonnet-5-6",
+  "recorded_at": "2026-12-27T04:58:13.012502+00:00",
+  "error": null,
+  "request_ids": [
+    "req_011CiRdzQiv2nkoVMBebERmx"
+  ],
+  "raw_files": [
+    "raw/0044.json"
+  ],
+  "parsed_extraction": {
+    "account_number": "****8821",
+    "account_holder": "Hector Ramirez Garcia",
+    "bank_name": "BANCO AZTECA",
+    "statement_period_start": "01 marzo 2026",
+    "statement_period_end": "31 marzo 2026",
+    "opening_balance": 45000.0,
+    "closing_balance": 52750.0,
+    "total_credits": null,
+    "total_debits": null,
+    "transactions": [
+      {
+        "date": "01-mar",
+        "description": "Deposito nomina — DataVance MX",
+        "amount": 32500.0,
+        "transaction_type": "credit",
+        "balance": null,
+        "reference": null
+      },
+      {
+        "date": "04-mar",
+        "description": "Renta — Inmobiliaria Tepito",
+        "amount": -12000.0,
+        "transaction_type": "debit",
+        "balance": null,
+        "reference": null
+      },
+      {
+        "date": "06-mar",
+        "description": "CFE — Electricidad",
+        "amount": -1840.0,
+        "transaction_type": "debit",
+        "balance": null,
+        "reference": null
+      },
+      {
+        "date": "10-mar",
+        "description": "TELMEX Internet/Telefono",
+        "amount": -1200.0,
+        "transaction_type": "debit",
+        "balance": null,
+        "reference": null
+      },
+      {
+        "date": "15-mar",
+        "description": "Compras OXXO",
+        "amount": -3450.0,
+        "transaction_type": "debit",
+        "balance": null,
+        "reference": null
+      },
+      {
+        "date": "18-mar",
+        "description": "Farmacia del Ahorro",
+        "amount": -890.0,
+        "transaction_type": "debit",
+        "balance": null,
+        "reference": null
+      },
+      {
+        "date": "22-mar",
+        "description": "Traspaso — Cuenta Ahorro",
+        "amount": -5000.0,
+        "transaction_type": "debit",
+        "balance": null,
+        "reference": null
+      },
+      {
+        "date": "25-mar",
+        "description": "Gasolina PEMEX",
+        "amount": -740.0,
+        "transaction_type": "debit",
+        "balance": null,
+        "reference": null
+      },
+      {
+        "date": "31-mar",
+        "description": "Intereses acreditados",
+        "amount": 370.0,
+        "transaction_type": "credit",
+        "balance": null,
+        "reference": null
+      }
+    ],
+    "currency": "MXN",
+    "tables": null
+  }
+}

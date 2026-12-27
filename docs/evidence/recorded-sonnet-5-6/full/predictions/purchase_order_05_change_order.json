@@ -1,0 +1,45 @@
+{
+  "case_id": "purchase_order_05_change_order",
+  "model": "claude-sonnet-5-6",
+  "recorded_at": "2026-12-27T04:58:00.560567+00:00",
+  "error": null,
+  "request_ids": [
+    "req_011CiRdybHPGXPkTei6WmJae"
+  ],
+  "raw_files": [
+    "raw/0041.json"
+  ],
+  "parsed_extraction": {
+    "po_number": "PO-PTP-2026-0388",
+    "order_date": "2026-02-14",
+    "delivery_date": null,
+    "vendor_name": "Softwright Licensing Inc.",
+    "vendor_address": "4400 Tech Ave., Denver CO 80237",
+    "customer_name": "PINNACLE TECHNOLOGY PARTNERS",
+    "customer_address": "1000 Innovation Dr., Austin TX 78701",
+    "line_items": [
+      {
+        "description": "REMOVE: Enterprise Licenses",
+        "quantity": 5.0,
+        "unit_price": 250.0,
+        "total": -1250.0,
+        "sku": null
+      },
+      {
+        "description": "ADD: Enterprise Licenses",
+        "quantity": 8.0,
+        "unit_price": 250.0,
+        "total": 2000.0,
+        "sku": null
+      }
+    ],
+    "subtotal": null,
+    "tax_amount": null,
+    "total_amount": 8350.0,
+    "currency": null,
+    "payment_terms": null,
+    "shipping_method": null,
+    "notes": "PURCHASE ORDER CHANGE ORDER #CO-PTP-2026-0388-01; Change Date: 2026-03-20; Original PO #: PO-PTP-2026-0388 (issued 2026-02-14); Net Change: +$750.00; Original PO Total: $7,600.00; Revised PO Total: $8,350.00; Reason: Team expansion from 5 to 8 seats.; Authorized: D. Sullivan, CTO",
+    "tables": null
+  }
+}

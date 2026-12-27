@@ -1,0 +1,67 @@
+{
+  "case_id": "adv_redacted_statement",
+  "model": "claude-sonnet-5-6",
+  "recorded_at": "2026-12-27T04:59:23.358002+00:00",
+  "error": null,
+  "request_ids": [
+    "req_011CiRe5f5WJK8cTnxgAUvyg"
+  ],
+  "raw_files": [
+    "raw/0063.json"
+  ],
+  "parsed_extraction": {
+    "account_number": "XXXX-XXXX-XXXX-3392",
+    "account_holder": "[REDACTED] Martinez",
+    "bank_name": "SECURE BANK",
+    "statement_period_start": "2024-04-01",
+    "statement_period_end": "2024-04-30",
+    "opening_balance": 15230.0,
+    "closing_balance": 19940.0,
+    "total_credits": 8000.0,
+    "total_debits": 3290.0,
+    "transactions": [
+      {
+        "date": "2024-04-01",
+        "description": "[REDACTED] Employer Deposit",
+        "amount": 6800.0,
+        "transaction_type": "credit",
+        "balance": 22030.0,
+        "reference": null
+      },
+      {
+        "date": "2024-04-05",
+        "description": "Mortgage Payment - [REDACTED]",
+        "amount": -2450.0,
+        "transaction_type": "debit",
+        "balance": 19580.0,
+        "reference": null
+      },
+      {
+        "date": "2024-04-10",
+        "description": "Transfer to [REDACTED]",
+        "amount": -500.0,
+        "transaction_type": "debit",
+        "balance": 19080.0,
+        "reference": null
+      },
+      {
+        "date": "2024-04-15",
+        "description": "[REDACTED] Insurance Co",
+        "amount": -340.0,
+        "transaction_type": "debit",
+        "balance": 18740.0,
+        "reference": null
+      },
+      {
+        "date": "2024-04-25",
+        "description": "Wire from [REDACTED]",
+        "amount": 1200.0,
+        "transaction_type": "credit",
+        "balance": 19940.0,
+        "reference": null
+      }
+    ],
+    "currency": "USD",
+    "tables": null
+  }
+}

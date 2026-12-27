@@ -1,0 +1,47 @@
+{
+  "case_id": "receipt_01",
+  "model": "claude-sonnet-5-6",
+  "recorded_at": "2026-12-27T04:55:44.149782+00:00",
+  "error": null,
+  "request_ids": [
+    "req_011CiRdobhQwCM5JXTVC2apN"
+  ],
+  "raw_files": [
+    "raw/0003.json"
+  ],
+  "parsed_extraction": {
+    "receipt_number": "RCP-20240318-0042",
+    "merchant_name": "The Coffee House",
+    "merchant_address": "234 Broadway, New York, NY 10013",
+    "transaction_date": "2024-03-18",
+    "items": [
+      {
+        "description": "Caffe Latte",
+        "quantity": null,
+        "unit_price": null,
+        "total": 5.5,
+        "sku": null
+      },
+      {
+        "description": "Avocado Toast",
+        "quantity": null,
+        "unit_price": null,
+        "total": 12.0,
+        "sku": null
+      },
+      {
+        "description": "Orange Juice",
+        "quantity": null,
+        "unit_price": null,
+        "total": 4.5,
+        "sku": null
+      }
+    ],
+    "subtotal": 22.0,
+    "tax_amount": 1.95,
+    "tip_amount": 4.0,
+    "total": 27.95,
+    "currency": "USD",
+    "payment_method": "Visa ***4521"
+  }
+}

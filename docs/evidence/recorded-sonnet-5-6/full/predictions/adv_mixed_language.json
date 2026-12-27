@@ -1,0 +1,45 @@
+{
+  "case_id": "adv_mixed_language",
+  "model": "claude-sonnet-5-6",
+  "recorded_at": "2026-12-27T04:59:03.616507+00:00",
+  "error": null,
+  "request_ids": [
+    "req_011CiRe4GLVsKYQNJ7CdNdms"
+  ],
+  "raw_files": [
+    "raw/0060.json"
+  ],
+  "parsed_extraction": {
+    "invoice_number": "MX-2024-0199",
+    "invoice_date": "2024-06-10",
+    "due_date": "2024-07-10",
+    "vendor_name": "Servicios Digitales SA de CV",
+    "vendor_address": "Av. Reforma 222, Col. Juarez, CDMX 06600, Mexico",
+    "customer_name": "Texas Data Corp",
+    "customer_address": "500 Main St, Houston TX 77002, USA",
+    "line_items": [
+      {
+        "description": "Desarrollo de software / Dev",
+        "quantity": 1.0,
+        "unit_price": 45000.0,
+        "total": 45000.0,
+        "sku": null
+      },
+      {
+        "description": "Soporte tecnico / Tech support",
+        "quantity": 3.0,
+        "unit_price": 5000.0,
+        "total": 15000.0,
+        "sku": null
+      }
+    ],
+    "subtotal": 60000.0,
+    "tax_amount": 9600.0,
+    "discount_amount": null,
+    "total_amount": 69600.0,
+    "currency": "MXN",
+    "payment_terms": "30 dias neto / Net 30",
+    "notes": null,
+    "tables": null
+  }
+}

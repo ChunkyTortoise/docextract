@@ -1,0 +1,91 @@
+{
+  "case_id": "bank_statement_04_wire_transfer",
+  "model": "claude-sonnet-5-6",
+  "recorded_at": "2026-12-27T04:58:23.851369+00:00",
+  "error": null,
+  "request_ids": [
+    "req_011CiRe1C7ux2D1SxyNFCTPX"
+  ],
+  "raw_files": [
+    "raw/0046.json"
+  ],
+  "parsed_extraction": {
+    "account_number": "****7833",
+    "account_holder": "James Okafor",
+    "bank_name": "PACIFIC PREMIER BANK",
+    "statement_period_start": "2026-03-01",
+    "statement_period_end": "2026-03-31",
+    "opening_balance": 8200.0,
+    "closing_balance": 16030.9,
+    "total_credits": null,
+    "total_debits": null,
+    "transactions": [
+      {
+        "date": "2026-03-05",
+        "description": "Payroll — TechCore Inc.",
+        "amount": 5500.0,
+        "transaction_type": "ACH Credit",
+        "balance": null,
+        "reference": null
+      },
+      {
+        "date": "2026-03-10",
+        "description": "Escrow Co. — 441 Maple St.",
+        "amount": 50000.0,
+        "transaction_type": "Wire In",
+        "balance": null,
+        "reference": "FW20260310-PACI-88412"
+      },
+      {
+        "date": "2026-03-11",
+        "description": "Pacific Title — Down Pymt",
+        "amount": -45000.0,
+        "transaction_type": "Wire Out",
+        "balance": null,
+        "reference": "FW20260311-PACI-88413"
+      },
+      {
+        "date": "2026-03-15",
+        "description": "Chase Mortgage",
+        "amount": -1895.0,
+        "transaction_type": "ACH Debit",
+        "balance": null,
+        "reference": null
+      },
+      {
+        "date": "2026-03-20",
+        "description": "Restaurants & Dining",
+        "amount": -412.8,
+        "transaction_type": "Debit",
+        "balance": null,
+        "reference": null
+      },
+      {
+        "date": "2026-03-24",
+        "description": "PG&E",
+        "amount": -198.5,
+        "transaction_type": "ACH Debit",
+        "balance": null,
+        "reference": null
+      },
+      {
+        "date": "2026-03-28",
+        "description": "AAA Insurance",
+        "amount": -175.0,
+        "transaction_type": "ACH Debit",
+        "balance": null,
+        "reference": null
+      },
+      {
+        "date": "2026-03-31",
+        "description": "Interest",
+        "amount": 12.2,
+        "transaction_type": "Credit",
+        "balance": null,
+        "reference": null
+      }
+    ],
+    "currency": "USD",
+    "tables": null
+  }
+}

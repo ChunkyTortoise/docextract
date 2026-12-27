@@ -105,12 +105,12 @@ Its JSONL inventory is 202 lines including two metadata rows, not the replay pop
 The source files are [golden_set.jsonl](evals/golden_set.jsonl) and [adversarial_set.jsonl](evals/adversarial_set.jsonl).
 
 The always-on CI replay guards the scorer and fixture set.
-It does not catch prompt or extractor regressions; those depend on code review and the paid live eval path, for which no run is committed yet.
+It does not catch prompt or extractor regressions; those depend on code review and paid live runs, such as the [recorded run](docs/evidence/recorded-sonnet-5-6/README.md) of 72 synthetic text cases.
 A regression beyond the configured tolerance fails two checks: the standalone Offline replay job, and the required CI `test` check, which runs the same script through [tests/unit/test_eval_offline_replay.py](tests/unit/test_eval_offline_replay.py) on every pull request to `main`.
 `main` has required `test` since 2026-10-03 ([evidence note](docs/retrieval-extraction-evidence.md#ci-and-merge-enforcement)); [PR #32](https://github.com/ChunkyTortoise/docextract/pull/32) is an intentionally failing check demonstration.
 
-The two-pass correction catch rate remains an unmeasured design target.
-Cost and latency are modeled only; no metered run is committed.
+The two-pass correction catch rate remains an unmeasured design target: in the recorded run the pass ran on 4 of 72 cases and changed nothing.
+That run metered about 0.008 USD and 3.7 seconds (median) per document; other cost and latency figures are modeled.
 
 ## Failure walkthrough: two adversarial cases
 

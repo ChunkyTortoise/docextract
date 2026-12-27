@@ -1,0 +1,47 @@
+{
+  "case_id": "receipt_04_retail_clothing",
+  "model": "claude-sonnet-5-6",
+  "recorded_at": "2026-12-27T04:57:28.888247+00:00",
+  "error": null,
+  "request_ids": [
+    "req_011CiRdwKVZSGP1DjrQL4C2P"
+  ],
+  "raw_files": [
+    "raw/0032.json"
+  ],
+  "parsed_extraction": {
+    "receipt_number": "40091",
+    "merchant_name": "HAVEN MENSWEAR",
+    "merchant_address": "327 Grant Ave, San Francisco CA 94108",
+    "transaction_date": "2026-03-22",
+    "items": [
+      {
+        "description": "B0ST0N LOFT — Calf Linen Blazer",
+        "quantity": null,
+        "unit_price": null,
+        "total": 189.0,
+        "sku": null
+      },
+      {
+        "description": "Slim Chinos (Navy 32x30)",
+        "quantity": null,
+        "unit_price": null,
+        "total": 79.0,
+        "sku": null
+      },
+      {
+        "description": "V-Neck Tee",
+        "quantity": 2.0,
+        "unit_price": null,
+        "total": 54.0,
+        "sku": null
+      }
+    ],
+    "subtotal": 322.0,
+    "tax_amount": 26.81,
+    "tip_amount": null,
+    "total": 316.61,
+    "currency": "USD",
+    "payment_method": "Mastercard ***2041 Chip"
+  }
+}

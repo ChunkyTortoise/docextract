@@ -1,0 +1,107 @@
+{
+  "case_id": "bank_statement_03_joint",
+  "model": "claude-sonnet-5-6",
+  "recorded_at": "2026-12-27T04:58:18.627615+00:00",
+  "error": null,
+  "request_ids": [
+    "req_011CiRdznzsBFBUdWz9u1int"
+  ],
+  "raw_files": [
+    "raw/0045.json"
+  ],
+  "parsed_extraction": {
+    "account_number": "****4471",
+    "account_holder": "Marcus Williams / Diana Williams",
+    "bank_name": "FIRST COMMUNITY BANK",
+    "statement_period_start": "2026-03-01",
+    "statement_period_end": "2026-03-31",
+    "opening_balance": 12500.0,
+    "closing_balance": 16127.95,
+    "total_credits": null,
+    "total_debits": null,
+    "transactions": [
+      {
+        "date": "2026-03-01",
+        "description": "Marcus — Payroll",
+        "amount": 3800.0,
+        "transaction_type": "ACH Credit",
+        "balance": null,
+        "reference": null
+      },
+      {
+        "date": "2026-03-07",
+        "description": "Diana — Payroll",
+        "amount": 2950.0,
+        "transaction_type": "ACH Credit",
+        "balance": null,
+        "reference": null
+      },
+      {
+        "date": "2026-03-08",
+        "description": "Mortgage — HomeKey Bank",
+        "amount": -2100.0,
+        "transaction_type": "ACH Debit",
+        "balance": null,
+        "reference": null
+      },
+      {
+        "date": "2026-03-10",
+        "description": "Whole Foods Market",
+        "amount": -267.45,
+        "transaction_type": "Debit",
+        "balance": null,
+        "reference": null
+      },
+      {
+        "date": "2026-03-12",
+        "description": "City Water & Power",
+        "amount": -183.2,
+        "transaction_type": "ACH Debit",
+        "balance": null,
+        "reference": null
+      },
+      {
+        "date": "2026-03-15",
+        "description": "StateFarm Insurance",
+        "amount": -244.0,
+        "transaction_type": "ACH Debit",
+        "balance": null,
+        "reference": null
+      },
+      {
+        "date": "2026-03-18",
+        "description": "Shell Gas Station",
+        "amount": -98.5,
+        "transaction_type": "Debit",
+        "balance": null,
+        "reference": null
+      },
+      {
+        "date": "2026-03-22",
+        "description": "Restaurante El Cielo",
+        "amount": -145.8,
+        "transaction_type": "Debit",
+        "balance": null,
+        "reference": null
+      },
+      {
+        "date": "2026-03-25",
+        "description": "Amazon.com",
+        "amount": -87.35,
+        "transaction_type": "Debit",
+        "balance": null,
+        "reference": null
+      },
+      {
+        "date": "2026-03-31",
+        "description": "Interest Earned",
+        "amount": 4.25,
+        "transaction_type": "Credit",
+        "balance": null,
+        "reference": null
+      }
+    ],
+    "currency": "USD",
+    "tables": null
+  }
+}

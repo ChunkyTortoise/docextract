@@ -1,0 +1,47 @@
+{
+  "case_id": "receipt_05_online_order",
+  "model": "claude-sonnet-5-6",
+  "recorded_at": "2026-12-27T04:57:32.434058+00:00",
+  "error": null,
+  "request_ids": [
+    "req_011CiRdwX93fERr5VNjTTyzL"
+  ],
+  "raw_files": [
+    "raw/0033.json"
+  ],
+  "parsed_extraction": {
+    "receipt_number": "TG-20260318-88421",
+    "merchant_name": "TECHGADGETS.COM",
+    "merchant_address": null,
+    "transaction_date": "2026-03-18",
+    "items": [
+      {
+        "description": "Logitech MX Keys Wireless Keyboard",
+        "quantity": null,
+        "unit_price": null,
+        "total": 79.99,
+        "sku": null
+      },
+      {
+        "description": "Anker 7-Port USB-C Hub",
+        "quantity": null,
+        "unit_price": null,
+        "total": 49.99,
+        "sku": null
+      },
+      {
+        "description": "CableMatters Management Kit",
+        "quantity": null,
+        "unit_price": null,
+        "total": 19.99,
+        "sku": null
+      }
+    ],
+    "subtotal": 149.97,
+    "tax_amount": 10.8,
+    "tip_amount": null,
+    "total": 145.77,
+    "currency": "USD",
+    "payment_method": "Visa ***5512"
+  }
+}

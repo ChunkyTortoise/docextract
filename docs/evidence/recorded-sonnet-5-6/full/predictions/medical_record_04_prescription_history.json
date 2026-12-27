@@ -1,0 +1,79 @@
+{
+  "case_id": "medical_record_04_prescription_history",
+  "model": "claude-sonnet-5-6",
+  "recorded_at": "2026-12-27T04:58:35.995477+00:00",
+  "error": null,
+  "request_ids": [
+    "req_011CiRe28X9YgTQ6xH9iVwxg"
+  ],
+  "raw_files": [
+    "raw/0049.json"
+  ],
+  "parsed_extraction": {
+    "patient_name": "Rosa Maria Fuentes",
+    "date_of_birth": "1961-04-03",
+    "mrn": "DRF-22091",
+    "visit_date": "2026-03-18",
+    "provider_name": "Dr. Alejandro Reyes, MD",
+    "provider_specialty": null,
+    "facility_name": "DESERT ROSE FAMILY MEDICINE",
+    "chief_complaint": null,
+    "diagnoses": [
+      {
+        "code": null,
+        "description": "Type 2 Diabetes",
+        "category": null
+      },
+      {
+        "code": null,
+        "description": "Hypertension",
+        "category": null
+      },
+      {
+        "code": null,
+        "description": "Hyperlipidemia",
+        "category": null
+      }
+    ],
+    "medications": [
+      {
+        "name": "Metformin",
+        "dosage": "1000 mg",
+        "frequency": "BID",
+        "duration": "since 2019-06-01"
+      },
+      {
+        "name": "Lisinopril",
+        "dosage": "20 mg",
+        "frequency": "QD",
+        "duration": "since 2021-03-15"
+      },
+      {
+        "name": "Atorvastatin",
+        "dosage": "40 mg",
+        "frequency": "QHS",
+        "duration": "since 2022-01-10"
+      },
+      {
+        "name": "Aspirin",
+        "dosage": "81 mg",
+        "frequency": "QD",
+        "duration": "since 2022-01-10"
+      },
+      {
+        "name": "Vitamin D3",
+        "dosage": "2000 IU",
+        "frequency": "QD",
+        "duration": "since 2023-09-01"
+      },
+      {
+        "name": "Metoprolol",
+        "dosage": "25 mg",
+        "frequency": "BID",
+        "duration": "discontinued 2025-06-01"
+      }
+    ],
+    "procedures": [],
+    "notes": "Medication History Report. Metoprolol 25 mg BID is DISCONTINUED (2025-06-01), reason: Adverse effect (fatigue); all other listed medications are active. Indications: Aspirin (Cardioprotective), Vitamin D3 (Supplement). No known drug allergies. Facility address: 1400 E. Thomas Rd., Phoenix AZ 85014; Tel: (602) 555-0277. Visit date field reflects the Report Date."
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "case_id": "receipt_06_duplicate_item",
+  "model": "claude-sonnet-5-6",
+  "recorded_at": "2026-12-27T04:57:36.057856+00:00",
+  "error": null,
+  "request_ids": [
+    "req_011CiRdwnM6KJsDC6XX69ceV"
+  ],
+  "raw_files": [
+    "raw/0034.json"
+  ],
+  "parsed_extraction": {
+    "receipt_number": null,
+    "merchant_name": "BLUE OWL COFFEE",
+    "merchant_address": "714 Valencia St., San Francisco CA 94110",
+    "transaction_date": "2026-03-20",
+    "items": [
+      {
+        "description": "Americano (16 oz)",
+        "quantity": null,
+        "unit_price": null,
+        "total": 4.5,
+        "sku": null
+      },
+      {
+        "description": "Blueberry Muffin",
+        "quantity": null,
+        "unit_price": null,
+        "total": 4.25,
+        "sku": null
+      },
+      {
+        "description": "Americano (16 oz)",
+        "quantity": null,
+        "unit_price": null,
+        "total": 4.5,
+        "sku": null
+      },
+      {
+        "description": "Seasonal Fruit Cup",
+        "quantity": null,
+        "unit_price": null,
+        "total": 5.5,
+        "sku": null
+      }
+    ],
+    "subtotal": 18.75,
+    "tax_amount": 1.5,
+    "tip_amount": null,
+    "total": 20.25,
+    "currency": "USD",
+    "payment_method": "Cash"
+  }
+}

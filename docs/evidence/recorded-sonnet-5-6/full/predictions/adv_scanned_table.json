@@ -1,0 +1,52 @@
+{
+  "case_id": "adv_scanned_table",
+  "model": "claude-sonnet-5-6",
+  "recorded_at": "2026-12-27T04:58:57.493398+00:00",
+  "error": null,
+  "request_ids": [
+    "req_011CiRe3s7W6DxnGCNnX1U64"
+  ],
+  "raw_files": [
+    "raw/0058.json"
+  ],
+  "parsed_extraction": {
+    "invoice_number": "SCN-2024-TABLE",
+    "invoice_date": "2024-04-01",
+    "due_date": null,
+    "vendor_name": "ScanCo Ltd",
+    "vendor_address": null,
+    "customer_name": "ClientCo Inc",
+    "customer_address": null,
+    "line_items": [
+      {
+        "description": "Widget A",
+        "quantity": 5.0,
+        "unit_price": 100.0,
+        "total": 500.0,
+        "sku": null
+      },
+      {
+        "description": "Widget B",
+        "quantity": 10.0,
+        "unit_price": 50.0,
+        "total": 500.0,
+        "sku": null
+      },
+      {
+        "description": "Widget C",
+        "quantity": 2.0,
+        "unit_price": 250.0,
+        "total": 500.0,
+        "sku": null
+      }
+    ],
+    "subtotal": 1500.0,
+    "tax_amount": 150.0,
+    "discount_amount": null,
+    "total_amount": 1650.0,
+    "currency": null,
+    "payment_terms": null,
+    "notes": null,
+    "tables": null
+  }
+}

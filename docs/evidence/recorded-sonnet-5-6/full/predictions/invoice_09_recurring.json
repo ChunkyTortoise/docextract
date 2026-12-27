@@ -1,0 +1,45 @@
+{
+  "case_id": "invoice_09_recurring",
+  "model": "claude-sonnet-5-6",
+  "recorded_at": "2026-12-27T04:57:06.004214+00:00",
+  "error": null,
+  "request_ids": [
+    "req_011CiRduZTtbtAs9Ks4odJeb"
+  ],
+  "raw_files": [
+    "raw/0026.json"
+  ],
+  "parsed_extraction": {
+    "invoice_number": "NDA-2026-0419",
+    "invoice_date": "2026-04-01",
+    "due_date": "2026-04-15",
+    "vendor_name": "NORTHSTAR DIGITAL AGENCY",
+    "vendor_address": "88 Pine St., Suite 12, Seattle WA 98101",
+    "customer_name": "Redwood Supply Co.",
+    "customer_address": "500 Industrial Way, Medford OR 97501",
+    "line_items": [
+      {
+        "description": "Monthly SEO Retainer (April 2026)",
+        "quantity": null,
+        "unit_price": null,
+        "total": 2500.0,
+        "sku": null
+      },
+      {
+        "description": "Content Marketing — 4 Blog Posts",
+        "quantity": null,
+        "unit_price": null,
+        "total": 800.0,
+        "sku": null
+      }
+    ],
+    "subtotal": 3300.0,
+    "tax_amount": 0.0,
+    "discount_amount": null,
+    "total_amount": 3300.0,
+    "currency": "USD",
+    "payment_terms": null,
+    "notes": "Billing Period: April 2026. This is invoice 4 of 12 in the annual retainer series. Previous invoice: NDA-2026-0319 (March 2026) — PAID. Vendor email: accounts@northstardigital.co",
+    "tables": null
+  }
+}
