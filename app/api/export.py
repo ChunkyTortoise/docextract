@@ -82,15 +82,18 @@ async def export_records(
             for i, record in enumerate(records):
                 if i > 0:
                     yield ","
+                # Reviewers store only the fields they changed, so lay those over the original.
+                data = record.extracted_data
+                if record.corrected_data:
+                    data = {**(data or {}), **record.corrected_data}
                 yield json.dumps(
                     {
                         "id": str(record.id),
                         "document_type": record.document_type,
-                        "extracted_data": (
-                            redact_pii(record.extracted_data) if redact else record.extracted_data
-                        ),
+                        "extracted_data": redact_pii(data) if redact else data,
                         "confidence_score": record.confidence_score,
                         "needs_review": record.needs_review,
+                        "validation_status": record.validation_status,
                         "created_at": str(record.created_at),
                     }
                 )
