@@ -1,0 +1,45 @@
+{
+  "case_id": "invoice_foreign_currency",
+  "model": "claude-sonnet-5-6",
+  "recorded_at": "2026-12-27T06:52:00.272348+00:00",
+  "error": null,
+  "request_ids": [
+    "req_011CiRnfpYuDKuepc5SqgDTG"
+  ],
+  "raw_files": [
+    "raw/0008.json"
+  ],
+  "parsed_extraction": {
+    "invoice_number": "JP-2024-0042",
+    "invoice_date": "2024-02-10",
+    "due_date": null,
+    "vendor_name": "Tokyo Systems KK",
+    "vendor_address": "1-1 Shibuya, Tokyo 150-0002, Japan",
+    "customer_name": "London Tech Ltd",
+    "customer_address": "10 Canary Wharf, London E14 5AB, UK",
+    "line_items": [
+      {
+        "description": "Software License (Annual)",
+        "quantity": 1.0,
+        "unit_price": 120000.0,
+        "total": 120000.0,
+        "sku": null
+      },
+      {
+        "description": "Consulting (2 days)",
+        "quantity": 2.0,
+        "unit_price": 45000.0,
+        "total": 90000.0,
+        "sku": null
+      }
+    ],
+    "subtotal": 210000.0,
+    "tax_amount": 21000.0,
+    "discount_amount": null,
+    "total_amount": 231000.0,
+    "currency": "JPY",
+    "payment_terms": "30 days net",
+    "notes": null,
+    "tables": null
+  }
+}

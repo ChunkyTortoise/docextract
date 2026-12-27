@@ -1,0 +1,38 @@
+{
+  "case_id": "doc_short_valid",
+  "model": "claude-sonnet-5-6",
+  "recorded_at": "2026-12-27T06:54:48.017324+00:00",
+  "error": null,
+  "request_ids": [
+    "req_011CiRntGA73SggsQ7WsU4tw"
+  ],
+  "raw_files": [
+    "raw/0053.json"
+  ],
+  "parsed_extraction": {
+    "invoice_number": "001",
+    "invoice_date": "2026-03-01",
+    "due_date": "2026-03-31",
+    "vendor_name": null,
+    "vendor_address": null,
+    "customer_name": null,
+    "customer_address": null,
+    "line_items": [
+      {
+        "description": "Web Consultation (1h)",
+        "quantity": null,
+        "unit_price": null,
+        "total": 150.0,
+        "sku": null
+      }
+    ],
+    "subtotal": null,
+    "tax_amount": null,
+    "discount_amount": null,
+    "total_amount": 150.0,
+    "currency": null,
+    "payment_terms": null,
+    "notes": null,
+    "tables": null
+  }
+}

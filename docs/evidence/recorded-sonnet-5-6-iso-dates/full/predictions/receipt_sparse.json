@@ -1,0 +1,25 @@
+{
+  "case_id": "receipt_sparse",
+  "model": "claude-sonnet-5-6",
+  "recorded_at": "2026-12-27T06:52:02.082060+00:00",
+  "error": null,
+  "request_ids": [
+    "req_011CiRng3qMot9xXPPiVk2DT"
+  ],
+  "raw_files": [
+    "raw/0009.json"
+  ],
+  "parsed_extraction": {
+    "receipt_number": null,
+    "merchant_name": null,
+    "merchant_address": null,
+    "transaction_date": "2024-03-22",
+    "items": [],
+    "subtotal": null,
+    "tax_amount": null,
+    "tip_amount": null,
+    "total": 8.5,
+    "currency": "USD",
+    "payment_method": "Cash"
+  }
+}

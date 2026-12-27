@@ -1,0 +1,26 @@
+{
+  "case_id": "bank_statement_empty",
+  "model": "claude-sonnet-5-6",
+  "recorded_at": "2026-12-27T06:52:09.855569+00:00",
+  "error": null,
+  "request_ids": [
+    "req_011CiRnganwrLZfb981tGCyB"
+  ],
+  "raw_files": [
+    "raw/0011.json"
+  ],
+  "parsed_extraction": {
+    "account_number": "***-***-9921",
+    "account_holder": "James Park",
+    "bank_name": "CITY BANK",
+    "statement_period_start": "2024-02-01",
+    "statement_period_end": "2024-02-29",
+    "opening_balance": 2500.0,
+    "closing_balance": 2500.0,
+    "total_credits": null,
+    "total_debits": null,
+    "transactions": [],
+    "currency": "USD",
+    "tables": null
+  }
+}

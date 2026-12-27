@@ -1,0 +1,66 @@
+{
+  "case_id": "purchase_order_04_blanket",
+  "model": "claude-sonnet-5-6",
+  "recorded_at": "2026-12-27T06:53:55.818174+00:00",
+  "error": null,
+  "request_ids": [
+    "req_011CiRnpGdGeVL5orNYpdLD4"
+  ],
+  "raw_files": [
+    "raw/0040.json"
+  ],
+  "parsed_extraction": {
+    "po_number": "BPO-CMF-2026-Q2",
+    "order_date": "2026-04-01",
+    "delivery_date": null,
+    "vendor_name": "Hartfield Packaging Solutions",
+    "vendor_address": "2100 Commerce Park, Memphis TN 38132",
+    "customer_name": "CRESTVIEW MANUFACTURING",
+    "customer_address": "500 Factory Rd., Louisville KY 40213",
+    "line_items": [
+      {
+        "description": "Corrugated Boxes (various)",
+        "quantity": null,
+        "unit_price": null,
+        "total": 9000.0,
+        "sku": null
+      },
+      {
+        "description": "Stretch Wrap & Strapping",
+        "quantity": null,
+        "unit_price": null,
+        "total": 5000.0,
+        "sku": null
+      },
+      {
+        "description": "Void Fill Materials",
+        "quantity": null,
+        "unit_price": null,
+        "total": 3500.0,
+        "sku": null
+      },
+      {
+        "description": "Custom Printed Tape",
+        "quantity": null,
+        "unit_price": null,
+        "total": 2000.0,
+        "sku": null
+      },
+      {
+        "description": "Packing Slips & Labels",
+        "quantity": null,
+        "unit_price": null,
+        "total": 4500.0,
+        "sku": null
+      }
+    ],
+    "subtotal": null,
+    "tax_amount": null,
+    "total_amount": 24000.0,
+    "currency": null,
+    "payment_terms": null,
+    "shipping_method": null,
+    "notes": "BLANKET PURCHASE ORDER. Period: Q2 2026 (April 1 — June 30, 2026). This Blanket PO authorizes purchases of standard packaging materials up to the amounts below. Individual releases must reference this BPO number. Line item amounts are quarterly limits. TOTAL QUARTERLY AUTHORIZATION $24,000.00. Release Schedule (4 planned releases of $6,000 each). Authorized: T. Nguyen, VP Procurement",
+    "tables": null
+  }
+}

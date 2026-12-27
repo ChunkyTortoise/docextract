@@ -1,0 +1,54 @@
+{
+  "case_id": "receipt_09_tip_adjusted",
+  "model": "claude-sonnet-5-6",
+  "recorded_at": "2026-12-27T06:53:43.356928+00:00",
+  "error": null,
+  "request_ids": [
+    "req_011CiRnoRuqyFgTi6rRVUsMd"
+  ],
+  "raw_files": [
+    "raw/0037.json"
+  ],
+  "parsed_extraction": {
+    "receipt_number": "1094",
+    "merchant_name": "CAFE LUNA",
+    "merchant_address": "880 Broadway, Redwood City CA 94063",
+    "transaction_date": "2026-03-16",
+    "items": [
+      {
+        "description": "Caesar Salad",
+        "quantity": null,
+        "unit_price": null,
+        "total": 13.5,
+        "sku": null
+      },
+      {
+        "description": "Turkey Club Sandwich",
+        "quantity": null,
+        "unit_price": null,
+        "total": 14.5,
+        "sku": null
+      },
+      {
+        "description": "Sparkling Water",
+        "quantity": null,
+        "unit_price": null,
+        "total": 4.5,
+        "sku": null
+      },
+      {
+        "description": "Lemon Tart",
+        "quantity": null,
+        "unit_price": null,
+        "total": 7.5,
+        "sku": null
+      }
+    ],
+    "subtotal": 40.0,
+    "tax_amount": 3.4,
+    "tip_amount": 8.0,
+    "total": 51.4,
+    "currency": "USD",
+    "payment_method": "Visa ***9201"
+  }
+}

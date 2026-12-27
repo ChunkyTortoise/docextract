@@ -1,0 +1,68 @@
+{
+  "case_id": "receipt_08_split_tender",
+  "model": "claude-sonnet-5-6",
+  "recorded_at": "2026-12-27T06:53:40.512351+00:00",
+  "error": null,
+  "request_ids": [
+    "req_011CiRno9GyMa7AET8aBSBYX"
+  ],
+  "raw_files": [
+    "raw/0036.json"
+  ],
+  "parsed_extraction": {
+    "receipt_number": null,
+    "merchant_name": "THE LOCAL TAP",
+    "merchant_address": "2200 Fillmore St., San Francisco CA 94115",
+    "transaction_date": "2026-03-21",
+    "items": [
+      {
+        "description": "Cheeseburger",
+        "quantity": null,
+        "unit_price": null,
+        "total": 16.0,
+        "sku": null
+      },
+      {
+        "description": "Truffle Fries",
+        "quantity": null,
+        "unit_price": null,
+        "total": 5.5,
+        "sku": null
+      },
+      {
+        "description": "Draft IPA",
+        "quantity": 2.0,
+        "unit_price": null,
+        "total": 14.0,
+        "sku": null
+      },
+      {
+        "description": "Loaded Nachos",
+        "quantity": null,
+        "unit_price": null,
+        "total": 12.5,
+        "sku": null
+      },
+      {
+        "description": "Diet Coke",
+        "quantity": null,
+        "unit_price": null,
+        "total": 4.0,
+        "sku": null
+      },
+      {
+        "description": "Molten Chocolate Cake",
+        "quantity": null,
+        "unit_price": null,
+        "total": 8.0,
+        "sku": null
+      }
+    ],
+    "subtotal": 60.0,
+    "tax_amount": 5.1,
+    "tip_amount": null,
+    "total": 65.1,
+    "currency": "USD",
+    "payment_method": "Cash $40.00, Visa ***3309 $25.10"
+  }
+}

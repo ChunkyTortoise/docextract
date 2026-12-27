@@ -4,6 +4,9 @@
 
 ### Added
 
+- **Second recorded live run.** With the ISO date prompt, Claude Sonnet 5.6 scored 0.9308 on the same
+  72 cases, up from 0.9112. One case failed because the correction pass wrote a currency the schema
+  rejects ([results](docs/evidence/recorded-sonnet-5-6-iso-dates/README.md)).
 - **First recorded live run.** Claude Sonnet 5.6 scored 0.9112 on the 72 lookup cases, with every
   request and response saved in
   [docs/evidence/recorded-sonnet-5-6](docs/evidence/recorded-sonnet-5-6/README.md).

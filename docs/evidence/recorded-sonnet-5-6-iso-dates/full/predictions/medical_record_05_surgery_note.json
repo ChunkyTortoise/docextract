@@ -1,0 +1,45 @@
+{
+  "case_id": "medical_record_05_surgery_note",
+  "model": "claude-sonnet-5-6",
+  "recorded_at": "2026-12-27T06:54:39.752108+00:00",
+  "error": null,
+  "request_ids": [
+    "req_011CiRnsVbTuxTuK2wVec3Da"
+  ],
+  "raw_files": [
+    "raw/0050.json"
+  ],
+  "parsed_extraction": {
+    "patient_name": "Ahmad Al-Rashid",
+    "date_of_birth": "1975-11-30",
+    "mrn": "CRSC-55409",
+    "visit_date": "2026-03-08",
+    "provider_name": "Dr. Chen Wei, MD",
+    "provider_specialty": null,
+    "facility_name": "CEDAR RIDGE SURGICAL CENTER",
+    "chief_complaint": null,
+    "diagnoses": [
+      {
+        "code": null,
+        "description": "Acute appendicitis",
+        "category": null
+      }
+    ],
+    "medications": [
+      {
+        "name": "ibuprofen",
+        "dosage": "400 mg",
+        "frequency": "PRN",
+        "duration": null
+      }
+    ],
+    "procedures": [
+      {
+        "code": null,
+        "description": "Laparoscopic Appendectomy",
+        "date": "2026-03-08"
+      }
+    ],
+    "notes": "Anesthesiologist: Dr. Fatima Ibrahim, MD. Anesthesia: General. Indication: Acute appendicitis confirmed by CT scan. Findings: Inflamed appendix, no perforation. Estimated Blood Loss: <50 mL. Complications: None. Specimens: Appendix sent to pathology. Post-Op Status (Day 1, 2026-03-09): Condition: Stable. Tolerating liquids. Pain: Controlled with ibuprofen 400 mg PRN. Discharge: Planned 2026-03-10 if stable. Follow-up: 2 weeks post-op with Dr. Wei."
+  }
+}

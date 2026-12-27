@@ -1,0 +1,25 @@
+{
+  "case_id": "identity_passport",
+  "model": "claude-sonnet-5-6",
+  "recorded_at": "2026-12-27T06:52:12.737587+00:00",
+  "error": null,
+  "request_ids": [
+    "req_011CiRngkoCz7ciST1Yw7ggW"
+  ],
+  "raw_files": [
+    "raw/0012.json"
+  ],
+  "parsed_extraction": {
+    "identity_document_type": "PASSPORT",
+    "document_number": "G14728935",
+    "full_name": "MARIA ELENA RODRIGUEZ",
+    "date_of_birth": "1985-03-15",
+    "expiry_date": "2030-06-09",
+    "issue_date": "2020-06-10",
+    "issuing_country": "Mexico",
+    "issuing_authority": "Secretaria de Relaciones Exteriores",
+    "nationality": "MEXICAN",
+    "gender": "F",
+    "address": null
+  }
+}
