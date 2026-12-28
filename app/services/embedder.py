@@ -63,8 +63,9 @@ async def embed_batch(texts: list[str], db: AsyncSession | None = None) -> list[
     client = _get_client()
     vectors: list[list[float]] = []
     for start in range(0, len(texts), MAX_BATCH):
-        # Plain strings in one request share a single vector on gemini-embedding-2. Separate
-        # Content objects do not: https://ai.google.dev/gemini-api/docs/embeddings
+        # gemini-embedding-2 joins the parts of one content into one vector
+        # (https://ai.google.dev/gemini-api/docs/embeddings), so each text is its own Content.
+        # The installed SDK already sends plain strings separately. This is a safeguard.
         contents = [
             genai_types.Content(parts=[genai_types.Part(text=t[:MAX_CHARS])])
             for t in texts[start : start + MAX_BATCH]

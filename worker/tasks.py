@@ -203,6 +203,8 @@ async def _process(db: AsyncSession, redis: aioredis.Redis, job_id: str) -> dict
         raise ValueError(
             f"Parsing exceeded the {settings.parser_time_budget_seconds}s time budget"
         ) from e
+    # PostgreSQL refuses a NUL character in text, and the insert comes after the model calls.
+    extracted.text = extracted.text.replace("\x00", "")
 
     # 5. Classify -> CLASSIFYING
     await _update_job_status(db, redis, job, JobStatus.CLASSIFYING)

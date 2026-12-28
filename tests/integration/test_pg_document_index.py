@@ -10,7 +10,7 @@ import os
 import re
 import uuid
 import zlib
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, nullcontext
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -86,7 +86,7 @@ class Library:
         await self.db.commit()
         return job
 
-    async def upload(self, content: str) -> str:
+    async def upload(self, content: str, real_parser: bool = False) -> str:
         """Index *content* with the worker. Returns the document id."""
         from app.services.classifier import ClassificationResult
         from app.services.claude_extractor import ExtractionResult
@@ -94,13 +94,16 @@ class Library:
         from worker.tasks import _process
 
         job = await self._job()
+        storage = AsyncMock()
+        storage.download.return_value = content.encode()
+        parser = patch(
+            "worker.tasks.run_parse_subprocess",
+            return_value=ExtractedContent(text=content, metadata={}, page_count=1),
+        )
         with (
-            patch("app.dependencies.get_storage", AsyncMock()),
+            patch("app.dependencies.get_storage", AsyncMock(return_value=storage)),
             patch("app.utils.mime.detect_mime_type", return_value="text/plain"),
-            patch(
-                "worker.tasks.run_parse_subprocess",
-                return_value=ExtractedContent(text=content, metadata={}, page_count=1),
-            ),
+            nullcontext() if real_parser else parser,
             patch(
                 "app.services.classifier.classify",
                 AsyncMock(return_value=ClassificationResult("invoice", 0.95, "")),
@@ -187,6 +190,37 @@ async def test_an_answer_past_character_2000_is_found_and_returned():
 
             assert results[0].doc_id == long, search
             assert ANSWER in results[0].content, search
+
+
+async def test_a_document_with_nul_characters_is_stored():
+    async with library() as shelf:
+        content = f"a\x00 {filler(9000, 'gardens')} {ANSWER}\x00 {filler(3000, 'boats')}"
+
+        document_id = await shelf.upload(content)
+
+        assert await shelf.rows_of(document_id) > 1
+        (result,) = await RagTools(db=shelf.db).search_vectors(
+            QUERY, top_k=1, doc_ids=[document_id]
+        )
+        assert ANSWER in result.content
+
+
+async def test_a_document_of_360_000_characters_is_parsed_and_searchable_to_the_end():
+    """The real parser and worker. Only the model calls are faked."""
+    async with library() as shelf:
+        content = f"{filler(355_000, 'gardens')} {ANSWER}"
+
+        document_id = await shelf.upload(content, real_parser=True)
+
+        assert 190 < await shelf.rows_of(document_id) <= 200
+        job = await shelf.db.scalar(
+            select(ExtractionJob).where(ExtractionJob.document_id == uuid.UUID(document_id))
+        )
+        assert "characters" not in job.stage_detail  # nothing was left out
+        (result,) = await RagTools(db=shelf.db).search_vectors(
+            QUERY, top_k=1, doc_ids=[document_id]
+        )
+        assert ANSWER in result.content
 
 
 async def test_a_long_document_is_one_result_and_does_not_push_others_out():

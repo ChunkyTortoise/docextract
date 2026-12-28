@@ -174,6 +174,28 @@ async def test_a_number_is_redacted_wherever_it_stands(run_job, provider, monkey
     assert any("[SSN]" in row.content_text for row in rows)
 
 
+# PostgreSQL refuses a NUL in text, which would fail the job after the model calls.
+@pytest.mark.parametrize("position", [100, 9000])
+async def test_a_nul_character_is_removed_wherever_it_stands(run_job, provider, position):
+    text = words(3000)
+
+    job, record, rows = await run_job(f"{text[:position]}\x00{text[position:]}")
+
+    assert job.status == "completed", job.error_message
+    kept = [row.content_text for row in rows] + provider.texts + [record.raw_text]
+    assert not [t for t in kept if "\x00" in t]
+    assert set(text.split()) == set(" ".join(row.content_text for row in rows).split())
+
+
+async def test_a_number_split_by_a_nul_is_redacted(run_job, provider, monkeypatch):
+    monkeypatch.setattr(settings, "pii_redaction_enabled", True)
+
+    _, record, rows = await run_job(f"{words(1500)} 123-45\x00-6789")
+
+    kept = [row.content_text for row in rows] + provider.texts + [record.raw_text]
+    assert not [t for t in kept if "6789" in t]
+
+
 async def test_an_empty_document_makes_no_embedding_call(run_job, provider):
     job, record, rows = await run_job("  \n\n ")
 
@@ -269,7 +291,7 @@ def test_a_long_run_after_a_few_words_does_not_multiply_the_pieces():
 
 
 async def test_each_text_is_its_own_content_so_each_gets_its_own_vector(monkeypatch):
-    """gemini-embedding-2 joins plain strings of one call into one vector."""
+    """A safeguard: parts of one content would share a vector on gemini-embedding-2."""
     from google.genai import types
 
     client = MagicMock()
@@ -345,6 +367,23 @@ async def test_keyword_search_returns_the_passage_that_matches():
 
     assert "Halvorsen" in result.content
     assert len(result.content) <= 2000
+
+
+def test_question_words_do_not_choose_the_passage():
+    from app.services.bm25 import best_passage
+
+    # Only the first piece has the words of the question, only the last one what it asks about.
+    text = f"what is the {words(900)} indemnity cap: 2 million. {words(100, 900)}"
+
+    assert "indemnity cap" in best_passage("what is the indemnity cap", text)
+
+
+def test_a_question_of_only_function_words_still_picks_the_passage_that_has_them():
+    from app.services.bm25 import best_passage
+
+    text = f"{words(600)} what is the {words(100, 600)}"
+
+    assert "what is the" in best_passage("what is the", text)
 
 
 async def test_the_whole_passage_reaches_the_evaluate_and_answer_steps():
