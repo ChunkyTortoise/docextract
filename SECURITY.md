@@ -30,8 +30,8 @@ DocExtract AI implements defense-in-depth across authentication, transport, stor
 
 ## Data Storage
 
-- **No PII logged**: Extraction jobs log document hashes and job IDs, not file contents or extracted data.
-- **SHA-256 deduplication**: Identical file uploads reuse existing jobs. The hash is computed client-side and verified server-side before storage.
+- **Logs can contain document data**: Treat logs as containing personal data. They include job IDs and original filenames. When a model reply cannot be parsed as JSON, its first 100 characters are logged, and error messages can include document text or complete model replies. The error message is also kept on the failed job (first 500 characters) and in its queue result. `PII_REDACTION_ENABLED` (default OFF) redacts matching patterns in the 100-character snippet, not in error messages.
+- **SHA-256 deduplication**: Identical file uploads reuse existing jobs. The API computes the hash from the uploaded bytes before storage.
 - **Pluggable storage backends**: Local filesystem or Cloudflare R2. R2 credentials are env-only and never committed.
 - **PII redaction at persistence**: `PII_REDACTION_ENABLED` (default OFF in code) replaces PII values with redaction tokens before records are stored or returned. The render.yaml and fly.toml deploy profiles set it to `true` (fly.toml also ships `DEMO_MODE=true` for the demo UI; unset it for a demo-free production deployment). The k8s configmap and ecs.tf do not set it yet. The detect-and-flag boundary is separate (`GUARDRAILS_ENABLED`).
 
@@ -55,8 +55,13 @@ Open a private GitHub Security Advisory at [github.com/ChunkyTortoise/docextract
 - `pii_redaction_enabled` defaults to **off** (a deployment decision). When enabled, the worker redacts record fields and raw text before persistence.
 - Webhook payloads contain extracted record data. Deliveries are signed with HMAC-SHA256; signing secrets are encrypted at rest with AES-GCM when `AES_KEY` is set.
 - No automatic data retention or deletion is implemented. Older docs mentioned `DATA_RETENTION_DAYS` and `STORE_DOCUMENTS`; those have no implementation. Enforce retention at the database and storage layer.
+- `DELETE /api/v1/documents/{document_id}` removes the document, its jobs, extracted records, embeddings, validation errors, corrections and feedback, then the stored file (kept if another document uses it). It returns 409 while the document is being processed. If removing the file raises an error, its path is logged. A delete leaves these behind:
+  - audit log rows (a reviewed record's entries include the corrected values) and quality scores
+  - `llm_traces.error_message`, the job result kept in Redis (one hour by default) and application logs. Error text in any of these can hold a piece of document text.
+  - the graph store file, when `graph_retrieval_enabled` is on (search no longer returns the text)
+  - database backups and external traces
 
 ## Known limitations (internal audit, 2026-09-23)
 
-- Deduplication is a soft check with no unique constraint. `?force=true` creates duplicates, and a later normal upload of the same bytes returns 500 until the duplicates are cleaned up.
-- With PII redaction enabled, the embedding text and the optional entity graph still receive original text, and error logs can include fragments of raw model output.
+- Deduplication is a soft check with no unique constraint. `?force=true` creates duplicates, and a later normal upload of the same bytes returns one of them.
+- PII redaction is pattern-based (SSNs, card numbers, phone numbers, emails). When enabled it covers stored records, the embedding text and the optional entity graph, but not error messages (see Data Storage above).

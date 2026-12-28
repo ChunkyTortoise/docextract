@@ -1,0 +1,48 @@
+# Second recorded run: the same 72 cases after the ISO date prompt
+
+Run on 2026-12-26 (PST) at commit `e1ad384`, with `scripts/recorded_run.py`. The model, cases, answer key and scorer are the same as in the [first run](../recorded-sonnet-5-6/README.md). The only application change between the two is the prompt, which now asks for `YYYY-MM-DD` dates. One attempt per case, no fallback model.
+
+| Measure | First run | This run |
+|---|---|---|
+| Weighted field score, all attempts | 0.9112 | **0.9308** |
+| Cases with a perfect score | 20 of 72 | 20 of 72 |
+| Cases that failed | 0 | 1 |
+| Top-level dates that match exactly | 89 of 112 | 109 of 112 |
+| Critical fields fully correct | 140 of 155 | 147 of 155 |
+| Top-level numeric fields correct (within 1%) | 154 of 154 | 154 of 154 |
+| Currency left blank where one is expected | 6 | 10 |
+| Latency per document, p50 and p95 | 3.7 s and 6.6 s | 3.8 s and 6.4 s |
+| Cost at list prices | 0.557 USD | 0.565 USD |
+
+21 cases scored higher, 14 lower and 37 the same.
+
+## By document type
+
+| Type | Cases | First run | This run |
+|---|---|---|---|
+| Bank statement | 9 | 0.953 | 0.976 |
+| Receipt | 14 | 0.937 | 0.959 |
+| Purchase order | 10 | 0.927 | 0.920 |
+| Invoice | 27 | 0.938 | 0.914 |
+| Identity document | 4 | 0.572 | 0.889 |
+| Medical record | 8 | 0.877 | 0.882 |
+
+These are plain means. The headline score weights the cases.
+
+## What changed
+
+- **Dates.** No expected top-level date came back in another format. Three still miss: two were left blank, and one change order returned its original order date.
+- **The failed case.** On `adv_corrupted_pdf`, the first pass returned a valid answer with no currency. The second pass then set the currency to `$`, which the schema rejects, so the whole answer was marked invalid and scores zero. It scored 0.75 in the first run. This is most of the drop for invoices.
+- **Currency.** Blank in 10 cases, up from 6. One run each cannot show whether the new prompt caused that or whether it is variation between runs.
+
+## The second pass
+
+It ran on 4 of 72 cases in both runs and cost 0.017 USD here. It changed one field in this run, and that change made the answer invalid.
+
+## Limits
+
+The cases are synthetic text, and the prompt was changed after reading the first run on these same cases, so this is not a held-out result. It is one run per prompt, so small differences may be chance.
+
+## Files
+
+`full/report.json` has every case. `full/raw/` has each request and response with its request id. `full/predictions/` has the parsed output. `ledger.json` has the spend counted against this run's 1 USD cap.

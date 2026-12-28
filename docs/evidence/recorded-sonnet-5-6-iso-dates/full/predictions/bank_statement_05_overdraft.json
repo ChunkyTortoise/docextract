@@ -1,0 +1,59 @@
+{
+  "case_id": "bank_statement_05_overdraft",
+  "model": "claude-sonnet-5-6",
+  "recorded_at": "2026-12-27T06:54:27.359656+00:00",
+  "error": null,
+  "request_ids": [
+    "req_011CiRnreVDjnQqtptbTZrAp"
+  ],
+  "raw_files": [
+    "raw/0047.json"
+  ],
+  "parsed_extraction": {
+    "account_number": "****2190",
+    "account_holder": "Tyler Brandt",
+    "bank_name": "FIRST METRO BANK",
+    "statement_period_start": "2026-03-14",
+    "statement_period_end": "2026-03-17",
+    "opening_balance": 234.5,
+    "closing_balance": 754.3,
+    "total_credits": null,
+    "total_debits": null,
+    "transactions": [
+      {
+        "date": "2026-03-14",
+        "description": "Auto-Insurance — Nationwide",
+        "amount": -500.0,
+        "transaction_type": "ACH Debit",
+        "balance": -265.5,
+        "reference": null
+      },
+      {
+        "date": "2026-03-14",
+        "description": "Overdraft Fee",
+        "amount": -35.0,
+        "transaction_type": "Fee",
+        "balance": -300.5,
+        "reference": null
+      },
+      {
+        "date": "2026-03-15",
+        "description": "Mobile Check Deposit",
+        "amount": 1200.0,
+        "transaction_type": "Deposit",
+        "balance": 899.5,
+        "reference": null
+      },
+      {
+        "date": "2026-03-17",
+        "description": "City Utilities",
+        "amount": -145.2,
+        "transaction_type": "ACH Debit",
+        "balance": null,
+        "reference": null
+      }
+    ],
+    "currency": "USD",
+    "tables": null
+  }
+}

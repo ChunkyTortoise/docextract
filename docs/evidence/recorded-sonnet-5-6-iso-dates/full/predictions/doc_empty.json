@@ -1,0 +1,32 @@
+{
+  "case_id": "doc_empty",
+  "model": "claude-sonnet-5-6",
+  "recorded_at": "2026-12-27T06:52:21.644035+00:00",
+  "error": null,
+  "request_ids": [
+    "req_011CiRnhJ2ARM7epjLRypZ3G",
+    "req_011CiRnhVHLDyhk7Ymt3PJMG"
+  ],
+  "raw_files": [
+    "raw/0014.json",
+    "raw/0015.json"
+  ],
+  "parsed_extraction": {
+    "invoice_number": null,
+    "invoice_date": null,
+    "due_date": null,
+    "vendor_name": null,
+    "vendor_address": null,
+    "customer_name": null,
+    "customer_address": null,
+    "line_items": [],
+    "subtotal": null,
+    "tax_amount": null,
+    "discount_amount": null,
+    "total_amount": null,
+    "currency": null,
+    "payment_terms": null,
+    "notes": null,
+    "tables": null
+  }
+}

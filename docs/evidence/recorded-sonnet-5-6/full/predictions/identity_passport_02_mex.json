@@ -1,0 +1,25 @@
+{
+  "case_id": "identity_passport_02_mex",
+  "model": "claude-sonnet-5-6",
+  "recorded_at": "2026-12-27T04:58:42.607386+00:00",
+  "error": null,
+  "request_ids": [
+    "req_011CiRe2nUR7EqoddKMP4yXw"
+  ],
+  "raw_files": [
+    "raw/0051.json"
+  ],
+  "parsed_extraction": {
+    "identity_document_type": "PASAPORTE / PASSPORT",
+    "document_number": "G8274391",
+    "full_name": "CARLOS ANDRES MARTINEZ VARGAS",
+    "date_of_birth": "25 MAR 1988",
+    "expiry_date": "14 SEP 2033",
+    "issue_date": "15 SEP 2023",
+    "issuing_country": "MEXICO",
+    "issuing_authority": null,
+    "nationality": "MEXICANA",
+    "gender": "M",
+    "address": null
+  }
+}

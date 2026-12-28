@@ -1,0 +1,59 @@
+{
+  "case_id": "invoice_11_net60",
+  "model": "claude-sonnet-5-6",
+  "recorded_at": "2026-12-27T06:53:12.458772+00:00",
+  "error": null,
+  "request_ids": [
+    "req_011CiRnm4K2Em9YmUwU3374k"
+  ],
+  "raw_files": [
+    "raw/0028.json"
+  ],
+  "parsed_extraction": {
+    "invoice_number": "MAP-2026-0228",
+    "invoice_date": "2026-02-28",
+    "due_date": "2026-04-28",
+    "vendor_name": "MERIDIAN ADVISORY PARTNERS",
+    "vendor_address": "One Financial Center, Boston MA 02111",
+    "customer_name": "Carver Pharmaceutical Group",
+    "customer_address": "One Capital Way, Hartford CT 06103",
+    "line_items": [
+      {
+        "description": "Strategic Assessment",
+        "quantity": 3.0,
+        "unit_price": 1500.0,
+        "total": 4500.0,
+        "sku": null
+      },
+      {
+        "description": "Implementation Planning",
+        "quantity": null,
+        "unit_price": null,
+        "total": 2800.0,
+        "sku": null
+      },
+      {
+        "description": "Risk Analysis & Compliance Review",
+        "quantity": null,
+        "unit_price": null,
+        "total": 1800.0,
+        "sku": null
+      },
+      {
+        "description": "Executive Presentation (half-day)",
+        "quantity": null,
+        "unit_price": null,
+        "total": 1200.0,
+        "sku": null
+      }
+    ],
+    "subtotal": 10300.0,
+    "tax_amount": 0.0,
+    "discount_amount": null,
+    "total_amount": 10300.0,
+    "currency": "USD",
+    "payment_terms": "Net 60",
+    "notes": "Engagement: Q1 2026 Strategic Assessment",
+    "tables": null
+  }
+}

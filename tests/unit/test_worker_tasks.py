@@ -12,6 +12,8 @@ import pytest
 from arq import Retry
 
 from app.config import settings
+from app.services.claude_extractor import extract as real_extract
+from app.services.validator import validate as real_validate
 from app.services.webhook_sender import RETRY_DELAYS
 
 # ---- Stub out heavy optional dependencies before importing worker.tasks ----
@@ -224,7 +226,10 @@ class TestProcessPipeline:
                     is_valid=True, errors=[], needs_review=False, confidence=0.92
                 ),
             ),
-            patch("app.services.embedder.embed", new_callable=AsyncMock, return_value=[0.1] * 768),
+            patch(
+                "app.services.embedder.embed_batch",
+                new=AsyncMock(side_effect=lambda texts, db=None, deadline=None: [[0.1] * 768 for _ in texts]),
+            ),
             patch("worker.events.publish_event", new_callable=AsyncMock),
         ]
 
@@ -273,6 +278,36 @@ class TestProcessPipeline:
         finally:
             for p in patches:
                 p.stop()
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("judge_enabled", "id_hash", "expected_calls"),
+        [(True, 20, 1), (False, 20, 0), (True, 21, 0)],
+    )
+    async def test_judge_sampling_is_queued_only_for_sampled_ids_when_enabled(
+        self, mock_redis, pipeline_mocks, monkeypatch, judge_enabled, id_hash, expected_calls
+    ):
+        class JobId(str):
+            def __hash__(self):
+                return id_hash
+
+        monkeypatch.setattr(settings, "llm_judge_enabled", judge_enabled)
+        mock_db, patches, _ = pipeline_mocks
+        job_id = JobId(uuid.uuid4())
+        try:
+            from worker.tasks import _process
+
+            await _process(mock_db, mock_redis, job_id)
+        finally:
+            for p in patches:
+                p.stop()
+
+        judge_calls = [
+            c for c in mock_redis.enqueue_job.await_args_list
+            if c.args[0] == "judge_extraction_sample"
+        ]
+        assert len(judge_calls) == expected_calls
+        assert all(c.kwargs == {"job_id": job_id} for c in judge_calls)
 
     @pytest.mark.asyncio
     async def test_vision_ingestion_in_worker_context_does_not_raise(
@@ -426,6 +461,51 @@ class TestProcessPipeline:
                 p.stop()
 
     @pytest.mark.asyncio
+    async def test_correction_that_does_not_fit_keeps_the_first_value_for_review(
+        self, job_id, mock_job, mock_redis, pipeline_mocks
+    ):
+        """The stored record keeps the valid number, and a person is told about the bad one."""
+        import json
+
+        from app.models.record import ExtractedRecord
+
+        mock_db, patches, _ = pipeline_mocks
+        session = MagicMock()
+        session.__aenter__ = AsyncMock(return_value=mock_db)
+        session.__aexit__ = AsyncMock(return_value=False)
+
+        first = {"invoice_number": "INV-001", "total_amount": 100.0, "_confidence": 0.1}
+        text = MagicMock(type="text", text=json.dumps(first))
+        tool = MagicMock(type="tool_use", input={"corrections": {"total_amount": "a hundred"}})
+        tool.name = "apply_corrections"
+        client = MagicMock()
+        client.messages.create = AsyncMock(
+            side_effect=[MagicMock(content=[text]), MagicMock(content=[tool])]
+        )
+
+        try:
+            with (
+                patch("worker.tasks.AsyncSessionLocal", return_value=session),
+                patch("worker.tasks._start_task_span", return_value=None),
+                patch("app.services.claude_extractor.extract", new=real_extract),
+                patch("app.services.claude_extractor.AsyncAnthropic", return_value=client),
+                patch("instructor.from_anthropic", new=lambda c, **kw: c),
+            ):
+                from worker.tasks import process_document
+
+                await process_document({"redis": mock_redis}, job_id)
+
+            assert client.messages.create.await_count == 2
+            added = [call.args[0] for call in mock_db.add.call_args_list]
+            records = [r for r in added if isinstance(r, ExtractedRecord)]
+            assert [r.validation_status for r in records] == ["pending_review"]
+            assert records[0].extracted_data["total_amount"] == 100.0
+            assert "total_amount" in records[0].review_reason
+        finally:
+            for p in patches:
+                p.stop()
+
+    @pytest.mark.asyncio
     async def test_job_not_found_raises(self, mock_redis, pipeline_mocks):
         mock_db, patches, _ = pipeline_mocks
         try:
@@ -556,6 +636,41 @@ class TestProcessPipeline:
             assert mock_db.add.call_count == 4
         finally:
             validate_patch.stop()
+            for p in patches:
+                p.stop()
+
+    @pytest.mark.asyncio
+    async def test_failed_business_rule_is_queued_for_review_with_its_message(
+        self, job_id, mock_job, mock_redis, pipeline_mocks
+    ):
+        from app.models.record import ExtractedRecord
+        from app.services.claude_extractor import ExtractionResult
+
+        mock_db, patches, _ = pipeline_mocks
+        extraction = ExtractionResult(
+            data={"invoice_number": "12345", "subtotal": 100.0, "total_amount": 500.0},
+            confidence=0.92,
+        )
+
+        try:
+            with (
+                patch("app.services.validator.validate", new=real_validate),
+                patch(
+                    "app.services.claude_extractor.extract",
+                    new=AsyncMock(return_value=extraction),
+                ),
+            ):
+                from worker.tasks import _process
+
+                result = await _process(mock_db, mock_redis, job_id)
+
+            assert result["status"] == "needs_review"
+            assert mock_job.status == "needs_review"
+            added = [call.args[0] for call in mock_db.add.call_args_list]
+            (record,) = (r for r in added if isinstance(r, ExtractedRecord))
+            assert record.validation_status == "pending_review"
+            assert "Total 500.0 != subtotal 100.0" in record.review_reason
+        finally:
             for p in patches:
                 p.stop()
 

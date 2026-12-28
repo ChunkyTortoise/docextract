@@ -10,28 +10,48 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
 
-# Claude API pricing (as of 2026) — cost per 1,000 tokens in USD
+# List prices, cost per 1,000 tokens in USD. The one price table: app/api/metrics.py,
+# autoresearch/eval.py and scripts/bench_caching.py all read it.
+# https://platform.claude.com/docs/en/about-claude/pricing (checked 2026-12-23)
 COST_PER_1K_TOKENS: dict[str, dict[str, Decimal]] = {
+    # Used by scripts/recorded_run.py, whose spend cap also needs the prompt cache prices.
+    "claude-sonnet-5-6": {
+        "input": Decimal("0.002"),
+        "output": Decimal("0.010"),
+        "cache_write_5m": Decimal("0.0025"),
+        "cache_write_1h": Decimal("0.004"),
+        "cache_read": Decimal("0.0001"),
+    },
     "claude-sonnet-4-6": {
         "input": Decimal("0.003"),
         "output": Decimal("0.015"),
     },
     "claude-haiku-4-5": {
-        "input": Decimal("0.00025"),
-        "output": Decimal("0.00125"),
+        "input": Decimal("0.001"),
+        "output": Decimal("0.005"),
     },
     # Haiku version variants used in model chains
     "claude-haiku-4-5-20251001": {
-        "input": Decimal("0.00025"),
-        "output": Decimal("0.00125"),
+        "input": Decimal("0.001"),
+        "output": Decimal("0.005"),
     },
     "claude-opus-4-6": {
-        "input": Decimal("0.015"),
-        "output": Decimal("0.075"),
+        "input": Decimal("0.005"),
+        "output": Decimal("0.025"),
     },
-    # Gemini for embeddings (approximate)
+    # Gemini text embeddings, paid tier: https://ai.google.dev/gemini-api/docs/pricing
+    # (checked 2026-12-23). The preview id was retired on 2026-11-06. It keeps its price
+    # because traces stored before the change name it.
+    "gemini-embedding-2": {
+        "input": Decimal("0.0002"),
+        "output": Decimal("0.0"),
+    },
+    "gemini-embedding-2-preview": {
+        "input": Decimal("0.0002"),
+        "output": Decimal("0.0"),
+    },
     "gemini-embedding": {
-        "input": Decimal("0.00001"),
+        "input": Decimal("0.00015"),
         "output": Decimal("0.0"),
     },
 }
@@ -171,6 +191,7 @@ class CostTracker:
 
         Returns:
             List of dicts with keys: model, operation, avg_cost, avg_latency, call_count.
+            avg_cost is None for a model with no listed price.
         """
         from datetime import datetime, timedelta
 
@@ -199,9 +220,8 @@ class CostTracker:
         comparison: list[dict] = []
         for row in rows:
             pricing = COST_PER_1K_TOKENS.get(row.model)
-            if pricing is None:
-                avg_cost = 0.0
-            else:
+            avg_cost: float | None = None  # None means unpriced, which is not the same as free
+            if pricing is not None:
                 avg_cost = float(
                     Decimal(str(row.avg_input)) * pricing["input"] / Decimal("1000")
                     + Decimal(str(row.avg_output)) * pricing["output"] / Decimal("1000")

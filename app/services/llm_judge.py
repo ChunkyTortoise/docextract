@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import re
 
 from anthropic import AsyncAnthropic
@@ -153,7 +154,7 @@ class LLMJudge:
             response = await gemini_client.generate(prompt, max_tokens=512)
             raw = response.content[0].text
             data = _parse_judge_json(raw)
-            score = max(0.0, min(1.0, float(data.get("score", 0.0))))
+            score = _usable_score(data)
             return JudgeResult(
                 score=score,
                 reasoning=str(data.get("reasoning", "")),
@@ -178,7 +179,7 @@ class LLMJudge:
             )
             raw = text_of(response)
             data = _parse_judge_json(raw)
-            score = max(0.0, min(1.0, float(data.get("score", 0.0))))
+            score = _usable_score(data)
             return JudgeResult(
                 score=score,
                 reasoning=str(data.get("reasoning", "")),
@@ -190,6 +191,17 @@ class LLMJudge:
         except Exception as exc:
             logger.warning("LLMJudge.evaluate (Claude fallback) failed: %s", exc)
             return None
+
+
+def _usable_score(data: dict) -> float:
+    """Return the reply's score clamped to 0-1; raise ValueError if it has none."""
+    raw = data.get("score")
+    if raw is None or isinstance(raw, bool):
+        raise ValueError(f"judge reply has no numeric score: {raw!r}")
+    score = float(raw)
+    if not math.isfinite(score):
+        raise ValueError(f"judge score is not finite: {raw!r}")
+    return max(0.0, min(1.0, score))
 
 
 def _parse_judge_json(text: str) -> dict:

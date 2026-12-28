@@ -23,7 +23,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.pool import NullPool
 
 ROOT = Path(__file__).resolve().parents[2]
-HEAD = "015_validation_status_default"
+HEAD = "016_embedding_chunks"
 SCENARIOS = (
     "metadata", "fresh", "upgrade_011", "legacy", "uuid", "missing_fk",
     "bad_uuid", "orphan", "collision",

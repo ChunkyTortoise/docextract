@@ -217,7 +217,7 @@ class ModelStats(BaseModel):
     output_tokens: int
     error_rate: float
     avg_confidence: float
-    estimated_cost_usd: float
+    estimated_cost_usd: float | None  # None when the model has no listed price
 
 
 class OperationStats(BaseModel):
@@ -232,7 +232,8 @@ class LLMMetricsResponse(BaseModel):
     total_calls: int
     total_input_tokens: int
     total_output_tokens: int
-    total_cost_usd: float
+    total_cost_usd: float | None  # priced models only; None when no model has a price
+    unpriced_models: list[str] = []
     by_model: list[ModelStats]
     by_operation: list[OperationStats]
 

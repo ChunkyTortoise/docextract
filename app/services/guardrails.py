@@ -22,7 +22,9 @@ _CC_RE = re.compile(
     r"|(?:\d{4}[\s\-]){3}\d{4}"
 )
 _PHONE_RE = re.compile(r"\b(?:\+?1[-.\s]?)?(?:\(?\d{3}\)?[-.\s]?)?\d{3}[-.\s]?\d{4}\b")
-_EMAIL_RE = re.compile(r"[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}")
+# Only searched, never substituted. The lookbehind starts a match only at the beginning of a
+# run, so a long run with no email is read once instead of from every character.
+_EMAIL_RE = re.compile(r"(?<![a-zA-Z0-9._%+\-])[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}")
 
 
 @dataclass

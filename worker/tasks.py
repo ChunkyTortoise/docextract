@@ -25,6 +25,8 @@ logger = structlog.get_logger(__name__)
 # Error classification
 TRANSIENT_ERRORS = (httpx.TimeoutException, ConnectionError, OSError)
 EXTRACTION_MAX_TRIES = 3
+# Kept free at the end of a job to send the last embedding request and store the record.
+SECONDS_TO_FINISH = 30
 
 
 async def process_document(ctx: dict[str, Any], job_id: str) -> dict[str, Any]:
@@ -39,7 +41,7 @@ async def process_document(ctx: dict[str, Any], job_id: str) -> dict[str, Any]:
     6. Claude extraction (two-pass)
     7. Validate business rules
     8. Store validation errors
-    9. Create embedding
+    9. Embed the text in pieces
     10. Store record to DB
     11. Update job -> COMPLETED or NEEDS_REVIEW
     12. Schedule webhook delivery as a deferred ARQ job
@@ -52,7 +54,7 @@ async def process_document(ctx: dict[str, Any], job_id: str) -> dict[str, Any]:
 
     async with AsyncSessionLocal() as db:
         try:
-            result = await _process(db, redis, job_id)
+            result = await _process(db, redis, job_id, start)
             _finish_task_span(span, start, status=result.get("status", "completed"), result=result)
             return result
         except tuple(TRANSIENT_ERRORS) as e:
@@ -125,7 +127,9 @@ def _finish_task_span(
         pass  # Tracing must never break the main flow
 
 
-async def _process(db: AsyncSession, redis: aioredis.Redis, job_id: str) -> dict[str, Any]:
+async def _process(
+    db: AsyncSession, redis: aioredis.Redis, job_id: str, start: float | None = None
+) -> dict[str, Any]:
     from app.dependencies import get_storage
     from app.models.audit_log import AuditLog
     from app.models.document import Document
@@ -134,12 +138,13 @@ async def _process(db: AsyncSession, redis: aioredis.Redis, job_id: str) -> dict
     from app.models.record import ExtractedRecord
     from app.models.validation_error import ValidationError as ValidationErrorModel
     from app.schemas.document_types import DOCUMENT_TYPE_MAP
+    from app.services.chunker import index_spans
     from app.services.classifier import classify
     from app.services.claude_extractor import extract
-    from app.services.embedder import embed
+    from app.services.embedder import embed_batch
     from app.services.ingestion import UnsupportedMimeType
     from app.services.pii_sanitizer import redact_pii
-    from app.services.validator import validate
+    from app.services.validator import ErrorSeverity, ValidationResult, validate
     from app.services.webhook_sender import RETRY_DELAYS
     from app.utils.mime import detect_mime_type
     from worker.events import publish_event
@@ -202,10 +207,17 @@ async def _process(db: AsyncSession, redis: aioredis.Redis, job_id: str) -> dict
         raise ValueError(
             f"Parsing exceeded the {settings.parser_time_budget_seconds}s time budget"
         ) from e
+    # PostgreSQL refuses a NUL character in text and JSON, and the insert comes after the
+    # model calls.
+    extracted.text = _without_nul(extracted.text)
+    extracted.tables = _without_nul(extracted.tables)
 
     # 5. Classify -> CLASSIFYING
     await _update_job_status(db, redis, job, JobStatus.CLASSIFYING)
     classification = await classify(extracted.text, db=db)
+    if classification.error is not None:
+        # No model read the document, so this is an outage or a bad setting, not a review case.
+        raise classification.error
     doc_type = classification.doc_type
 
     # 6. Extract with Claude -> EXTRACTING_DATA
@@ -224,12 +236,19 @@ async def _process(db: AsyncSession, redis: aioredis.Redis, job_id: str) -> dict
 
     # 7. Validate -> VALIDATING
     await _update_job_status(db, redis, job, JobStatus.VALIDATING)
-    validation_result = validate(doc_type, extraction_result.data, extraction_result.confidence)
     extraction_validation_errors: list[str] = []
-    if not extraction_result.schema_valid:
+    if extraction_result.schema_valid:
+        validation_result = validate(doc_type, extraction_result.data, extraction_result.confidence)
+    else:
+        # The rules read typed values, and output that fails the schema has no known types.
+        # It is stored as it came back, for a person to check.
+        validation_result = ValidationResult(
+            is_valid=False, needs_review=True, confidence=extraction_result.confidence
+        )
         extraction_validation_errors = extraction_result.validation_errors or [
             "Extraction output failed schema validation"
         ]
+    if extraction_result.review_notes:
         validation_result.needs_review = True
 
     # 7b. Guardrails — PII detection + hallucination grounding
@@ -251,12 +270,23 @@ async def _process(db: AsyncSession, redis: aioredis.Redis, job_id: str) -> dict
 
     # 8. Embed -> EMBEDDING
     await _update_job_status(db, redis, job, JobStatus.EMBEDDING)
-    embedding_text = extracted.text[:2000]
-    graph_text = extracted.text
+    # Redact the whole text before it is cut anywhere: half a number is not recognized.
+    stored_text = extracted.text
     if settings.pii_redaction_enabled:
-        embedding_text = redact_pii(embedding_text)
-        graph_text = redact_pii(graph_text)
-    embedding_vector = await embed(embedding_text, db=db)
+        stored_text = redact_pii(stored_text)
+    spans = index_spans(stored_text)
+    if len(spans) > settings.embedding_max_chunks:
+        spans = spans[: settings.embedding_max_chunks]
+        job.stage_detail = (
+            f"Vector search covers the first {spans[-1][1]:,} of {len(stored_text):,} characters"
+        )
+        logger.warning("Job %s: %s", job_id, job.stage_detail)
+    chunks = [stored_text[start:end] for start, end in spans]
+    # A job cut off by its timeout is not marked failed: it is run, and paid for, again later.
+    # So a wait for the rate limit has to end while there is time left.
+    started = time.monotonic() if start is None else start
+    deadline = started + settings.job_timeout_seconds - SECONDS_TO_FINISH
+    vectors = await embed_batch(chunks, db=db, deadline=deadline)
 
     # 9. Store record
     record_id = str(uuid.uuid4())
@@ -265,8 +295,14 @@ async def _process(db: AsyncSession, redis: aioredis.Redis, job_id: str) -> dict
     review_reason = None
     if validation_result.needs_review:
         reasons: list[str] = []
-        if extraction_validation_errors:
+        if schema_class is None:
+            reasons.append("Document type not recognized, so no fields were extracted")
+        elif extraction_validation_errors:
             reasons.append("Extraction output failed schema validation")
+        reasons.extend(extraction_result.review_notes)
+        reasons.extend(
+            e.message for e in validation_result.errors if e.severity == ErrorSeverity.ERROR
+        )
         if guardrail_result and guardrail_result.pii_detected:
             pii_types = {m.pattern_type for m in guardrail_result.pii_detected}
             reasons.append(f"PII detected: {', '.join(sorted(pii_types))}")
@@ -296,10 +332,8 @@ async def _process(db: AsyncSession, redis: aioredis.Redis, job_id: str) -> dict
             ],
         }
 
-    raw_text = extracted.text[:5000]
     if settings.pii_redaction_enabled:
         record_data = redact_pii(record_data)
-        raw_text = redact_pii(raw_text)
 
     record = ExtractedRecord(
         id=record_id,
@@ -307,7 +341,7 @@ async def _process(db: AsyncSession, redis: aioredis.Redis, job_id: str) -> dict
         document_id=job.document_id,
         document_type=doc_type,
         extracted_data=record_data,
-        raw_text=raw_text,
+        raw_text=stored_text[:5000],
         confidence_score=extraction_result.confidence,
         needs_review=validation_result.needs_review,
         validation_status=(
@@ -349,27 +383,36 @@ async def _process(db: AsyncSession, redis: aioredis.Redis, job_id: str) -> dict
             )
         )
 
-    for message in extraction_validation_errors:
+    for rule_name, messages in (
+        (
+            "DOCUMENT_TYPE_UNKNOWN" if schema_class is None else "SCHEMA_VALIDATION_FAILED",
+            extraction_validation_errors,
+        ),
+        ("CORRECTION_NOT_APPLIED", extraction_result.review_notes),
+    ):
+        for message in messages:
+            db.add(
+                ValidationErrorModel(
+                    id=str(uuid.uuid4()),
+                    record_id=record.id,
+                    field_name="extraction_output",
+                    rule_name=rule_name,
+                    message=message,
+                    severity="error",
+                )
+            )
+
+    # Store embeddings
+    for index, (chunk, vector) in enumerate(zip(chunks, vectors, strict=True)):
         db.add(
-            ValidationErrorModel(
+            DocumentEmbedding(
                 id=str(uuid.uuid4()),
                 record_id=record.id,
-                field_name="extraction_output",
-                rule_name="SCHEMA_VALIDATION_FAILED",
-                message=message,
-                severity="error",
+                chunk_index=index,
+                content_text=chunk,
+                embedding=vector,
             )
         )
-
-    # Store embedding
-    db.add(
-        DocumentEmbedding(
-            id=str(uuid.uuid4()),
-            record_id=record.id,
-            content_text=embedding_text,
-            embedding=embedding_vector,
-        )
-    )
 
     # 10. Complete job
     now = datetime.now(UTC)
@@ -389,14 +432,14 @@ async def _process(db: AsyncSession, redis: aioredis.Redis, job_id: str) -> dict
         try:
             from app.services.graph_rag.store import index_document
 
-            index_document(str(record.id), graph_text)
+            index_document(str(record.id), stored_text)
         except Exception as exc:
             logger.warning("Graph index failed for record %s: %s", record.id, exc)
 
     # 10% LLM-judge quality sampling — fire-and-forget, non-blocking.
     # Post-commit side effects: a queue hiccup here must never turn a committed
     # success into a job failure.
-    if hash(job_id) % 10 == 0:
+    if settings.llm_judge_enabled and hash(job_id) % 10 == 0:
         try:
             await redis.enqueue_job("judge_extraction_sample", job_id=job_id)
             logger.debug("Enqueued LLM judge sampling for job %s", job_id)
@@ -450,6 +493,17 @@ async def _process(db: AsyncSession, redis: aioredis.Redis, job_id: str) -> dict
             logger.warning("Webhook delivery enqueue failed for job %s: %s", job_id, exc)
 
     return {"status": job.status, "record_id": record_id, "document_type": doc_type}
+
+
+def _without_nul(value: Any) -> Any:
+    """*value* with NUL characters removed from every string in it, keys included."""
+    if isinstance(value, str):
+        return value.replace("\x00", "")
+    if isinstance(value, dict):
+        return {_without_nul(k): _without_nul(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_without_nul(item) for item in value]
+    return value
 
 
 async def _emit_page_events(

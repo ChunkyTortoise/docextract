@@ -1,0 +1,59 @@
+{
+  "case_id": "purchase_order_02_multi_item",
+  "model": "claude-sonnet-5-6",
+  "recorded_at": "2026-12-27T06:53:47.138313+00:00",
+  "error": null,
+  "request_ids": [
+    "req_011CiRnoeCXLhbw88setJ52X"
+  ],
+  "raw_files": [
+    "raw/0038.json"
+  ],
+  "parsed_extraction": {
+    "po_number": "PO-LSD-2026-0881",
+    "order_date": "2026-03-08",
+    "delivery_date": null,
+    "vendor_name": "Summit 0ffice Supplies",
+    "vendor_address": "800 Commerce Dr., Columbus OH 43228",
+    "customer_name": "LAKEVIEW SCHOOL DISTRICT",
+    "customer_address": "440 N. Park Blvd., Oak Park IL 60301",
+    "line_items": [
+      {
+        "description": "Ballpoint Pens (box/12)",
+        "quantity": 5.0,
+        "unit_price": 8.99,
+        "total": 44.95,
+        "sku": null
+      },
+      {
+        "description": "Copy Paper 500-sheet Ream",
+        "quantity": 20.0,
+        "unit_price": 7.5,
+        "total": 150.0,
+        "sku": null
+      },
+      {
+        "description": "Heavy-Duty Stapler",
+        "quantity": 2.0,
+        "unit_price": 34.99,
+        "total": 69.98,
+        "sku": null
+      },
+      {
+        "description": "Sticky Notes (pack/12)",
+        "quantity": 6.0,
+        "unit_price": 15.49,
+        "total": 92.94,
+        "sku": null
+      }
+    ],
+    "subtotal": 357.87,
+    "tax_amount": 32.21,
+    "total_amount": 390.08,
+    "currency": null,
+    "payment_terms": "Net 30",
+    "shipping_method": null,
+    "notes": "Authorized: J. Kowalski, Dir. of Operations\nBudget Code: GEN-SUPPLIES-FY26",
+    "tables": null
+  }
+}

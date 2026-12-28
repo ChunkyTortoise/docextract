@@ -69,9 +69,9 @@ def validate(doc_type: str, data: dict[str, Any], confidence: float = 1.0) -> Va
     if validator_fn:
         errors = validator_fn(data)
 
-    # Check review triggers
-    needs_review = any(trigger(data, confidence) for trigger in REVIEW_TRIGGERS)
     is_valid = not any(e.severity == ErrorSeverity.ERROR for e in errors)
+    # A failed rule needs a person, as does any review trigger
+    needs_review = not is_valid or any(trigger(data, confidence) for trigger in REVIEW_TRIGGERS)
 
     return ValidationResult(
         is_valid=is_valid,
@@ -84,21 +84,23 @@ def validate(doc_type: str, data: dict[str, Any], confidence: float = 1.0) -> Va
 def _validate_invoice(data: dict[str, Any]) -> list[ValidationError]:
     errors: list[ValidationError] = []
 
-    subtotal = data.get("subtotal") or 0
+    subtotal = data.get("subtotal")
     tax = data.get("tax_amount") or 0
     discount = data.get("discount_amount") or 0
     total = data.get("total_amount")
 
     if total is not None:
-        expected = subtotal + tax - discount
-        if abs(total - expected) > TOLERANCE:
-            errors.append(
-                ValidationError(
-                    field_path="total_amount",
-                    error_type="CALCULATION_MISMATCH",
-                    message=f"Total {total} != subtotal {subtotal} + tax {tax} - discount {discount} = {expected:.2f} (tolerance +/-${TOLERANCE})",
+        # Without a subtotal there is nothing to check the total against
+        if subtotal is not None:
+            expected = subtotal + tax - discount
+            if abs(total - expected) > TOLERANCE:
+                errors.append(
+                    ValidationError(
+                        field_path="total_amount",
+                        error_type="CALCULATION_MISMATCH",
+                        message=f"Total {total} != subtotal {subtotal} + tax {tax} - discount {discount} = {expected:.2f} (tolerance +/-${TOLERANCE})",
+                    )
                 )
-            )
 
         if total < 0:
             errors.append(
@@ -139,13 +141,19 @@ def _validate_receipt(data: dict[str, Any]) -> list[ValidationError]:
     items = data.get("items", [])
     if items:
         items_sum = sum((item.get("total") or 0) for item in items)
+        tax = data.get("tax_amount") or 0
+        tip = data.get("tip_amount") or 0
+        # Item prices may leave out the tax or already include it, and both are normal.
+        # The schema has no discount field, so a discounted receipt still goes to review.
+        without_tax = items_sum + tip
+        with_tax = without_tax + tax
         total = data.get("total")
-        if total is not None and abs(total - items_sum) > 0.01:
+        if total is not None and min(abs(total - with_tax), abs(total - without_tax)) > 0.01:
             errors.append(
                 ValidationError(
                     field_path="total",
                     error_type="TOTAL_MISMATCH",
-                    message=f"Total {total} != sum of items {items_sum:.2f} (tolerance +/-$0.01)",
+                    message=f"Total {total} != items {items_sum:.2f} + tax {tax} + tip {tip} = {with_tax:.2f}, nor {without_tax:.2f} with tax already in the prices (tolerance +/-$0.01)",
                 )
             )
 
@@ -157,17 +165,19 @@ def _validate_bank_statement(data: dict[str, Any]) -> list[ValidationError]:
 
     opening = data.get("opening_balance")
     closing = data.get("closing_balance")
-    credits = data.get("total_credits") or 0
-    debits = data.get("total_debits") or 0
+    credits = data.get("total_credits")
+    debits = data.get("total_debits")
 
-    if opening is not None and closing is not None:
-        expected_closing = opening + credits - debits
+    # A total that was not read is unknown, not 0, so there is nothing to check against
+    if opening is not None and closing is not None and credits is not None and debits is not None:
+        # Some statements print money out as a negative number
+        expected_closing = opening + credits - abs(debits)
         if abs(closing - expected_closing) > 0.01:
             errors.append(
                 ValidationError(
                     field_path="closing_balance",
                     error_type="BALANCE_MISMATCH",
-                    message=f"Closing balance {closing} != opening {opening} + credits {credits} - debits {debits} = {expected_closing:.2f}",
+                    message=f"Closing balance {closing} != opening {opening} + credits {credits} - debits {abs(debits)} = {expected_closing:.2f}",
                 )
             )
 

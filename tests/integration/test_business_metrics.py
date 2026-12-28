@@ -118,8 +118,8 @@ async def test_business_metrics_with_jobs(client: AsyncClient, db_session: Async
     assert data["hitl_escalation_rate"] is None
 
     # avg_cost_usd is derived from the trace tokens: 500 in, 200 out on haiku-4-5
-    # = (500 * 0.80 + 200 * 4.00) / 1e6 = 0.0012 USD
-    assert data["avg_cost_usd"] == pytest.approx(0.0012, rel=1e-3)
+    # = (500 * 1.00 + 200 * 5.00) / 1e6 = 0.0015 USD
+    assert data["avg_cost_usd"] == pytest.approx(0.0015, rel=1e-3)
 
     # percentiles are floats >= 0
     assert data["p50_ms"] >= 0.0

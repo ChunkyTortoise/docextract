@@ -6,11 +6,15 @@ boundary.
 """
 from __future__ import annotations
 
+import multiprocessing
 import os
+import signal
+import struct
 import time
 
 import pytest
 
+from app.services import parse_runner
 from app.services.parse_runner import (
     ParseSubprocessError,
     _parse_child,
@@ -40,10 +44,30 @@ def _crashing_ingest(file_bytes, mime_type, filename, deadline=None):
     os._exit(3)
 
 
+def _half_sent_child(conn, *_args):
+    """Announces a 1,000 byte message, sends 1 byte of it and hangs."""
+    os.write(conn.fileno(), struct.pack("!i", 1000) + b"x")
+    time.sleep(30)
+
+
 _OK = "tests.unit.test_parse_runner:_ok_ingest"
 _SLOW = "tests.unit.test_parse_runner:_slow_ingest"
 _FAILING = "tests.unit.test_parse_runner:_failing_ingest"
 _CRASHING = "tests.unit.test_parse_runner:_crashing_ingest"
+
+
+@pytest.fixture
+def hard_time_limit():
+    """Fails a test that would otherwise wait for ever."""
+
+    def fail(signum, frame):
+        pytest.fail("still waiting after 30 s")
+
+    previous = signal.signal(signal.SIGALRM, fail)
+    signal.alarm(30)
+    yield
+    signal.alarm(0)
+    signal.signal(signal.SIGALRM, previous)
 
 
 class TestRunParseSubprocess:
@@ -122,3 +146,43 @@ class TestRunParseSubprocess:
             b"pdf-bytes", "application/pdf", "doc.pdf", target=_OK
         )
         assert result.metadata["deadline"] is None
+
+    # A result larger than the pipe buffer (64 KiB) is only sent once the parent reads it.
+    # These run the real parser.
+    @pytest.mark.parametrize("length", [100_000, 600_000])
+    def test_a_large_result_comes_back_within_the_budget(self, length):
+        text = "".join(f"line {i}\n" for i in range(length // 6))[:length]
+
+        result = run_parse_subprocess(
+            text.encode(), "text/plain", "big.txt", deadline=time.monotonic() + 20.0
+        )
+
+        assert result.text == text
+        assert multiprocessing.active_children() == []
+
+    def test_a_large_result_comes_back_without_a_deadline(self, hard_time_limit):
+        result = run_parse_subprocess(b"x" * 300_000, "text/plain", "big.txt")
+
+        assert result.text == "x" * 300_000
+
+    @pytest.mark.parametrize(
+        ("target", "budget", "error"),
+        [(_SLOW, 3.0, TimeoutError), (_CRASHING, 60.0, ParseSubprocessError)],
+    )
+    def test_a_child_that_hangs_or_dies_leaves_no_process(self, target, budget, error):
+        with pytest.raises(error):
+            run_parse_subprocess(
+                b"x", "text/plain", "a.txt", deadline=time.monotonic() + budget, target=target
+            )
+
+        assert multiprocessing.active_children() == []
+
+    def test_a_child_that_stops_half_way_through_its_result_is_killed(self, monkeypatch):
+        monkeypatch.setattr(parse_runner, "_parse_child", _half_sent_child)
+        start = time.monotonic()
+
+        with pytest.raises(TimeoutError):
+            run_parse_subprocess(b"x", "text/plain", "a.txt", deadline=time.monotonic() + 3.0)
+
+        assert time.monotonic() - start < 15.0
+        assert multiprocessing.active_children() == []

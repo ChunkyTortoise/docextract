@@ -1,0 +1,40 @@
+{
+  "case_id": "receipt_07_refund",
+  "model": "claude-sonnet-5-6",
+  "recorded_at": "2026-12-27T04:57:38.365353+00:00",
+  "error": null,
+  "request_ids": [
+    "req_011CiRdx3pGL8Qf5qCr3cqwx"
+  ],
+  "raw_files": [
+    "raw/0035.json"
+  ],
+  "parsed_extraction": {
+    "receipt_number": null,
+    "merchant_name": "NORDSTROM",
+    "merchant_address": "865 Market St., San Francisco CA 94103",
+    "transaction_date": "2026-03-19",
+    "items": [
+      {
+        "description": "Floral Wrap Dress (size 6)",
+        "quantity": null,
+        "unit_price": null,
+        "total": -79.99,
+        "sku": null
+      },
+      {
+        "description": "Leather Belt (cognac)",
+        "quantity": null,
+        "unit_price": null,
+        "total": -29.99,
+        "sku": null
+      }
+    ],
+    "subtotal": -109.98,
+    "tax_amount": -9.35,
+    "tip_amount": null,
+    "total": -119.33,
+    "currency": null,
+    "payment_method": "Visa ***8834"
+  }
+}

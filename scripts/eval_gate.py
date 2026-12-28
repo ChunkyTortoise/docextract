@@ -232,6 +232,14 @@ def check_thresholds(
     return failures
 
 
+def has_drift(failures: list[dict]) -> bool:
+    """True when a metric fell further below its stored baseline than the tolerance.
+
+    A missing metric or a breached absolute floor fails the gate but is not drift.
+    """
+    return any("drop" in failure for failure in failures)
+
+
 def build_pr_comment(
     combined: dict,
     baseline_combined: dict,
@@ -419,7 +427,7 @@ def main() -> None:
         with open(os.environ["GITHUB_OUTPUT"], "a") as f:
             f.write(f"improved={'true' if improved else 'false'}\n")
             f.write(f"overall_score={overall:.4f}\n")
-            f.write(f"drift_detected={'false'}\n")
+            f.write(f"drift_detected={'true' if has_drift(failures) else 'false'}\n")
 
     # Summary
     print(pr_comment)

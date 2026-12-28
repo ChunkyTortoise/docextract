@@ -152,11 +152,11 @@ def render_svg(data: ChartData, theme: str) -> str:
         f"{data.replayed} committed fixtures, {data.pending} of {data.corpus} lookup cases "
         "pending. Deterministic, no API calls."
     )
-    caption = f"weighted field-level accuracy (axis starts at {lo:.2f})"
+    caption = f"scorer regression test: weighted field score (axis starts at {lo:.2f})"
     floor_label = f"CI floor {_floor_text(data.floor)}"
     desc_rows = "; ".join(f"{r.label} {r.score:.4f}" for r in data.rows)
     desc = (
-        f"Dot chart of weighted field-level accuracy from the offline replay of "
+        f"Dot chart of the weighted field score from the scorer regression test on "
         f"{data.replayed} committed fixtures: {desc_rows}. {floor_label}. "
         f"Axis runs from {lo:.2f} to {hi:.2f}."
     )

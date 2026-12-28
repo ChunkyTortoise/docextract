@@ -1,7 +1,7 @@
 # Metering Runbook - flip modeled → measured
 
-`extraction_f1` (95.5%) is **measured** today: deterministically CI-replayed from
-committed fixtures by `scripts/eval_offline_replay.py` at zero API cost.
+`extraction_f1` (86.5%, a legacy key name) is the replay score: a regression test for the
+scorer, on 28 fixture files, computed by `scripts/eval_offline_replay.py` at zero API cost.
 
 `avg_cost_per_document`, `p95_latency`, and `straight_through_rate` are **modeled**
 (`docs/cost-model.md`). They are modeled only because metering requires live
@@ -22,7 +22,7 @@ complete and verified - `scripts/benchmark.py --limit 1` runs end to end and fai
    fixtures so CI replay covers all 72 cases.
 
 2. Propagate the measured numbers to the **three** reviewer-facing surfaces:
-   - `README.md` - the Results table has no cost, p95 or straight-through rows today: add them as *Measured - <date>, N=72, <sha>*.
+   - `README.md` and `docs/evidence-and-limits.md` - the results tables have no cost, p95 or straight-through rows today: add them as *Measured - <date>, N=72, <sha>*.
    - `docs/portfolio-metrics.yaml` - set `basis: measured` and update `source:` for `avg_cost_per_document_usd`, `p95_latency_seconds`, `straight_through_rate_percent`.
    - Your resume - drop the "modeled … (metering runbook committed, run-once-ready)" qualifier, state the measured values.
 

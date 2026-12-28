@@ -29,20 +29,20 @@ Illustrative latency design estimates, not empirical percentiles. No committed l
 | Semantic search | 45ms | 120ms | 180ms | pgvector HNSW, 768-dim, ~10K documents |
 | Embedding generation | 0.3s | 0.8s | 1.2s | Gemini embedding, single document |
 
-**Circuit breaker planning assumption**: Allow ~2-4s additional latency during provider failover. This is not an observed p99 change.
+**Circuit breaker planning assumption**: Allow ~2-4s additional latency when classification fails over to Sonnet or the correction pass to Haiku; the first extraction pass does not fail over. This is not an observed p99 change.
 
 ## Cost per Extraction (planning targets)
 
-Unverified planning assumptions for prices, model-price mappings and workload. Neither prices nor mappings are established provider quotes, historical or current, and these are not observed billing:
+Prices are Anthropic list prices checked 2026-12-23. The workload behind the per-extraction and blended figures is an unverified planning assumption, and none of this is observed billing:
 
 | Model | Input Cost/1K | Output Cost/1K | Avg Cost/Extraction | Notes |
 |-------|--------------|----------------|--------------------|----|
 | Claude Sonnet 4.6 | $0.003 | $0.015 | ~$0.010 | Primary extraction model |
-| Claude Haiku 4.5 | $0.00025 | $0.00125 | ~$0.001 | Fallback/classification model |
+| Claude Haiku 4.5 | $0.001 | $0.005 | ~$0.003 | Classification model; fallback for the correction pass |
 
-**Illustrative blended cost per document**: ~$0.012 under the assumed 80% Sonnet / 20% Haiku allocation and unverified model-price mappings. Provider allocation, classification overhead and embedding cost have not been measured; this figure is not a verified all-in cost.
+**Illustrative blended cost per document**: ~$0.012 under an assumed 80% Sonnet / 20% Haiku allocation, which the current routing does not produce for extraction, and unverified token counts. Provider allocation, classification overhead and embedding cost have not been measured; this figure is not a verified all-in cost.
 
-**Monthly planning examples**: Multiples of the illustrative blended cost above, using the same unverified prices, mappings and allocation assumptions. These are not budget quotes.
+**Monthly planning examples**: Multiples of the illustrative blended cost above, using the same unverified token and allocation assumptions. These are not budget quotes.
 
 | Volume | Blended Cost | Notes |
 |--------|-------------|-------|
@@ -52,13 +52,13 @@ Unverified planning assumptions for prices, model-price mappings and workload. N
 
 ## Model Comparison: Evidence Status
 
-No committed paired Sonnet/Haiku run establishes comparative accuracy, completeness, hallucination rate, latency or cost. The extraction replay is a score of frozen prediction fixtures, not a live model comparison.
+No committed paired Sonnet/Haiku run establishes comparative accuracy, completeness, hallucination rate, latency or cost. The extraction replay is a regression test for the scorer on fixture files, not a live model comparison.
 
-The default configuration uses Haiku-first classification and Sonnet-first extraction with fallback. This describes routing intent, not observed traffic allocation or a quantified accuracy tradeoff. Runtime judging uses a separate Gemini-first, Claude-fallback path and is disabled by default.
+The default configuration uses Haiku-first classification, with fallback to Sonnet, and Sonnet for extraction. The correction pass falls back to Haiku; the first extraction pass does not, except while repeated correction errors keep the shared breaker open ([ADR-0006](adr/0006-circuit-breaker-model-fallback.md)). This describes routing intent, not observed traffic allocation or a quantified accuracy tradeoff. Runtime judging uses a separate Gemini-first, Claude-fallback path and is disabled by default.
 
 ## Extraction Score by Document Type
 
-Use the [README results and methodology](../README.md#methodology--limits) and [evidence note](retrieval-extraction-evidence.md) for the current weighted field-level replay score and per-type counts. Do not combine the replay population with the separate eval authoring corpus or treat it as a live-model accuracy estimate.
+Use the [results and methodology](evidence-and-limits.md#methodology--limits) and [evidence note](retrieval-extraction-evidence.md) for the current replay score and per-type counts. Do not combine the replay population with the separate eval authoring corpus or treat it as a live-model accuracy estimate.
 
 ## Error Budget
 

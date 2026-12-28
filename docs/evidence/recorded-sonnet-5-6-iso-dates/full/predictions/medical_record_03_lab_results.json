@@ -1,0 +1,37 @@
+{
+  "case_id": "medical_record_03_lab_results",
+  "model": "claude-sonnet-5-6",
+  "recorded_at": "2026-12-27T06:54:31.385518+00:00",
+  "error": null,
+  "request_ids": [
+    "req_011CiRnrt3Yo9k8QSRKNCaHf"
+  ],
+  "raw_files": [
+    "raw/0048.json"
+  ],
+  "parsed_extraction": {
+    "patient_name": "Kwame Asante",
+    "date_of_birth": "1978-06-22",
+    "mrn": "SML-44812",
+    "visit_date": null,
+    "provider_name": "Dr. Jennifer Park, MD",
+    "provider_specialty": null,
+    "facility_name": "SUNRISE MEDICAL LABORATORY",
+    "chief_complaint": null,
+    "diagnoses": [],
+    "medications": [],
+    "procedures": [
+      {
+        "code": null,
+        "description": "COMPLETE BLOOD COUNT (CBC)",
+        "date": "2026-03-10"
+      },
+      {
+        "code": null,
+        "description": "LIPID PANEL",
+        "date": "2026-03-10"
+      }
+    ],
+    "notes": "LAB RESULTS REPORT. Date Collected: 2026-03-10; Date Reported: 2026-03-11.\nCOMPLETE BLOOD COUNT (CBC): WBC 7.2 x10^3/uL [4.5-11.0] NORMAL; RBC 5.1 x10^6/uL [4.7-6.1] NORMAL; Hemoglobin 15.2 g/dL [13.5-17.5] NORMAL; Hematocrit 44.5 % [41-53] NORMAL; Platelets 267 x10^3/uL [150-400] NORMAL.\nLIPID PANEL: Total Cholesterol 198 mg/dL [<200] NORMAL; LDL Cholesterol 122 mg/dL [<130] NORMAL; HDL Cholesterol 52 mg/dL [>40] NORMAL; Triglycerides 120 mg/dL [<150] NORMAL.\nOverall: All values within normal limits."
+  }
+}

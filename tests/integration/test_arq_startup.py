@@ -58,7 +58,7 @@ async def test_production_startup_preserves_enqueue_pool_and_processes_job(monke
     jobs = []
     lifecycle = []
 
-    async def process(db, redis, received_job_id):
+    async def process(db, redis, received_job_id, start=None):
         assert redis is pool
         processed.append(received_job_id)
         return {"status": "completed", "record_id": "startup-record"}

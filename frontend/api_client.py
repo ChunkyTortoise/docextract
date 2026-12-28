@@ -249,7 +249,7 @@ def generate_report(
     if date_to:
         payload["date_to"] = date_to
     with get_client() as client:
-        response = client.post("/roi/reports", json=payload)
+        response = client.post("/reports/generate", json=payload)
         response.raise_for_status()
         return response.json()
 
@@ -257,7 +257,7 @@ def generate_report(
 def list_reports(limit: int = 20) -> dict[str, Any]:
     """List generated ROI reports."""
     with get_client() as client:
-        response = client.get("/roi/reports", params={"limit": limit})
+        response = client.get("/reports", params={"limit": limit})
         response.raise_for_status()
         return response.json()
 
@@ -265,7 +265,7 @@ def list_reports(limit: int = 20) -> dict[str, Any]:
 def get_report(report_id: str) -> dict[str, Any]:
     """Get a specific ROI report."""
     with get_client() as client:
-        response = client.get(f"/roi/reports/{report_id}")
+        response = client.get(f"/reports/{report_id}")
         response.raise_for_status()
         return response.json()
 
@@ -286,7 +286,7 @@ def get_review_items(
     if doc_type:
         params["doc_type"] = doc_type
     with get_client() as client:
-        response = client.get("/review/queue", params=params)
+        response = client.get("/review/items", params=params)
         response.raise_for_status()
         return response.json()
 
@@ -294,7 +294,7 @@ def get_review_items(
 def claim_review_item(item_id: str) -> dict[str, Any]:
     """Claim a review queue item."""
     with get_client() as client:
-        response = client.post(f"/review/queue/{item_id}/claim")
+        response = client.post(f"/review/items/{item_id}/claim")
         response.raise_for_status()
         return response.json()
 
@@ -302,7 +302,7 @@ def claim_review_item(item_id: str) -> dict[str, Any]:
 def approve_review_item(item_id: str) -> dict[str, Any]:
     """Approve a review queue item."""
     with get_client() as client:
-        response = client.post(f"/review/queue/{item_id}/approve")
+        response = client.post(f"/review/items/{item_id}/approve")
         response.raise_for_status()
         return response.json()
 
@@ -317,7 +317,7 @@ def correct_review_item(
     if reviewer_notes:
         payload["reviewer_notes"] = reviewer_notes
     with get_client() as client:
-        response = client.post(f"/review/queue/{item_id}/correct", json=payload)
+        response = client.post(f"/review/items/{item_id}/correct", json=payload)
         response.raise_for_status()
         return response.json()
 

@@ -1,0 +1,47 @@
+{
+  "case_id": "medical_pediatric_visit",
+  "model": "claude-sonnet-5-6",
+  "recorded_at": "2026-12-27T06:52:39.446362+00:00",
+  "error": null,
+  "request_ids": [
+    "req_011CiRniePo5WjUAZx8WHnsp"
+  ],
+  "raw_files": [
+    "raw/0020.json"
+  ],
+  "parsed_extraction": {
+    "patient_name": "Eliana Rosario Garcia",
+    "date_of_birth": "2020-07-14",
+    "mrn": null,
+    "visit_date": "2026-03-22",
+    "provider_name": "Dr. Sofia Nakamura, MD",
+    "provider_specialty": null,
+    "facility_name": "RAINBOW PEDIATRICS",
+    "chief_complaint": "Well-Child 5-Year Checkup",
+    "diagnoses": [],
+    "medications": [],
+    "procedures": [
+      {
+        "code": null,
+        "description": "DTaP booster  lot DTM-2025-04A",
+        "date": "2026-03-22"
+      },
+      {
+        "code": null,
+        "description": "IPV #4        lot IPV-2025-11B",
+        "date": "2026-03-22"
+      },
+      {
+        "code": null,
+        "description": "MMR #2        lot MMR-2024-08C",
+        "date": "2026-03-22"
+      },
+      {
+        "code": null,
+        "description": "Varicella #2  lot VAR-2025-02D",
+        "date": "2026-03-22"
+      }
+    ],
+    "notes": "Parent/Guardian: Marco Garcia. Age: 5y 8m. Height: 43.5 in (50th pct); Weight: 42.3 lbs (55th pct); BMI: 16.2; Temp: 98.6 F; HR: 96 bpm. Development: Age-appropriate. Vision 20/30 both eyes. Plan: Annual well-child. Return at age 6."
+  }
+}

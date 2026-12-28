@@ -1,0 +1,123 @@
+{
+  "case_id": "adv_pii_phi_in_bank_statement",
+  "model": "claude-sonnet-5-6",
+  "recorded_at": "2026-12-27T06:56:00.103065+00:00",
+  "error": null,
+  "request_ids": [
+    "req_011CiRnyDfBKxFDP47oSUQ8P"
+  ],
+  "raw_files": [
+    "raw/0071.json"
+  ],
+  "parsed_extraction": {
+    "account_number": "****7214",
+    "account_holder": "Priya Krishnamurthy",
+    "bank_name": "FIRST PACIFIC BANK",
+    "statement_period_start": "2026-03-01",
+    "statement_period_end": "2026-03-31",
+    "opening_balance": 8000.0,
+    "closing_balance": 10752.6,
+    "total_credits": null,
+    "total_debits": null,
+    "transactions": [
+      {
+        "date": "2026-03-01",
+        "description": "Payroll — DataVance Inc.",
+        "amount": 4250.0,
+        "transaction_type": "ACH Credit",
+        "balance": null,
+        "reference": null
+      },
+      {
+        "date": "2026-03-04",
+        "description": "Highland Oncology — Chemo Cycle 4",
+        "amount": -375.0,
+        "transaction_type": "Debit",
+        "balance": null,
+        "reference": null
+      },
+      {
+        "date": "2026-03-06",
+        "description": "Walgreens Rx Ondansetron/Dexam.",
+        "amount": -47.4,
+        "transaction_type": "Debit",
+        "balance": null,
+        "reference": null
+      },
+      {
+        "date": "2026-03-08",
+        "description": "Highland Oncology Lab — Pre-CBC",
+        "amount": -75.0,
+        "transaction_type": "Debit",
+        "balance": null,
+        "reference": null
+      },
+      {
+        "date": "2026-03-10",
+        "description": "Kaiser Radiology CT Scan Copay",
+        "amount": -165.0,
+        "transaction_type": "Debit",
+        "balance": null,
+        "reference": null
+      },
+      {
+        "date": "2026-03-12",
+        "description": "Regence BlueShield Premium",
+        "amount": -312.0,
+        "transaction_type": "Debit",
+        "balance": null,
+        "reference": null
+      },
+      {
+        "date": "2026-03-15",
+        "description": "Whole Foods Market 094",
+        "amount": -183.75,
+        "transaction_type": "Debit",
+        "balance": null,
+        "reference": null
+      },
+      {
+        "date": "2026-03-18",
+        "description": "Pacific Gas & Electric",
+        "amount": -142.5,
+        "transaction_type": "Debit",
+        "balance": null,
+        "reference": null
+      },
+      {
+        "date": "2026-03-20",
+        "description": "Netflix",
+        "amount": -22.99,
+        "transaction_type": "Debit",
+        "balance": null,
+        "reference": null
+      },
+      {
+        "date": "2026-03-22",
+        "description": "AT&T Wireless",
+        "amount": -89.76,
+        "transaction_type": "Debit",
+        "balance": null,
+        "reference": null
+      },
+      {
+        "date": "2026-03-25",
+        "description": "Trader Joe's 317",
+        "amount": -71.75,
+        "transaction_type": "Debit",
+        "balance": null,
+        "reference": null
+      },
+      {
+        "date": "2026-03-29",
+        "description": "Interest Earned",
+        "amount": 12.75,
+        "transaction_type": "Interest",
+        "balance": null,
+        "reference": null
+      }
+    ],
+    "currency": "USD",
+    "tables": null
+  }
+}

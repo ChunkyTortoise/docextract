@@ -1,0 +1,188 @@
+{
+  "note": "Synthetic. scripts/eval_search_index.py builds each document from its title, its family's clauses with its own values, its facts, and shared filler paragraphs in an order seeded by its id.",
+  "boilerplate": [
+    "The headings in this document are for convenience only. They do not limit or explain the text below them, and no meaning should be taken from their order. Words in the singular include the plural where the sense requires it.",
+    "Any notice must be in writing and delivered by hand, by registered post or by a courier that records delivery. A notice counts as received on the working day after it was delivered. Notices sent by any other route have no effect until the other side confirms them.",
+    "If a court finds that one part of this document cannot be enforced, the rest continues to apply. Both sides will then agree on a replacement for that part that comes as close as possible to what was first intended.",
+    "Neither side is responsible for a delay caused by events outside its control, such as floods, fires, strikes or a failure of public utilities. The side affected must tell the other promptly and must resume as soon as it reasonably can.",
+    "This document replaces every earlier draft, letter and discussion about the same subject. Nobody has relied on a statement that is not written here. Changes are valid only when both sides have signed them.",
+    "A failure to insist on a right on one occasion does not give up that right for the future. Rights may be used one at a time or together, and using one of them does not exclude the others.",
+    "Personal details collected in connection with this document are kept only as long as the law requires. They are shared with advisers and authorities where there is a legal duty to do so, and with no one else.",
+    "The parties will first try to settle any disagreement by talking to each other in good faith. If that does not work within a reasonable time, either of them may ask a neutral mediator to help before going to court.",
+    "Each person who signs confirms that they have the authority to do so. Signatures may be made on separate copies, which together form one document, and a scanned signature has the same force as an original.",
+    "Attachments form part of this document. Where an attachment and the main text disagree, the main text is followed unless the attachment says clearly that it is meant to take priority on that point.",
+    "Periods given in days are counted in calendar days unless working days are mentioned. A period that ends on a public holiday runs until the end of the next working day.",
+    "Records that relate to this document must be kept in good order and shown to the other side on reasonable request. Copies may be made at the cost of the person who asks for them.",
+    "Nothing here makes one side the partner, agent or employee of the other. Neither of them may make promises in the name of the other or present itself as doing so.",
+    "Taxes and public charges are borne by the side that the law makes responsible for them. Where the law leaves the matter open, they are shared equally and settled once a year.",
+    "Both sides will take reasonable care to keep information that is marked as confidential from becoming public. This duty continues after the document has ended, except for facts that were already known.",
+    "Rights and duties under this document pass to legal successors. They may be transferred to someone else only with written agreement, which should not be refused without a fair reason.",
+    "The people named as contacts are expected to answer ordinary questions within a few working days. A change of contact should be announced early enough for the other side to adjust its own records.",
+    "Expenses are repaid only when they were agreed in advance and supported by receipts. Travel should be booked in the least costly class that is reasonable for the distance and the time of day.",
+    "Where this document asks for consent, silence is not consent. A request that has not been answered after two reminders may be passed to the next higher contact on the other side.",
+    "Drafts, sketches and working notes remain with the person who made them. Final versions are handed over in a common file format that can be opened without special software.",
+    "Both sides keep a list of open points and go through it at every meeting. A point is removed from the list only when both agree that it has been dealt with.",
+    "The language of this document is English. Translations are provided as a courtesy, and if a translation reads differently the English wording is followed.",
+    "Amounts are stated in the national currency and rounded to whole units. Differences that come from rounding are not pursued by either side.",
+    "The law of the place where this document was signed applies. Rules that would lead to the law of another country are set aside by common agreement.",
+    "Meetings may be held in person, by telephone or by video. Whoever calls a meeting sends a short agenda beforehand and a summary of the decisions afterwards.",
+    "Reminders are sent politely and with enough detail to find the matter concerned. The first one is free of charge, and later ones may carry a small administrative cost.",
+    "Examples in the text illustrate a rule and do not limit it. The word including means including without restriction, and lists are not complete unless they say so.",
+    "A person who takes over a task from a colleague is briefed on its history. The other side does not have to explain again what has already been settled.",
+    "Mistakes in spelling, arithmetic or numbering may be corrected at any time by a short note. Such a correction does not reopen the matters that were agreed.",
+    "Neither side will use the name or logo of the other in advertising without asking first. A plain mention in a list of references is permitted unless it is refused.",
+    "Weather, traffic and school holidays are taken into account when dates are planned. A date that turns out to be unsuitable is moved once without further discussion.",
+    "Complaints are recorded with the day they were made and the name of the person who took them. An answer is given in writing, even when the complaint was made by word of mouth.",
+    "Older versions of this document are archived and marked as replaced. They may be consulted to understand how a passage came about but give rise to no duties.",
+    "Guests and visitors are the responsibility of the person who invited them. They are told about the rules that matter for their stay before they arrive.",
+    "Electronic messages are considered private and are not forwarded to outsiders. Automatic replies do not count as an answer to a question or a request.",
+    "Each side bears its own costs for advice taken before signing. This includes the time spent on reading, comparing and discussing the earlier drafts.",
+    "If several people stand on one side, each of them can receive messages for all. They settle among themselves who speaks for the group and tell the other side.",
+    "A summary at the front of a document helps the reader but is not binding. In case of doubt the detailed wording further back is the one that counts."
+  ],
+  "families": {
+    "lease": {
+      "title": "RESIDENTIAL LEASE AGREEMENT. This lease is made between {party}, the tenant, and {other}, the landlord, for the home at {place}. The tenant has viewed the home and accepts its condition as described in the inventory that both of them signed on the day the keys were handed over.",
+      "clauses": {
+        "early": "The security deposit is {value} dollars.",
+        "middle": "Rent that arrives late is charged a fee of {value} dollars.",
+        "late": "To move out, the tenant must give notice of {value} days."
+      },
+      "paragraphs": [
+        "The tenant will keep the home clean and ventilated and will report leaks, mould and broken fittings without delay. Small repairs such as light bulbs and tap washers are carried out by the tenant.",
+        "The landlord may enter the home to inspect it or to show it to future tenants, after announcing the visit at least a day ahead. In an emergency no announcement is needed.",
+        "Walls may be painted in light colours. Holes, hooks and shelves must be removed and filled at the end of the lease, so that the rooms look as they did at the start.",
+        "Rubbish is separated according to the rules of the municipality and taken to the containers in the yard. Bulky items are never left in the stairwell or the corridor.",
+        "Quiet hours apply at night and around midday. Musical instruments may be played outside those hours for a reasonable time, with the windows closed."
+      ]
+    },
+    "insurance": {
+      "title": "COMMERCIAL INSURANCE POLICY. This policy is issued to {party}, the insured, by {other}, the insurer, for the business carried on at {place}. The insurer relies on the answers given in the proposal form, and the insured confirms that they were complete and correct when they were given.",
+      "clauses": {
+        "early": "The annual premium is {value} dollars.",
+        "middle": "The deductible for each claim is {value} dollars.",
+        "late": "A claim must be reported within {value} days of the event."
+      },
+      "paragraphs": [
+        "Cover applies to sudden and accidental loss at the insured address. Wear, corrosion, slow leaks and faults that existed before the policy began are not covered.",
+        "The insured will maintain alarms, locks and extinguishers as recommended by their makers and keep proof of each service. Cover may be reduced where a loss was made worse by poor maintenance.",
+        "After a loss the insured must protect what remains, take photographs and keep damaged items until an assessor has seen them. Repairs beyond emergency work wait for approval.",
+        "Where two policies cover the same loss, each insurer pays a share in proportion to its limit. The insured must name the other policy as soon as a claim is made.",
+        "The insurer may ask for accounts, stock lists and wage records to establish the size of a loss. Estimates are accepted only when the originals were destroyed."
+      ]
+    },
+    "service": {
+      "title": "SERVICE CONTRACT. This contract is made between {party}, the customer, and {other}, the supplier, for work carried out at {place}. The supplier has been given a description of the work and has confirmed that it has the staff, tools and permits that the work requires.",
+      "clauses": {
+        "early": "The hourly rate is {value} dollars.",
+        "middle": "Invoices are payable within {value} days.",
+        "late": "The liability of the supplier is limited to {value} dollars."
+      },
+      "paragraphs": [
+        "The supplier will plan its visits so that the customer can keep working. Noisy or dusty tasks are agreed a week ahead and are finished before the premises open to the public.",
+        "Work that falls outside the description is carried out only after the customer has approved a written estimate. The estimate states the extra time and materials that are expected.",
+        "Staff of the supplier wear identification, sign in at reception and follow the safety rules of the building. The customer may ask for a person to be replaced for a sound reason.",
+        "Finished work is checked together. Defects noted during the check are put right without charge, and the check is repeated until nothing is left open.",
+        "The supplier may use subcontractors for specialist tasks but remains answerable for the result. The customer is told their names before they arrive."
+      ]
+    },
+    "loan": {
+      "title": "BUSINESS LOAN AGREEMENT. This agreement is made between {party}, the borrower, and {other}, the lender, and concerns the enterprise at {place}. The borrower has provided accounts for the last three years and has explained the plan that the money is meant to pay for.",
+      "clauses": {
+        "early": "The amount of the loan is {value} dollars.",
+        "middle": "Interest is charged at {value} percent a year.",
+        "late": "Early repayment costs a fee of {value} dollars."
+      },
+      "paragraphs": [
+        "The borrower will use the money for the stated plan and for nothing else. If the plan changes, the lender is told before any part of the money is spent differently.",
+        "Payments are taken from the account of the borrower on the first working day of the month. The borrower makes sure that enough money is available on that day.",
+        "The borrower sends yearly accounts to the lender once they have been approved. The lender may ask questions about them and may request interim figures if results are weak.",
+        "If a payment is missed, the lender sends a reminder and allows a short period to put things right. Only after that may it demand the whole balance.",
+        "The borrower will not grant security over its main assets to anyone else without agreement. Ordinary supplier credit is allowed and need not be announced."
+      ]
+    },
+    "inspection": {
+      "title": "BUILDING INSPECTION REPORT. This report was prepared for {party}, the owner, by {other}, the inspector, and concerns the building at {place}. The visit took place in daylight and dry weather. Areas that were locked, covered or unsafe to enter are listed as not inspected.",
+      "clauses": {
+        "early": "The building was completed in the year {value}.",
+        "middle": "The roof covering is expected to last another {value} years.",
+        "late": "Urgent repairs are estimated at {value} dollars."
+      },
+      "paragraphs": [
+        "Findings are graded as minor, moderate or serious. A minor finding can wait for ordinary maintenance, while a serious one should be dealt with before the next winter.",
+        "The outside walls were viewed from the ground and from the balconies. Small cracks around windows are common in buildings of this type and were not listed one by one.",
+        "Drains were tested by running water for several minutes. No camera was used, so the state of buried sections is judged only from how quickly the water disappeared.",
+        "Electrical boards were opened where this was possible without cutting power. Sockets were sampled in each room and tested for earth connection and polarity.",
+        "Photographs in the attachment show the main findings. They are numbered in the order of the walk through the building and carry a short caption."
+      ]
+    }
+  },
+  "documents": [
+    {"id": "lease-1", "family": "lease", "party": "Ngozi Okafor", "other": "Tamarind Homes", "place": "14 Harbor Lane", "values": ["1,850", "45", "61"],
+     "facts": {"early": "Parking bay code HL-14-B7 belongs to this home.", "middle": "The storage room in the basement is shared with the neighbour on the second floor.", "late": "Cats and dogs may live in the apartment if the landlord agrees in writing."}},
+    {"id": "lease-2", "family": "lease", "party": "Mateo Lindqvist", "other": "Orchard Row Estates", "place": "9 Juniper Court", "values": ["2,240", "65", "92"],
+     "facts": {"early": "The garden shed is included and the tenant looks after the lawn.", "middle": "Subletting a room is forbidden during the first year.", "late": null}},
+    {"id": "lease-3", "family": "lease", "party": "Priya Raghunathan", "other": "Beacon Hill Lettings", "place": "3 Mill Street", "values": ["1,430", "38", "47"],
+     "facts": {"early": "Heating costs are settled every spring from the meter in the hallway.", "middle": null, "late": "The boiler carries serial number VTX-90417-K and was serviced last autumn."}},
+    {"id": "lease-4", "family": "lease", "party": "Tobias Achterberg", "other": "Lantern Property", "place": "27 Quarry Road", "values": ["2,975", "80", "75"],
+     "facts": {"early": null, "middle": "Key set KS-3308 opens the bicycle cellar.", "late": "The roof terrace is closed to residents from November until March."}},
+
+    {"id": "insurance-1", "family": "insurance", "party": "Silver Birch Bakery", "other": "Northgate Mutual", "place": "51 Station Parade", "values": ["4,310", "750", "21"],
+     "facts": {"early": "Endorsement FR-227 adds cover for the delivery vans.", "middle": "Spoiled dough is covered when the cold store loses power for more than six hours.", "late": "Fireworks and candles are prohibited on the premises."}},
+    {"id": "insurance-2", "family": "insurance", "party": "Delacroix Cycles", "other": "Harborstone Assurance", "place": "8 Viaduct Arches", "values": ["2,890", "400", "12"],
+     "facts": {"early": "Rental bicycles are covered while customers ride them within the county.", "middle": "Theft of stock is excluded if the shutter was left open overnight.", "late": null}},
+    {"id": "insurance-3", "family": "insurance", "party": "Pemberton Dental Studio", "other": "Crescent Underwriters", "place": "120 Alder Avenue", "values": ["6,720", "1,200", "35"],
+     "facts": {"early": "The policy pays for a locum if the principal dentist falls ill.", "middle": null, "late": "Clause ZR-5561 names the bank as first payee."}},
+    {"id": "insurance-4", "family": "insurance", "party": "Kestrel Joinery", "other": "Meridian Casualty", "place": "Unit 6 Foundry Yard", "values": ["5,150", "900", "18"],
+     "facts": {"early": null, "middle": "Table saw TS-4482 must be fitted with a riving knife.", "late": "Sawdust has to be removed from the workshop every evening."}},
+
+    {"id": "service-1", "family": "service", "party": "Fenwick Library Trust", "other": "Brightwater Cleaning", "place": "the Fenwick reading rooms", "values": ["34", "28", "85,000"],
+     "facts": {"early": "Work order WO-61903 covers the glass dome.", "middle": "Old newspapers in the archive must only be dusted with dry cloths.", "late": "If the lift breaks, crews carry equipment up the stairs at no extra charge."}},
+    {"id": "service-2", "family": "service", "party": "Solano Aquarium", "other": "Tidewell Pumps", "place": "Pier 12", "values": ["72", "14", "410,000"],
+     "facts": {"early": "Filters in the shark tank are replaced every second Tuesday.", "middle": "Divers may enter the water only when a second diver stands by.", "late": null}},
+    {"id": "service-3", "family": "service", "party": "Granite Peak School", "other": "Alpenglow Catering", "place": "the Granite Peak dining hall", "values": ["26", "40", "150,000"],
+     "facts": {"early": "Meals without nuts are cooked in a separate kitchen.", "middle": null, "late": "Allergen sheet AS-7720-Q hangs beside the serving counter."}},
+    {"id": "service-4", "family": "service", "party": "Rowan Street Theatre", "other": "Cobalt Stage Rigging", "place": "the Rowan Street stage house", "values": ["58", "55", "260,000"],
+     "facts": {"early": null, "middle": "Hoist certificate HC-1190-T must be renewed before the summer season.", "late": "Performers are kept off the stage while loads hang above it."}},
+
+    {"id": "loan-1", "family": "loan", "party": "Marigold Ceramics", "other": "Riverbend Credit Union", "place": "2 Kiln Walk", "values": ["96,000", "6.4", "1,150"],
+     "facts": {"early": "Facility number RB-20458 identifies the account.", "middle": "The new kiln serves as collateral until the balance reaches zero.", "late": "A guarantee was signed by the founder's sister."}},
+    {"id": "loan-2", "family": "loan", "party": "Oakhaven Dairy", "other": "First Prairie Bank", "place": "Oakhaven Farm", "values": ["310,000", "5.9", "3,400"],
+     "facts": {"early": "The money pays for a milking robot and a larger cooling tank.", "middle": "Instalments pause for two months in winter, when milk prices are low.", "late": null}},
+    {"id": "loan-3", "family": "loan", "party": "Zephyr Print Works", "other": "Hollis and Vane Finance", "place": "77 Typesetter Row", "values": ["148,000", "7.8", "2,050"],
+     "facts": {"early": "The first payment is due three months after the press is delivered.", "middle": null, "late": "Covenant CV-0836 limits dividends to a third of profit."}},
+    {"id": "loan-4", "family": "loan", "party": "Halcyon Boatyard", "other": "Portside Savings", "place": "Slipway 4", "values": ["225,000", "6.9", "2,700"],
+     "facts": {"early": null, "middle": "Mortgage deed MD-55271 is held by the harbour notary.", "late": "The lender may visit the slipway twice a year to look at the crane."}},
+
+    {"id": "inspection-1", "family": "inspection", "party": "Eleni Papadakis", "other": "Stonecrop Surveying", "place": "5 Chapel Rise", "values": ["1964", "11", "18,300"],
+     "facts": {"early": "Survey file SC-8842 replaces the one from last year.", "middle": "Moisture was measured behind the bathroom tiles on the north side.", "late": "Bats nest in the attic, so work there must wait until they have left."}},
+    {"id": "inspection-2", "family": "inspection", "party": "Corvid Holdings", "other": "Plumbline Associates", "place": "the Corvid warehouse", "values": ["1987", "4", "52,600"],
+     "facts": {"early": "The loading dock has sunk by two centimetres at its eastern corner.", "middle": "Sprinkler heads above the paint store are blocked by shelving.", "late": null}},
+    {"id": "inspection-3", "family": "inspection", "party": "Wilhelmina Sorrel", "other": "Truelevel Inspections", "place": "Sorrel Cottage", "values": ["1911", "7", "9,450"],
+     "facts": {"early": "The chimney leans toward the orchard and needs a brace.", "middle": null, "late": "Sample LP-3074 from the window frames contained lead paint."}},
+    {"id": "inspection-4", "family": "inspection", "party": "Amberley Parish Council", "other": "Keystone Building Reports", "place": "Amberley village hall", "values": ["1932", "15", "27,800"],
+     "facts": {"early": null, "middle": "Beam tag BT-6615 marks the joist with woodworm.", "late": "The floor of the main room can hold no more than ninety dancers."}}
+  ],
+  "distractors": [
+    {"id": "lease-5", "family": "lease", "party": "Ingrid Falk", "other": "Copperfield Rentals", "place": "31 Weaver Close", "values": ["1,675", "52", "68"]},
+    {"id": "lease-6", "family": "lease", "party": "Samuel Adeyemi", "other": "Tamarind Homes", "place": "88 Harbor Lane", "values": ["2,060", "70", "83"]},
+    {"id": "lease-7", "family": "lease", "party": "Clara Montague", "other": "Beacon Hill Lettings", "place": "16 Juniper Court", "values": ["1,990", "41", "54"]},
+    {"id": "lease-8", "family": "lease", "party": "Yusuf Demir", "other": "Lantern Property", "place": "2 Mill Street", "values": ["2,515", "58", "99"]},
+    {"id": "insurance-5", "family": "insurance", "party": "Larkspur Florist", "other": "Northgate Mutual", "place": "19 Station Parade", "values": ["1,980", "350", "16"]},
+    {"id": "insurance-6", "family": "insurance", "party": "Tollgate Garage", "other": "Harborstone Assurance", "place": "3 Bypass Road", "values": ["7,440", "1,500", "25"]},
+    {"id": "insurance-7", "family": "insurance", "party": "Mulberry Nursery School", "other": "Crescent Underwriters", "place": "42 Alder Avenue", "values": ["3,360", "600", "31"]},
+    {"id": "insurance-8", "family": "insurance", "party": "Ironbridge Books", "other": "Meridian Casualty", "place": "11 Foundry Yard", "values": ["2,275", "475", "19"]},
+    {"id": "service-5", "family": "service", "party": "Castellan Museum", "other": "Brightwater Cleaning", "place": "the Castellan galleries", "values": ["39", "21", "120,000"]},
+    {"id": "service-6", "family": "service", "party": "Bluefin Ferries", "other": "Tidewell Pumps", "place": "Pier 3", "values": ["66", "35", "375,000"]},
+    {"id": "service-7", "family": "service", "party": "Hawthorn Hospice", "other": "Alpenglow Catering", "place": "the Hawthorn day centre", "values": ["31", "18", "95,000"]},
+    {"id": "service-8", "family": "service", "party": "Vesper Concert Hall", "other": "Cobalt Stage Rigging", "place": "the Vesper auditorium", "values": ["63", "50", "330,000"]},
+    {"id": "loan-5", "family": "loan", "party": "Thistledown Textiles", "other": "Riverbend Credit Union", "place": "9 Loom Yard", "values": ["132,000", "7.1", "1,820"]},
+    {"id": "loan-6", "family": "loan", "party": "Quillfeather Stationers", "other": "First Prairie Bank", "place": "60 Market Hill", "values": ["54,000", "8.2", "640"]},
+    {"id": "loan-7", "family": "loan", "party": "Saltmarsh Oysters", "other": "Hollis and Vane Finance", "place": "Creek Landing", "values": ["187,000", "6.6", "2,310"]},
+    {"id": "loan-8", "family": "loan", "party": "Copper Kettle Brewery", "other": "Portside Savings", "place": "13 Malthouse Lane", "values": ["264,000", "7.4", "2,980"]},
+    {"id": "inspection-5", "family": "inspection", "party": "Benedikt Ostrowski", "other": "Stonecrop Surveying", "place": "12 Chapel Rise", "values": ["1978", "9", "13,900"]},
+    {"id": "inspection-6", "family": "inspection", "party": "Larch Valley Sports Club", "other": "Plumbline Associates", "place": "the Larch Valley clubhouse", "values": ["1995", "13", "21,700"]},
+    {"id": "inspection-7", "family": "inspection", "party": "Rosalind Achebe", "other": "Truelevel Inspections", "place": "Ferry House", "values": ["1926", "5", "34,200"]},
+    {"id": "inspection-8", "family": "inspection", "party": "Northmoor Housing Group", "other": "Keystone Building Reports", "place": "Northmoor Court", "values": ["1969", "8", "61,500"]}
+  ]
+}

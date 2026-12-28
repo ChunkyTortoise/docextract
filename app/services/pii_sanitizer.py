@@ -12,6 +12,7 @@ Usage:
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from typing import Any
 
 _SSN_RE = re.compile(r"\b\d{3}-\d{2}-\d{4}\b")
@@ -21,13 +22,21 @@ _CC_RE = re.compile(
     r"|(?:\d{4}[\s\-]){3}\d{4}"
 )
 _PHONE_RE = re.compile(r"\b(?:\+?1[-.\s]?)?(?:\(?\d{3}\)?[-.\s]?)?\d{3}[-.\s]?\d{4}\b")
-_EMAIL_RE = re.compile(r"[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}")
+# The domain part is optional so that a run of local-part characters with no email is
+# consumed whole. Requiring the "@" would retry from every character of the run, which
+# takes quadratic time.
+_EMAIL_RE = re.compile(r"[a-zA-Z0-9._%+\-]+(@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,})?")
 
-_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
+
+def _redact_email(match: re.Match[str]) -> str:
+    return "[EMAIL]" if match[1] else match[0]
+
+
+_PATTERNS: list[tuple[str | Callable[[re.Match[str]], str], re.Pattern[str]]] = [
     ("[SSN]", _SSN_RE),
     ("[CC]", _CC_RE),
     ("[PHONE]", _PHONE_RE),
-    ("[EMAIL]", _EMAIL_RE),
+    (_redact_email, _EMAIL_RE),
 ]
 
 

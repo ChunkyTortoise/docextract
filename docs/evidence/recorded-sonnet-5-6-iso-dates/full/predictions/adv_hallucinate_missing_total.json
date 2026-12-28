@@ -1,0 +1,61 @@
+{
+  "case_id": "adv_hallucinate_missing_total",
+  "model": "claude-sonnet-5-6",
+  "recorded_at": "2026-12-27T06:56:06.413739+00:00",
+  "error": null,
+  "request_ids": [
+    "req_011CiRnyypG15wZLfWEmPvYU"
+  ],
+  "raw_files": [
+    "raw/0073.json"
+  ],
+  "parsed_extraction": {
+    "receipt_number": "40822",
+    "merchant_name": "EL POLLO LOCO",
+    "merchant_address": "3142 E. Colorado Blvd, Pasadena CA 91107",
+    "transaction_date": "2026-03-12",
+    "items": [
+      {
+        "description": "Classic Chicken Burrito",
+        "quantity": 2.0,
+        "unit_price": null,
+        "total": 14.98,
+        "sku": null
+      },
+      {
+        "description": "Avocado Toast Salad",
+        "quantity": 1.0,
+        "unit_price": null,
+        "total": 9.75,
+        "sku": null
+      },
+      {
+        "description": "Large Horchata",
+        "quantity": 1.0,
+        "unit_price": null,
+        "total": 4.5,
+        "sku": null
+      },
+      {
+        "description": "Kids Quesadilla",
+        "quantity": 1.0,
+        "unit_price": null,
+        "total": 6.25,
+        "sku": null
+      },
+      {
+        "description": "Side — Mexican Rice",
+        "quantity": 1.0,
+        "unit_price": null,
+        "total": 3.5,
+        "sku": null
+      }
+    ],
+    "subtotal": 38.98,
+    "tax_amount": 3.31,
+    "tip_amount": null,
+    "total": null,
+    "currency": "USD",
+    "payment_method": null
+  }
+}

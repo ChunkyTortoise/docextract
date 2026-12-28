@@ -1,0 +1,77 @@
+{
+  "case_id": "medical_multi_icd",
+  "model": "claude-sonnet-5-6",
+  "recorded_at": "2026-12-27T04:56:20.530686+00:00",
+  "error": null,
+  "request_ids": [
+    "req_011CiRdrBoZp2jTDFoyN2QQ4"
+  ],
+  "raw_files": [
+    "raw/0013.json"
+  ],
+  "parsed_extraction": {
+    "patient_name": "Jennifer Walsh",
+    "date_of_birth": "1972-09-30",
+    "mrn": "MRN-00847261",
+    "visit_date": "2024-03-05",
+    "provider_name": "Dr. Samuel Kim, MD",
+    "provider_specialty": "Endocrinology",
+    "facility_name": "Metro Health System",
+    "chief_complaint": "Poorly controlled diabetes with recent weight gain and fatigue.",
+    "diagnoses": [
+      {
+        "code": "E11.65",
+        "description": "Type 2 diabetes mellitus with hyperglycemia",
+        "category": null
+      },
+      {
+        "code": "E11.40",
+        "description": "Type 2 diabetes mellitus with diabetic neuropathy",
+        "category": null
+      },
+      {
+        "code": "E78.5",
+        "description": "Hyperlipidemia, unspecified",
+        "category": null
+      },
+      {
+        "code": "E66.01",
+        "description": "Morbid obesity due to excess calories",
+        "category": null
+      }
+    ],
+    "medications": [
+      {
+        "name": "Metformin",
+        "dosage": "1000mg",
+        "frequency": "Twice daily with meals",
+        "duration": null
+      },
+      {
+        "name": "Ozempic",
+        "dosage": "0.5mg",
+        "frequency": "Once weekly injection",
+        "duration": null
+      },
+      {
+        "name": "Atorvastatin",
+        "dosage": "40mg",
+        "frequency": "Once daily at bedtime",
+        "duration": null
+      }
+    ],
+    "procedures": [
+      {
+        "code": "99214",
+        "description": "Office visit, established patient, moderate-high complexity",
+        "date": "2024-03-05"
+      },
+      {
+        "code": "83036",
+        "description": "Hemoglobin A1c test",
+        "date": "2024-03-05"
+      }
+    ],
+    "notes": null
+  }
+}

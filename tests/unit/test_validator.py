@@ -1,5 +1,7 @@
 """Tests for business rule validator."""
 
+import pytest
+
 from app.services.validator import (
     ErrorSeverity,
     _has_conflicting_dates,
@@ -127,6 +129,36 @@ class TestReceiptValidation:
         assert any(e.error_type == "TOTAL_MISMATCH" for e in result.errors)
 
 
+class TestReceiptTaxAndTip:
+    @staticmethod
+    def _receipt(total, **extra):
+        items = [{"total": 5.50}, {"total": 3.25}]
+        return {"receipt_number": "R-001", "items": items, "total": total, **extra}
+
+    def test_total_includes_tax_and_tip(self):
+        data = self._receipt(11.20, tax_amount=0.70, tip_amount=1.75)
+        result = validate("receipt", data, confidence=0.99)
+        assert result.is_valid
+        assert not result.needs_review
+
+    def test_tip_alone_or_tax_alone(self):
+        assert validate("receipt", self._receipt(9.45, tax_amount=0.70)).is_valid
+        assert validate("receipt", self._receipt(10.50, tip_amount=1.75)).is_valid
+
+    def test_prices_that_already_include_the_tax(self):
+        for data in (
+            self._receipt(8.75, tax_amount=0.70),
+            self._receipt(10.50, tax_amount=0.70, tip_amount=1.75),
+        ):
+            result = validate("receipt", data, confidence=0.99)
+            assert result.is_valid
+            assert not result.needs_review
+
+    def test_total_that_fits_neither_way_of_listing_tax_is_an_error(self):
+        result = validate("receipt", self._receipt(9.00, tax_amount=0.70))
+        assert any(e.error_type == "TOTAL_MISMATCH" for e in result.errors)
+
+
 class TestBankStatementValidation:
     def test_balance_calculation_correct(self):
         data = {
@@ -146,6 +178,46 @@ class TestBankStatementValidation:
             "closing_balance": 2000.0,  # should be 1500
             "total_credits": 700.0,
             "total_debits": 200.0,
+        }
+        result = validate("bank_statement", data)
+        assert any(e.error_type == "BALANCE_MISMATCH" for e in result.errors)
+
+
+    @pytest.mark.parametrize("missing", ["total_credits", "total_debits"])
+    @pytest.mark.parametrize("as_null", [True, False])
+    def test_an_unread_total_skips_the_balance_check(self, missing, as_null):
+        data = {
+            "account_number": "1234",
+            "opening_balance": 1000.0,
+            "closing_balance": 1500.0,
+            "total_credits": 700.0,
+            "total_debits": 200.0,
+        }
+        del data[missing]
+        if as_null:
+            data[missing] = None
+        result = validate("bank_statement", data, confidence=0.99)
+        assert result.is_valid
+        assert not result.needs_review
+
+    @pytest.mark.parametrize(("closing", "valid"), [(1500.0, True), (1900.0, False)])
+    def test_a_debit_total_printed_as_negative_is_still_money_out(self, closing, valid):
+        data = {
+            "account_number": "1234",
+            "opening_balance": 1000.0,
+            "closing_balance": closing,
+            "total_credits": 700.0,
+            "total_debits": -200.0,
+        }
+        assert validate("bank_statement", data).is_valid is valid
+
+    def test_a_printed_zero_is_still_checked(self):
+        data = {
+            "account_number": "1234",
+            "opening_balance": 1000.0,
+            "closing_balance": 2000.0,
+            "total_credits": 700.0,
+            "total_debits": 0.0,
         }
         result = validate("bank_statement", data)
         assert any(e.error_type == "BALANCE_MISMATCH" for e in result.errors)
@@ -269,3 +341,22 @@ class TestUnknownDocType:
         result = validate("unknown_type", {"some": "data"}, confidence=0.99)
         assert result.is_valid
         assert len(result.errors) == 0
+
+
+class TestRuleErrorsNeedReview:
+    def test_error_severity_failure_needs_review(self):
+        data = {"invoice_number": "INV-001", "subtotal": 100.0, "total_amount": 500.0}
+        result = validate("invoice", data, confidence=0.99)
+        assert not result.is_valid
+        assert result.needs_review
+
+    def test_warnings_alone_do_not_need_review(self):
+        result = validate("medical_record", {"mrn": "MRN-001", "visit_date": "2025-01-01"}, 0.99)
+        assert result.errors
+        assert not result.needs_review
+
+    def test_invoice_without_subtotal_skips_the_total_check(self):
+        data = {"invoice_number": "INV-001", "tax_amount": 10.0, "total_amount": 110.0}
+        result = validate("invoice", data, confidence=0.99)
+        assert result.is_valid
+        assert not result.needs_review

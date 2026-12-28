@@ -1,0 +1,56 @@
+{
+  "case_id": "medical_record_01",
+  "model": "claude-sonnet-5-6",
+  "recorded_at": "2026-12-27T06:51:52.791513+00:00",
+  "error": null,
+  "request_ids": [
+    "req_011CiRnfDwYZCoSrVokrgtds"
+  ],
+  "raw_files": [
+    "raw/0006.json"
+  ],
+  "parsed_extraction": {
+    "patient_name": "Robert Chen",
+    "date_of_birth": "1978-04-22",
+    "mrn": "MRN-00293847",
+    "visit_date": "2024-03-10",
+    "provider_name": "Dr. Amanda Torres, MD",
+    "provider_specialty": "Internal Medicine",
+    "facility_name": "Riverside Community Health Center",
+    "chief_complaint": "Patient presents with persistent cough and fatigue for 2 weeks.",
+    "diagnoses": [
+      {
+        "code": "J06.9",
+        "description": "Acute Upper Respiratory Infection, unspecified",
+        "category": null
+      },
+      {
+        "code": "R53.83",
+        "description": "Other fatigue",
+        "category": null
+      }
+    ],
+    "medications": [
+      {
+        "name": "Amoxicillin",
+        "dosage": "500mg",
+        "frequency": "three times daily",
+        "duration": "10 days"
+      },
+      {
+        "name": "Guaifenesin",
+        "dosage": "400mg",
+        "frequency": "every 4 hours as needed for cough",
+        "duration": null
+      }
+    ],
+    "procedures": [
+      {
+        "code": "99213",
+        "description": "Office visit, established patient (moderate complexity)",
+        "date": "2024-03-10"
+      }
+    ],
+    "notes": "Patient advised to rest, increase fluid intake, and return if symptoms worsen after 5 days."
+  }
+}

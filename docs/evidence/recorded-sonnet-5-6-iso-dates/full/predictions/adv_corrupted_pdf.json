@@ -1,0 +1,32 @@
+{
+  "case_id": "adv_corrupted_pdf",
+  "model": "claude-sonnet-5-6",
+  "recorded_at": "2026-12-27T06:54:52.788351+00:00",
+  "error": "SchemaValidationError",
+  "request_ids": [
+    "req_011CiRntQQhDskkrHyYRh7ow",
+    "req_011CiRntXwdQ8Ss9UtUju9KB"
+  ],
+  "raw_files": [
+    "raw/0054.json",
+    "raw/0055.json"
+  ],
+  "parsed_extraction": {
+    "invoice_number": "INV-2024-CORRUPT",
+    "invoice_date": null,
+    "due_date": null,
+    "vendor_name": "Damaged Doc LLC",
+    "vendor_address": null,
+    "customer_name": null,
+    "customer_address": null,
+    "line_items": [],
+    "subtotal": null,
+    "tax_amount": null,
+    "discount_amount": null,
+    "total_amount": null,
+    "currency": "$",
+    "payment_terms": null,
+    "notes": "Document appears corrupted or truncated. The total amount is partially illegible (\"$   .00\").",
+    "tables": null
+  }
+}

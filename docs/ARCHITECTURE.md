@@ -55,7 +55,7 @@ graph TB
     W --> CLASS -->|Haiku primary| CB1 --> HAIKU
     CB1 -.->|fallback| SONNET
     W --> EXT -->|Sonnet primary| CB2 --> SONNET
-    CB2 -.->|fallback| HAIKU
+    CB2 -.->|pass 2 fallback, or breaker open| HAIKU
     W --> EMB --> GEMINI
     W --> WH --> C
     W --> PG
@@ -91,12 +91,35 @@ graph TB
                    Returns doc_type + classification confidence
 
 5. Extract         Pass 1: Sonnet structured JSON extraction
-                   → Emits per-field confidence scores
-                   Pass 2 (if confidence < 0.80): tool_use correction call
+                   → Emits one confidence score for the document,
+                     reported by the model itself
+                   Pass 2 (if confidence is below the threshold for the
+                   document type, 0.75 to 0.90): tool_use correction call
                    → Returns apply_corrections tool call, merged into Pass 1
-                   Circuit breaker with Sonnet → Haiku fallback chain
+                   → A correction that is cut off, leaves out rows or does not
+                     fit the schema is not used,
+                     and the record goes to review
+                   Circuit breaker per model. On temporary API errors Pass 1 does
+                   not fall back and the job fails; Pass 2 falls back to Haiku.
+                   Both passes share the breaker: after repeated Pass 2 errors on
+                   Sonnet, Pass 1 also goes to Haiku until Sonnet is tried again
 
-6. Embed           gemini-embedding-2-preview (768-dim)
+6. Embed           gemini-embedding-2 (768-dim)
+                   The whole text, in pieces of up to 2,000 characters
+                   that overlap by about 200, one row per piece
+                   SSN, card, phone and email patterns are redacted first only when
+                   PII_REDACTION_ENABLED is on. The redacted text still goes to
+                   the embedding provider. When it is off, the whole text, up to
+                   the limit below, goes to the embedding provider and into the
+                   rows (before: the first 2,000 characters)
+                   Classification and extraction always send the unredacted
+                   text to the model, with redaction on or off
+                   At most 200 pieces per document (embedding_max_chunks), about
+                   360,000 characters. The stage_detail of a job says how far the
+                   index reaches when the text is longer
+                   Waits up to 90 seconds per document when the per-minute limit
+                   of Gemini refuses a request, and never into the last 30 seconds
+                   of the job's own time limit. Then the job fails
                    Store in pgvector HNSW index
                    Enables semantic search across all extracted records
 
@@ -109,10 +132,14 @@ graph TB
 
 ```
 Query text → Gemini embedding (768-dim)
-          → pgvector HNSW cosine similarity
+          → pgvector HNSW cosine similarity, nearest piece of each record
           → Optional: hybrid BM25 + vector RRF fusion (?mode=hybrid)
           → Return top-k results with similarity scores
 ```
+
+Apply migration 016 before the new worker or search code starts. The agent's answers send
+more text to the model than before: the evaluation prompt holds at most about 32,000
+characters of results, up from about 2,000.
 
 ## Key Services
 
@@ -134,11 +161,11 @@ Query text → Gemini embedding (768-dim)
 
 | Failure | Detection | Recovery | Impact |
 |---------|-----------|----------|--------|
-| Sonnet unavailable | Circuit breaker opens after 5 failures | Auto-failover to Haiku; recovery probe every 60s | Accuracy drops ~14%, latency drops ~50% |
-| Haiku unavailable | Circuit breaker opens | Failover to Sonnet for classification | Cost increases ~10x for classification |
+| Sonnet unavailable | API error on the first extraction pass | No fallback for that pass, except while repeated correction errors keep the shared breaker open (see [ADR-0006](adr/0006-circuit-breaker-model-fallback.md)); the job fails | No record is stored and the job stays failed; upload the file again with `?force=true` (see [SECURITY.md](../SECURITY.md#known-limitations-internal-audit-2026-09-23) for its duplicate-row limit) |
+| Haiku unavailable | Circuit breaker opens | Failover to Sonnet for classification | Cost increases ~3x for classification |
 | Redis down | Connection error on queue/rate-limit | API returns 503; queued jobs survive only if Redis persistence is enabled (not set in `docker-compose.yml`) | No new jobs accepted; existing jobs resume on recovery |
 | PostgreSQL down | Connection pool exhaustion | API returns 503; worker retries with backoff | Full outage until DB recovery |
-| Gemini embedding down | API error on embed call | The `embed` call in `worker/tasks.py` is not caught, so the job fails at the embed step; errors classed as transient are retried (max 3 tries) | Document is not stored unless a retry succeeds |
+| Gemini embedding down | API error on embed call | The `embed_batch` call in `worker/tasks.py` is not caught, so the job fails at the embed step, also when only the second request of a long document fails; errors classed as transient are retried (max 3 tries) | Document is not stored unless a retry succeeds |
 | Webhook target down | HTTP 4xx/5xx or timeout | 4-attempt exponential backoff; dead letter after exhaustion | Downstream notified late; SSE still works |
 | Storage backend down | I/O error on file write | Job fails; retryable via ARQ retry policy | Upload fails; client retries |
 
@@ -148,7 +175,7 @@ Query text → Gemini embedding (768-dim)
 |-----|----------|-----|
 | [001](adr/0001-arq-over-celery.md) | ARQ over Celery | Async worker interface fits existing services; no comparative throughput benchmark |
 | [002](adr/0002-pgvector-over-dedicated-vector-db.md) | pgvector over Pinecone | Single storage dependency, ACID transactions, scales to ~100M vectors |
-| [003](adr/0003-two-pass-extraction.md) | Two-pass extraction | Confidence-gated optional correction; trigger rate, added cost and accuracy lift unmeasured |
+| [003](adr/0003-two-pass-extraction.md) | Two-pass extraction | Confidence-gated optional correction; ran on 4 of 72 cases in each recorded run, changed one field in total and made that answer invalid; accuracy lift unproven |
 | [004](adr/0004-gemini-embeddings.md) | Gemini embeddings | Configured Gemini adapter with 768 output dimensions; comparative retrieval quality and actual cost unmeasured |
 | [005](adr/0005-sse-over-websocket.md) | SSE over WebSocket | Unidirectional pattern, works through standard proxies |
 | [006](adr/0006-circuit-breaker-model-fallback.md) | Circuit breaker fallback | Availability over marginal cost; fails fast during outages |
@@ -180,7 +207,7 @@ Query text → Gemini embedding (768-dim)
 
 ## Observability
 
-- **Prometheus**: `llm_call_duration_ms`, `llm_calls_total`, `circuit_breaker_state`, custom extraction metrics
+- **Prometheus**: `llm_call_duration_ms`, `llm_calls_total`, custom extraction metrics, from the API process only; the worker does not set up telemetry (`circuit_breaker_state` is defined but nothing sets it yet)
 - **OpenTelemetry**: Feature-flagged span export to Jaeger/Tempo (`OTEL_ENABLED=true`)
 - **Grafana**: Pre-built dashboard (`deploy/grafana/docextract-dashboard.json`) with 7 panels in 4 rows
 - **Cost tracking**: Per-request USD via `cost_tracker.py`, exposed on `/stats` endpoint

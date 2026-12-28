@@ -46,7 +46,7 @@ async def test_extraction_queue_retry_contract(monkeypatch, scenario):
     async def session():
         yield object()
 
-    async def process(db, redis, job_id):
+    async def process(db, redis, job_id, start=None):
         # Capture whether a previous attempt incorrectly made the job terminal.
         observations.append(list(failures))
         attempts.append(job_id)

@@ -1,0 +1,30 @@
+{
+  "case_id": "adv_hallucinate_blank_lineitems",
+  "model": "claude-sonnet-5-6",
+  "recorded_at": "2026-12-27T05:00:08.813283+00:00",
+  "error": null,
+  "request_ids": [
+    "req_011CiRe96DgWmbg2f6NjfK1K"
+  ],
+  "raw_files": [
+    "raw/0074.json"
+  ],
+  "parsed_extraction": {
+    "po_number": "PO-JP-20260315-0041",
+    "order_date": "2026-03-15",
+    "delivery_date": null,
+    "vendor_name": "Nakamura Industrial Supplies Co., Ltd.",
+    "vendor_address": "東京都品川区大崎1-2-3 / 1-2-3 Osaki, Shinagawa-ku, Tokyo 141-0032",
+    "customer_name": "TechFab USA Inc.",
+    "customer_address": "888 Industrial Pkwy, Fremont CA 94538",
+    "line_items": [],
+    "subtotal": null,
+    "tax_amount": null,
+    "total_amount": null,
+    "currency": "JPY",
+    "payment_terms": "Net 60",
+    "shipping_method": null,
+    "notes": "この欄は現在空欄です / This section intentionally left blank; Items to be confirmed by fax before shipment; Incoterms: FOB Tokyo; Authorized by: H. Yamamoto",
+    "tables": null
+  }
+}

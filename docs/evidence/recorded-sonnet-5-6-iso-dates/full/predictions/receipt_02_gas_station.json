@@ -1,0 +1,47 @@
+{
+  "case_id": "receipt_02_gas_station",
+  "model": "claude-sonnet-5-6",
+  "recorded_at": "2026-12-27T06:53:21.837916+00:00",
+  "error": null,
+  "request_ids": [
+    "req_011CiRnmf2Knm9dKffdSShun"
+  ],
+  "raw_files": [
+    "raw/0030.json"
+  ],
+  "parsed_extraction": {
+    "receipt_number": "881922",
+    "merchant_name": "CHEVR0N — FAIRFAX & 3RD",
+    "merchant_address": "1801 S. Fairfax Ave, Los Angeles CA 90019",
+    "transaction_date": "2026-03-11",
+    "items": [
+      {
+        "description": "Regular Unleaded",
+        "quantity": 14.22,
+        "unit_price": 3.799,
+        "total": 54.02,
+        "sku": null
+      },
+      {
+        "description": "Car Wash — Deluxe",
+        "quantity": null,
+        "unit_price": null,
+        "total": 12.0,
+        "sku": null
+      },
+      {
+        "description": "Coffee 12 oz",
+        "quantity": null,
+        "unit_price": null,
+        "total": 2.49,
+        "sku": null
+      }
+    ],
+    "subtotal": null,
+    "tax_amount": 1.16,
+    "tip_amount": null,
+    "total": 69.67,
+    "currency": "USD",
+    "payment_method": "Visa ***4892"
+  }
+}

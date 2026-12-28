@@ -1,0 +1,45 @@
+{
+  "case_id": "invoice_01",
+  "model": "claude-sonnet-5-6",
+  "recorded_at": "2026-12-27T06:51:33.666811+00:00",
+  "error": null,
+  "request_ids": [
+    "req_011CiRndq1NoeJASjTJ5GPVE"
+  ],
+  "raw_files": [
+    "raw/0001.json"
+  ],
+  "parsed_extraction": {
+    "invoice_number": "INV-2024-001",
+    "invoice_date": "2024-01-15",
+    "due_date": "2024-02-15",
+    "vendor_name": "Acme Corp",
+    "vendor_address": "123 Main St, New York, NY 10001",
+    "customer_name": "TechStart Inc",
+    "customer_address": "456 Oak Ave, San Francisco, CA 94102",
+    "line_items": [
+      {
+        "description": "Software License",
+        "quantity": 1.0,
+        "unit_price": 800.0,
+        "total": 800.0,
+        "sku": null
+      },
+      {
+        "description": "Implementation Services",
+        "quantity": 2.0,
+        "unit_price": 100.0,
+        "total": 200.0,
+        "sku": null
+      }
+    ],
+    "subtotal": 1000.0,
+    "tax_amount": 80.0,
+    "discount_amount": null,
+    "total_amount": 1080.0,
+    "currency": "USD",
+    "payment_terms": "Net 30",
+    "notes": "Please remit payment within 30 days.",
+    "tables": null
+  }
+}

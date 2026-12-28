@@ -2,7 +2,7 @@
 
 It recomputes the two offline eval results from committed files in this repository:
 
-- weighted field-level score of the 28 frozen prediction fixtures in
+- weighted field score of the 28 fixture files in
   autoresearch/golden_responses/ against autoresearch/eval_dataset_72.json,
   using the same scorer as scripts/eval_offline_replay.py;
 - grounding of every extracted value in the source text, using the same scorer
@@ -95,8 +95,8 @@ def main() -> None:
 
     st.title("DocExtract: offline eval replay")
     st.write(
-        "This page re-scores frozen extraction outputs that are committed to the repository. "
-        "It calls no model and needs no API key. Scores reflect the recorded predictions, "
+        "This page is a regression test for the scorer, on 28 fixture files in the repository. "
+        "It calls no model and needs no API key. Scores describe the fixture files, "
         "not live model performance."
     )
 
@@ -127,7 +127,7 @@ def main() -> None:
     row = next(r for r in result["rows"] if r["id"] == chosen)
     st.write(
         f"Type `{row['doc_type']}`, split `{row['split']}`, weight {row['weight']}, "
-        f"recorded model `{row['model']}`, field score {row['score']:.4f}, "
+        f"model named in the file `{row['model']}` (unverified), field score {row['score']:.4f}, "
         f"{len(row['unsupported'])} unsupported of {row['claims']} scored values."
     )
     if row["unsupported"]:
@@ -138,7 +138,7 @@ def main() -> None:
         st.caption("Source text")
         st.code(row["input_text"], language=None)
     with mid:
-        st.caption("Frozen prediction")
+        st.caption("Fixture values")
         st.json(row["parsed"])
     with right:
         st.caption("Expected")

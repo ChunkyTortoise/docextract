@@ -73,8 +73,8 @@ class TestScoreScalar:
         assert _score_scalar(None, "something") == 0.0
 
     def test_null_expected_non_null_extracted(self):
-        # partial credit when expected is null
-        assert _score_scalar("extra", None) == 0.5
+        # a value where null was expected is invented, so it earns nothing
+        assert _score_scalar("extra", None) == 0.0
 
     def test_exact_numeric_match(self):
         assert _score_scalar(1080.0, 1080.0) == 1.0

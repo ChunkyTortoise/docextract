@@ -1,4 +1,4 @@
-"""Page-based text chunker for LLM processing."""
+"""Text chunkers: pages for LLM processing, fixed-size pieces for the search index."""
 
 from app.services.prompt_config import config as _prompt_config
 from app.utils.tokens import estimate_tokens
@@ -8,6 +8,10 @@ from app.utils.tokens import estimate_tokens
 MAX_CHUNK_TOKENS = _prompt_config.params.max_chunk_tokens
 OVERLAP_CHARS = _prompt_config.params.overlap_chars
 PAGE_MARKER_PREFIX = "---PAGE "
+
+# One embedding input. The embedder cuts anything longer than its MAX_CHARS (2,048).
+INDEX_CHUNK_CHARS = 2000
+INDEX_OVERLAP_CHARS = 200
 
 
 def chunk_text(text: str) -> list[str]:
@@ -75,3 +79,39 @@ def _split_if_oversized(text: str) -> list[str]:
         chunks.append(current)
 
     return chunks if chunks else [text]
+
+
+def index_spans(text: str) -> list[tuple[int, int]]:
+    """Start and end of the pieces of *text* to index. Together they cover all of it.
+
+    A piece has at most INDEX_CHUNK_CHARS characters and shares at least INDEX_OVERLAP_CHARS
+    with the one before, so a sentence on the edge is whole in one of them. Pieces start and
+    end between words, unless the text has no space to cut at. Blank pieces are left out.
+    """
+    spans: list[tuple[int, int]] = []
+    start = 0
+    while start < len(text):
+        end = len(text)
+        if end - start > INDEX_CHUNK_CHARS:
+            limit = start + INDEX_CHUNK_CHARS
+            end = _between_words(text, limit, limit - INDEX_CHUNK_CHARS // 2)
+        if text[start:end].strip():
+            spans.append((start, end))
+        if end == len(text):
+            break
+        overlap = end - INDEX_OVERLAP_CHARS
+        start = _between_words(text, overlap, overlap - INDEX_OVERLAP_CHARS)
+    return spans
+
+
+def split_for_index(text: str) -> list[str]:
+    """The pieces of *text* that index_spans marks."""
+    return [text[start:end] for start, end in index_spans(text)]
+
+
+def _between_words(text: str, position: int, floor: int) -> int:
+    """The last place after *floor* and up to *position* that does not split a word."""
+    for place in range(position, floor, -1):
+        if text[place - 1].isspace() or text[place].isspace():
+            return place
+    return position

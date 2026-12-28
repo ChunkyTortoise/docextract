@@ -1,7 +1,11 @@
+# These rules are examples. Nothing in this repo exports arq_queue_length or
+# docextract_eval_accuracy, and the worker does not export the llm_* metrics, so an
+# outage during document processing does not fire them.
 groups:
   - name: docextract_slo_alerts
     rules:
-      # Circuit breaker stuck OPEN for > 2 minutes
+      # Circuit breaker stuck OPEN for > 2 minutes.
+      # Nothing sets circuit_breaker_state yet, so this alert cannot fire.
       - alert: CircuitBreakerOpen
         expr: circuit_breaker_state == 2
         for: 2m
@@ -9,8 +13,8 @@ groups:
           severity: critical
         annotations:
           summary: "Circuit breaker OPEN for model {{ $labels.model }}"
-          description: "The circuit breaker for {{ $labels.model }} has been OPEN for over 2 minutes. Extractions are using the fallback model. Check Anthropic API status."
-          runbook: "docs/runbooks/common-failures.md#1-circuit-breaker-stuck-open"
+          description: "The circuit breaker for {{ $labels.model }} has been OPEN for over 2 minutes. Classification and the correction pass fall back to their other model; errors in the first extraction pass do not open this breaker. Check Anthropic API status."
+          runbook: "docs/runbooks/common-failures.md#1-model-provider-down"
 
       # Extraction latency SLO breach (p95 > 10s)
       - alert: ExtractionLatencyHigh
@@ -21,7 +25,7 @@ groups:
         annotations:
           summary: "Extraction p95 latency exceeds 10s SLO"
           description: "p95 extraction latency is {{ $value }}ms (SLO target: 8000ms for single-page). Check model response times and queue depth."
-          runbook: "docs/runbooks/common-failures.md#4-queue-backlog"
+          runbook: "docs/runbooks/common-failures.md#4-queue-backlog-arq-worker-lag"
 
       # Error rate SLO breach (> 5% of requests failing)
       - alert: ErrorRateHigh
@@ -32,7 +36,7 @@ groups:
         annotations:
           summary: "LLM error rate exceeds 5% SLO"
           description: "{{ $value | humanizePercentage }} of LLM calls are failing. Check model provider status and circuit breaker state."
-          runbook: "docs/runbooks/common-failures.md#1-circuit-breaker-stuck-open"
+          runbook: "docs/runbooks/common-failures.md#1-model-provider-down"
 
       # Queue depth warning (> 50 pending jobs)
       - alert: QueueDepthWarning
@@ -43,7 +47,7 @@ groups:
         annotations:
           summary: "ARQ queue depth exceeds 50 jobs"
           description: "{{ $value }} jobs pending in extraction queue. Consider scaling workers."
-          runbook: "docs/runbooks/common-failures.md#4-queue-backlog"
+          runbook: "docs/runbooks/common-failures.md#4-queue-backlog-arq-worker-lag"
 
       # Queue depth critical (> 100 pending jobs)
       - alert: QueueDepthCritical
@@ -54,7 +58,7 @@ groups:
         annotations:
           summary: "ARQ queue depth exceeds 100 jobs"
           description: "{{ $value }} jobs backed up. Workers may be down or model provider unresponsive."
-          runbook: "docs/runbooks/common-failures.md#4-queue-backlog"
+          runbook: "docs/runbooks/common-failures.md#4-queue-backlog-arq-worker-lag"
 
       # Eval quality regression
       - alert: EvalQualityDegraded

@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
+import random
+import re
+import time
 from functools import lru_cache
 from typing import TYPE_CHECKING
 
@@ -16,9 +20,14 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-EMBEDDING_MODEL = "gemini-embedding-2-preview"
+EMBEDDING_MODEL = "gemini-embedding-2"
 OUTPUT_DIM = 768
 MAX_CHARS = 2048
+# Texts in one request. The live API accepted 100 on 2026-12-28, about 200,000 characters.
+MAX_BATCH = 100
+# Longest wait for the rate limit, for all the requests of one document together. A per-minute
+# quota is free again within 60 seconds. The worker also passes the time its job must be done.
+MAX_WAIT_SECONDS = 90.0
 
 
 @lru_cache(maxsize=1)
@@ -28,40 +37,96 @@ def _get_client() -> genai.Client:
     return genai.Client(api_key=settings.gemini_api_key.get_secret_value())
 
 
-async def embed(text: str, db: AsyncSession | None = None) -> list[float]:
-    """Embed a single text string.
+def _rate_limit_delay(error: Exception, attempt: int) -> float | None:
+    """Seconds until the request may be sent again. None when waiting will not help."""
+    if getattr(error, "code", None) != 429:
+        return None
+    text = str(error)  # the SDK puts the whole response body in it
+    if re.search(r"per_?\s?day", text, re.IGNORECASE):
+        return None
+    asked = re.search(r"retryDelay\W+([\d.]+)s", text) or re.search(r"retry in ([\d.]+)s", text)
+    seconds = float(asked[1]) if asked else 5.0 * 2**attempt
+    # retryDelay drops the fraction of a second, so add at least one. The rest is random: jobs
+    # that were refused together should not all come back at the same moment.
+    return seconds + random.uniform(1.0, 2.0)  # nosec B311
 
-    Returns:
-        768-dimensional float vector
+
+async def _embed_content(
+    contents: list, db: AsyncSession | None, max_wait: float, deadline: float | None = None
+) -> tuple[list[list[float]], float]:
+    """Send one request. Wait and send it again while the rate limit refuses it.
+
+    Returns the vectors and the seconds waited. Raises the refusal when the next wait would
+    take the total past *max_wait*, or end after *deadline* (a time.monotonic() value).
     """
     from app.services.llm_tracer import trace_llm_call
 
     client = _get_client()
-    async with trace_llm_call(db, EMBEDDING_MODEL, "embed"):  # noqa: F841
-        result = await client.aio.models.embed_content(
-            model=EMBEDDING_MODEL,
-            contents=[text[:MAX_CHARS]],
-            config=genai_types.EmbedContentConfig(
-                task_type="RETRIEVAL_DOCUMENT",
-                output_dimensionality=OUTPUT_DIM,
-            ),
-        )
-    return list(result.embeddings[0].values)
+    waited = 0.0
+    attempt = 0
+    while True:
+        try:
+            async with trace_llm_call(db, EMBEDDING_MODEL, "embed"):
+                result = await client.aio.models.embed_content(
+                    model=EMBEDDING_MODEL,
+                    contents=contents,
+                    config=genai_types.EmbedContentConfig(
+                        task_type="RETRIEVAL_DOCUMENT",
+                        output_dimensionality=OUTPUT_DIM,
+                    ),
+                )
+            return [list(e.values) for e in result.embeddings], waited
+        except Exception as error:
+            delay = _rate_limit_delay(error, attempt)
+            if delay is None or waited + delay > max_wait:
+                raise
+            if deadline is not None and time.monotonic() + delay > deadline:
+                raise
+            logger.warning("Embedding rate limit reached, trying again in %.0f s", delay)
+        await asyncio.sleep(delay)
+        waited += delay
+        attempt += 1
 
 
-async def embed_batch(texts: list[str], db: AsyncSession | None = None) -> list[list[float]]:
-    """Embed multiple texts efficiently in batch."""
-    from app.services.llm_tracer import trace_llm_call
+async def embed(text: str, db: AsyncSession | None = None) -> list[float]:
+    """Embed a single text string.
 
-    client = _get_client()
-    truncated = [t[:MAX_CHARS] for t in texts]
-    async with trace_llm_call(db, EMBEDDING_MODEL, "embed"):  # noqa: F841
-        result = await client.aio.models.embed_content(
-            model=EMBEDDING_MODEL,
-            contents=truncated,
-            config=genai_types.EmbedContentConfig(
-                task_type="RETRIEVAL_DOCUMENT",
-                output_dimensionality=OUTPUT_DIM,
-            ),
-        )
-    return [list(e.values) for e in result.embeddings]
+    A search calls this while someone waits for the answer, so a refusal is raised at once.
+
+    Returns:
+        768-dimensional float vector
+    """
+    vectors, _ = await _embed_content([text[:MAX_CHARS]], db, max_wait=0)
+    return vectors[0]
+
+
+async def embed_batch(
+    texts: list[str], db: AsyncSession | None = None, deadline: float | None = None
+) -> list[list[float]]:
+    """Embed each text on its own, with one request per MAX_BATCH texts.
+
+    Waits up to MAX_WAIT_SECONDS in all when the rate limit refuses a request: the caller has
+    already paid for the extraction, and starting the job again would pay for it again. No wait
+    ends after *deadline*, a time.monotonic() value.
+
+    Raises on the first request that fails for good, and when the API returns a different number
+    of vectors than it was given texts.
+    """
+    vectors: list[list[float]] = []
+    left = MAX_WAIT_SECONDS
+    for start in range(0, len(texts), MAX_BATCH):
+        # gemini-embedding-2 joins the parts of one content into one vector
+        # (https://ai.google.dev/gemini-api/docs/embeddings), so each text is its own Content.
+        # The installed SDK already sends plain strings separately. This is a safeguard.
+        contents = [
+            genai_types.Content(parts=[genai_types.Part(text=t[:MAX_CHARS])])
+            for t in texts[start : start + MAX_BATCH]
+        ]
+        batch, waited = await _embed_content(contents, db, left, deadline)
+        left -= waited
+        if len(batch) != len(contents):
+            raise ValueError(
+                f"Embedding API returned {len(batch)} vector(s) for {len(contents)} texts"
+            )
+        vectors.extend(batch)
+    return vectors
