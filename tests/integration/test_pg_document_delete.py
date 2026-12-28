@@ -7,6 +7,7 @@ here: real constraints from Alembic, the real route and a real file on disk.
 from __future__ import annotations
 
 import asyncio
+import importlib
 import logging
 import os
 import sys
@@ -22,6 +23,11 @@ from sqlalchemy.pool import NullPool
 
 from app.config import settings
 from app.dependencies import get_db, get_redis, get_storage
+from app.models.embedding import DocumentEmbedding
+from app.schemas.events import JobStatus
+from app.services.classifier import ClassificationResult
+from app.services.claude_extractor import ExtractionResult
+from app.services.pdf_extractor import ExtractedContent
 from app.storage.local import LocalStorageBackend
 from app.utils.hashing import hash_api_key
 
@@ -166,17 +172,21 @@ async def _add_results(conn, ids: dict, embeddings: int = 1) -> None:
         ),
         {"record": ids["record"], "job": ids["job"], "doc": ids["doc"], "raw": SECRET_TEXT},
     )
-    for _ in range(embeddings):
+    # A schema that indexes whole documents allows one row per (record, chunk_index).
+    chunked = "chunk_index" in DocumentEmbedding.__table__.columns
+    column, value = (", chunk_index", ", :chunk") if chunked else ("", "")
+    for chunk in range(embeddings):
         await conn.execute(
             text(
-                "INSERT INTO content_embeddings (id, record_id, content_text, embedding) "
-                "VALUES (:id, :record, :body, CAST(:vector AS vector))"
+                f"INSERT INTO content_embeddings (id, record_id, content_text, embedding{column}) "
+                f"VALUES (:id, :record, :body, CAST(:vector AS vector){value})"
             ),
             {
                 "id": uuid.uuid4(),
                 "record": ids["record"],
                 "body": SECRET_TEXT,
                 "vector": str([1.0] + [0.0] * 767),
+                **({"chunk": chunk} if chunked else {}),
             },
         )
     statements = (
@@ -243,7 +253,8 @@ async def test_record_with_many_embeddings_is_removed(client, engine, storage):
     # Indexing whole documents stores several rows per record.
     await _sql(
         engine,
-        "ALTER TABLE content_embeddings DROP CONSTRAINT content_embeddings_record_id_key",
+        "ALTER TABLE content_embeddings "
+        "DROP CONSTRAINT IF EXISTS content_embeddings_record_id_key",
     )
     ids = await _processed(engine, storage, embeddings=3)
 
@@ -340,3 +351,161 @@ async def test_document_held_by_the_worker_is_refused_then_deletable(client, eng
 
     assert (await _delete(client, ids["doc"])).status_code == 204
     assert set((await _counts(engine)).values()) == {0}
+
+
+def _fake_models(monkeypatch, engine, storage) -> None:
+    """Run the real pipeline on the scratch database with no parser or model calls."""
+
+    # By module object: another test drops the `worker` package from sys.modules,
+    # so a dotted-string target would not resolve.
+    tasks = importlib.import_module("worker.tasks")
+
+    async def fake_storage():
+        return storage
+
+    async def classify(*args, **kwargs):
+        return ClassificationResult(doc_type="unknown", confidence=0.9, reasoning="test")
+
+    async def extract(*args, **kwargs):
+        return ExtractionResult(data={}, confidence=0.9)
+
+    async def embed(*args, **kwargs):
+        return [1.0] + [0.0] * 767
+
+    monkeypatch.setattr(
+        tasks, "AsyncSessionLocal", lambda: AsyncSession(engine, expire_on_commit=False)
+    )
+    monkeypatch.setattr(
+        tasks,
+        "run_parse_subprocess",
+        lambda *args, **kwargs: ExtractedContent(text=SECRET_TEXT),
+    )
+    monkeypatch.setattr("app.dependencies.get_storage", fake_storage)
+    monkeypatch.setattr("app.services.classifier.classify", classify)
+    monkeypatch.setattr("app.services.claude_extractor.extract", extract)
+    monkeypatch.setattr("app.services.embedder.embed", embed)
+    monkeypatch.setattr(settings, "llm_judge_enabled", False)
+
+
+@pytest.mark.parametrize(
+    "stage",
+    [
+        JobStatus.PREPROCESSING,
+        JobStatus.EXTRACTING_TEXT,
+        JobStatus.CLASSIFYING,
+        JobStatus.EXTRACTING_DATA,
+        JobStatus.VALIDATING,
+        JobStatus.EMBEDDING,
+    ],
+    ids=lambda stage: stage.value,
+)
+async def test_delete_during_processing_is_refused_at_every_stage(
+    client, engine, storage, test_redis, monkeypatch, stage
+):
+    process_document = importlib.import_module("worker.tasks").process_document
+    events = importlib.import_module("worker.events")
+
+    ids = await _upload(engine, storage)
+    _fake_models(monkeypatch, engine, storage)
+    reached, resume = asyncio.Event(), asyncio.Event()
+
+    async def pause_at_stage(redis, job_id, event):
+        # Published after the job row is flushed, with the transaction still open.
+        if event["status"] == stage.value:
+            reached.set()
+            await resume.wait()
+
+    monkeypatch.setattr(events, "publish_event", pause_at_stage)
+    run = asyncio.create_task(process_document({"redis": test_redis}, str(ids["job"])))
+    try:
+        await asyncio.wait_for(reached.wait(), timeout=10)
+        # A delete that waits on the worker's locks fails here instead of hanging.
+        during = await asyncio.wait_for(_delete(client, ids["doc"]), timeout=5)
+        assert during.status_code == 409, during.text
+        assert _file(storage, ids).exists()
+    finally:
+        resume.set()
+        result = await asyncio.wait_for(run, timeout=10)
+
+    assert result["status"] == JobStatus.NEEDS_REVIEW.value, result
+    assert (await _delete(client, ids["doc"])).status_code == 204
+    assert set((await _counts(engine)).values()) == {0}
+
+
+async def test_simultaneous_deletes_give_one_success_and_the_rest_not_found(
+    client, engine, storage
+):
+    ids = await _processed(engine, storage)
+    waiting = (
+        "SELECT count(*) FROM pg_stat_activity "
+        "WHERE datname = current_database() AND wait_event_type = 'Lock'"
+    )
+
+    async with engine.connect() as holder:
+        hold = await holder.begin()
+        # Stops the first delete part way, so that the others arrive while it runs.
+        await holder.execute(
+            text("SELECT id FROM extracted_records WHERE id = :record FOR UPDATE"),
+            {"record": ids["record"]},
+        )
+        deletes = [asyncio.create_task(_delete(client, ids["doc"])) for _ in range(5)]
+        for _ in range(100):
+            if (await _sql(engine, waiting))[0][0] == len(deletes):
+                break
+            await asyncio.sleep(0.05)
+        assert (await _sql(engine, waiting))[0][0] == len(deletes)
+        await hold.rollback()
+        responses = await asyncio.wait_for(asyncio.gather(*deletes), timeout=10)
+
+    assert sorted(r.status_code for r in responses) == [204, 404, 404, 404, 404]
+    assert set((await _counts(engine)).values()) == {0}
+
+
+def _spellings(record_id: uuid.UUID) -> list[str]:
+    """Ways a caller can write one record id."""
+    plain = str(record_id)
+    return [
+        plain,
+        plain.upper(),
+        record_id.hex,
+        record_id.hex.upper(),
+        f"{{{plain}}}",
+        f"urn:uuid:{plain}",
+        f"  {plain}  ",
+        f"\t{plain}\r\n",
+        f" {{{record_id.hex.upper()}}} ",
+    ]
+
+
+async def test_feedback_and_corrections_go_whatever_the_spelling_of_the_id(
+    client, engine, storage
+):
+    ids = await _processed(engine, storage)
+    record = ids["record"]
+    other_digit = "0" if record.hex[-1] != "0" else "1"
+    unrelated = [
+        str(uuid.uuid4()),
+        str(record)[:-1] + other_digit,  # one digit differs
+        record.hex[:-1],  # one digit short
+        f"{record}0",  # one digit long
+        f"x{record}",
+        f"not {record}",
+    ]
+    for record_id in _spellings(record) + unrelated:
+        sent = await client.post(
+            "/api/v1/feedback",
+            json={"record_id": record_id, "rating": "negative", "comment": "note"},
+        )
+        assert sent.status_code == 200, sent.text
+        await _sql(
+            engine,
+            "INSERT INTO corrections (id, record_id, doc_type) VALUES "
+            "(CAST(gen_random_uuid() AS text), :record, 'invoice')",
+            record=record_id,
+        )
+
+    assert (await _delete(client, ids["doc"])).status_code == 204
+
+    for table in ("feedback", "corrections"):
+        left = await _sql(engine, f"SELECT record_id FROM {table}")
+        assert sorted(row[0] for row in left) == sorted(unrelated), table

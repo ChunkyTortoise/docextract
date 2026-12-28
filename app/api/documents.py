@@ -13,6 +13,8 @@ from fastapi.responses import Response
 from sqlalchemy import delete, func, or_, select
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import InstrumentedAttribute
+from sqlalchemy.sql.elements import ColumnElement
 from starlette.concurrency import run_in_threadpool
 
 from app.auth.middleware import require_roles
@@ -35,6 +37,20 @@ router = APIRouter(prefix="/documents", tags=["documents"])
 
 # PostgreSQL error code for a row lock that NOWAIT could not take.
 _LOCK_NOT_AVAILABLE = "55P03"
+
+# What a caller can put around or between the hex digits of a record id.
+_ID_DECORATIONS = ("urn:uuid:", "-", "{", "}", " ", "\t", "\r", "\n")
+
+
+def _id_digits(column: InstrumentedAttribute[str]) -> ColumnElement[str]:
+    """A stored record id reduced to its hex digits, in lower case.
+
+    POST /feedback stores the id as the caller typed it.
+    """
+    digits = func.lower(column)
+    for decoration in _ID_DECORATIONS:
+        digits = func.replace(digits, decoration, "")
+    return digits
 
 
 def _safe_filename(filename: str | None) -> str:
@@ -280,7 +296,7 @@ async def batch_upload(
     return {"job_ids": job_ids, "duplicates": duplicates, "errors": errors, "deferred": deferred}
 
 
-async def _delete_document_rows(db: AsyncSession, document_id: uuid.UUID) -> None:
+async def _delete_document_rows(db: AsyncSession, document_id: str) -> None:
     """Delete the rows that belong to a document. The caller commits.
 
     Deleting jobs and records cascades to content_embeddings and validation_errors.
@@ -316,9 +332,9 @@ async def _delete_document_rows(db: AsyncSession, document_id: uuid.UUID) -> Non
     )
     record_ids = records.scalars().all()
 
-    names = [str(record_id) for record_id in record_ids]
-    await db.execute(delete(Correction).where(func.lower(Correction.record_id).in_(names)))
-    await db.execute(delete(Feedback).where(func.lower(Feedback.record_id).in_(names)))
+    digits = [uuid.UUID(str(record_id)).hex for record_id in record_ids]
+    await db.execute(delete(Correction).where(_id_digits(Correction.record_id).in_(digits)))
+    await db.execute(delete(Feedback).where(_id_digits(Feedback.record_id).in_(digits)))
     await db.execute(delete(ExtractedRecord).where(ExtractedRecord.id.in_(record_ids)))
     await db.execute(delete(ExtractionJob).where(ExtractionJob.id.in_(job_ids)))
     await db.execute(delete(Document).where(Document.id == document_id))
@@ -342,17 +358,24 @@ async def delete_document(
     storage: StorageBackend = Depends(get_storage),
     api_key: APIKey = Depends(require_roles("operator")),
 ) -> Response:
-    """Delete a document, its jobs and extracted data, then its stored file.
+    """Delete a document, its jobs and records, then its stored file.
 
-    Returns 409 while a worker is processing the document.
+    The file is kept if another document uses it. Returns 409 while a worker is
+    processing the document. SECURITY.md lists what a delete leaves behind.
     """
     try:
-        doc_id = uuid.UUID(document_id)
+        # Canonical text, the form ids are compared in elsewhere in the API.
+        doc_id = str(uuid.UUID(document_id))
     except ValueError:
         raise HTTPException(404, "Document not found") from None
 
     # Locked so that a second delete of the same document waits and then gets 404.
-    result = await db.execute(select(Document).where(Document.id == doc_id).with_for_update())
+    # FOR NO KEY UPDATE, because the worker holds FOR KEY SHARE on this row once it
+    # has updated its job twice. FOR UPDATE would wait for that and never reach the
+    # job lock that answers 409.
+    result = await db.execute(
+        select(Document).where(Document.id == doc_id).with_for_update(key_share=True)
+    )
     doc = result.scalar_one_or_none()
     if not doc:
         raise HTTPException(404, "Document not found")
