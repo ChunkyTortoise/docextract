@@ -146,15 +146,15 @@ class SemanticCache:
 
         # Rebuild numpy matrix
         vec = np.array(embedding, dtype=np.float32).reshape(1, -1)
-        if self._embeddings is None:
-            self._embeddings = vec
-        else:
-            self._embeddings = np.vstack([self._embeddings, vec])
+        embeddings: np.ndarray = (
+            vec if self._embeddings is None else np.vstack([self._embeddings, vec])
+        )
+        self._embeddings = embeddings
 
         # Enforce max entries (FIFO eviction)
         if len(self._entries) > self._max_entries:
             self._entries = self._entries[-self._max_entries :]
-            self._embeddings = self._embeddings[-self._max_entries :]
+            self._embeddings = embeddings[-self._max_entries :]
 
         return cache_id
 
