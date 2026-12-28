@@ -1,0 +1,180 @@
+[
+  {
+    "id": "clean",
+    "what": "Nothing is wrong.",
+    "invoice": {
+      "vendor_name": "Sample Supplier", "currency": "USD", "total_amount": 1480.0,
+      "line_items": [
+        {"sku": "OO-5", "description": "Olive oil, 5 L tin", "quantity": 40, "unit_price": 31.0, "total": 1240.0},
+        {"sku": "PA-1", "description": "Dried pasta, 500 g", "quantity": 200, "unit_price": 1.2, "total": 240.0}
+      ]
+    },
+    "order": {
+      "vendor_name": "Sample Supplier", "currency": "USD", "total_amount": 1480.0,
+      "line_items": [
+        {"sku": "OO-5", "description": "Olive oil, 5 L tin", "quantity": 40, "unit_price": 31.0, "total": 1240.0},
+        {"sku": "PA-1", "description": "Dried pasta, 500 g", "quantity": 200, "unit_price": 1.2, "total": 240.0}
+      ]
+    },
+    "expected": {"statuses": ["match", "match"], "extra_billed": "0.00", "needs_review": false, "warning_contains": null}
+  },
+  {
+    "id": "price",
+    "what": "Olive oil is billed at a higher price than ordered.",
+    "invoice": {
+      "vendor_name": "Sample Supplier", "currency": "USD", "total_amount": 1580.0,
+      "line_items": [
+        {"sku": "OO-5", "description": "Olive oil, 5 L tin", "quantity": 40, "unit_price": 33.5, "total": 1340.0},
+        {"sku": "PA-1", "description": "Dried pasta, 500 g", "quantity": 200, "unit_price": 1.2, "total": 240.0}
+      ]
+    },
+    "order": {
+      "vendor_name": "Sample Supplier", "currency": "USD", "total_amount": 1480.0,
+      "line_items": [
+        {"sku": "OO-5", "description": "Olive oil, 5 L tin", "quantity": 40, "unit_price": 31.0, "total": 1240.0},
+        {"sku": "PA-1", "description": "Dried pasta, 500 g", "quantity": 200, "unit_price": 1.2, "total": 240.0}
+      ]
+    },
+    "expected": {"statuses": ["price differs", "match"], "extra_billed": "100.00", "needs_review": true, "warning_contains": null}
+  },
+  {
+    "id": "quantity_over",
+    "what": "More lambskins are billed than ordered.",
+    "invoice": {
+      "vendor_name": "Sample Supplier", "currency": "USD", "total_amount": 2340.0,
+      "line_items": [
+        {"sku": "LS-2", "description": "Lambskin, black", "quantity": 130, "unit_price": 18.0, "total": 2340.0}
+      ]
+    },
+    "order": {
+      "vendor_name": "Sample Supplier", "currency": "USD", "total_amount": 2160.0,
+      "line_items": [
+        {"sku": "LS-2", "description": "Lambskin, black", "quantity": 120, "unit_price": 18.0, "total": 2160.0}
+      ]
+    },
+    "expected": {"statuses": ["quantity differs"], "extra_billed": "180.00", "needs_review": true, "warning_contains": null}
+  },
+  {
+    "id": "quantity_short",
+    "what": "Fewer lambskins are billed than ordered.",
+    "invoice": {
+      "vendor_name": "Sample Supplier", "currency": "USD", "total_amount": 1800.0,
+      "line_items": [
+        {"sku": "LS-2", "description": "Lambskin, black", "quantity": 100, "unit_price": 18.0, "total": 1800.0}
+      ]
+    },
+    "order": {
+      "vendor_name": "Sample Supplier", "currency": "USD", "total_amount": 2160.0,
+      "line_items": [
+        {"sku": "LS-2", "description": "Lambskin, black", "quantity": 120, "unit_price": 18.0, "total": 2160.0}
+      ]
+    },
+    "expected": {"statuses": ["quantity differs"], "extra_billed": "0.00", "needs_review": true, "warning_contains": null}
+  },
+  {
+    "id": "extra_charge",
+    "what": "A handling fee that was not ordered is billed.",
+    "invoice": {
+      "vendor_name": "Sample Supplier", "currency": "USD", "total_amount": 1305.0,
+      "line_items": [
+        {"sku": "OO-5", "description": "Olive oil, 5 L tin", "quantity": 40, "unit_price": 31.0, "total": 1240.0},
+        {"sku": "HND", "description": "Handling fee", "quantity": 1, "unit_price": 65.0, "total": 65.0}
+      ]
+    },
+    "order": {
+      "vendor_name": "Sample Supplier", "currency": "USD", "total_amount": 1240.0,
+      "line_items": [
+        {"sku": "OO-5", "description": "Olive oil, 5 L tin", "quantity": 40, "unit_price": 31.0, "total": 1240.0}
+      ]
+    },
+    "expected": {"statuses": ["match", "not on the order"], "extra_billed": "65.00", "needs_review": true, "warning_contains": null}
+  },
+  {
+    "id": "missing_line",
+    "what": "Pasta was ordered and is not billed.",
+    "invoice": {
+      "vendor_name": "Sample Supplier", "currency": "USD", "total_amount": 1240.0,
+      "line_items": [
+        {"sku": "OO-5", "description": "Olive oil, 5 L tin", "quantity": 40, "unit_price": 31.0, "total": 1240.0}
+      ]
+    },
+    "order": {
+      "vendor_name": "Sample Supplier", "currency": "USD", "total_amount": 1480.0,
+      "line_items": [
+        {"sku": "OO-5", "description": "Olive oil, 5 L tin", "quantity": 40, "unit_price": 31.0, "total": 1240.0},
+        {"sku": "PA-1", "description": "Dried pasta, 500 g", "quantity": 200, "unit_price": 1.2, "total": 240.0}
+      ]
+    },
+    "expected": {"statuses": ["match", "not on the invoice"], "extra_billed": "0.00", "needs_review": true, "warning_contains": null}
+  },
+  {
+    "id": "size",
+    "what": "A marble slab is billed as 2 cm and ordered as 3 cm, under one item code.",
+    "invoice": {
+      "vendor_name": "Sample Supplier", "currency": "USD", "total_amount": 2460.0,
+      "line_items": [
+        {"sku": "MB-10", "description": "Marble slab, polished, 2 cm", "quantity": 6, "unit_price": 410.0, "total": 2460.0}
+      ]
+    },
+    "order": {
+      "vendor_name": "Sample Supplier", "currency": "USD", "total_amount": 2460.0,
+      "line_items": [
+        {"sku": "MB-10", "description": "Marble slab, polished, 3 cm", "quantity": 6, "unit_price": 410.0, "total": 2460.0}
+      ]
+    },
+    "expected": {"statuses": ["check by hand"], "extra_billed": "0.00", "needs_review": true, "warning_contains": null}
+  },
+  {
+    "id": "total",
+    "what": "The invoice total is more than its lines add up to.",
+    "invoice": {
+      "vendor_name": "Sample Supplier", "currency": "USD", "total_amount": 1580.0,
+      "line_items": [
+        {"sku": "OO-5", "description": "Olive oil, 5 L tin", "quantity": 40, "unit_price": 31.0, "total": 1240.0},
+        {"sku": "PA-1", "description": "Dried pasta, 500 g", "quantity": 200, "unit_price": 1.2, "total": 240.0}
+      ]
+    },
+    "order": {
+      "vendor_name": "Sample Supplier", "currency": "USD", "total_amount": 1480.0,
+      "line_items": [
+        {"sku": "OO-5", "description": "Olive oil, 5 L tin", "quantity": 40, "unit_price": 31.0, "total": 1240.0},
+        {"sku": "PA-1", "description": "Dried pasta, 500 g", "quantity": 200, "unit_price": 1.2, "total": 240.0}
+      ]
+    },
+    "expected": {"statuses": ["match", "match"], "extra_billed": "0.00", "needs_review": true, "warning_contains": "Invoice total is"}
+  },
+  {
+    "id": "currency",
+    "what": "The invoice is in euros and the order is in US dollars.",
+    "invoice": {
+      "vendor_name": "Sample Supplier", "currency": "EUR", "total_amount": 1240.0,
+      "line_items": [
+        {"sku": "OO-5", "description": "Olive oil, 5 L tin", "quantity": 40, "unit_price": 31.0, "total": 1240.0}
+      ]
+    },
+    "order": {
+      "vendor_name": "Sample Supplier", "currency": "USD", "total_amount": 1240.0,
+      "line_items": [
+        {"sku": "OO-5", "description": "Olive oil, 5 L tin", "quantity": 40, "unit_price": 31.0, "total": 1240.0}
+      ]
+    },
+    "expected": {"statuses": ["check by hand"], "extra_billed": "0.00", "needs_review": true, "warning_contains": "Currency differs"}
+  },
+  {
+    "id": "units",
+    "what": "Candles are billed one by one and ordered by the box of 12.",
+    "invoice": {
+      "vendor_name": "Sample Supplier", "currency": "USD", "total_amount": 360.0,
+      "line_items": [
+        {"sku": "CN-3", "description": "Candle, box of 12", "quantity": 120, "unit_price": 3.0, "total": 360.0}
+      ]
+    },
+    "order": {
+      "vendor_name": "Sample Supplier", "currency": "USD", "total_amount": 360.0,
+      "line_items": [
+        {"sku": "CN-3", "description": "Candle, box of 12", "quantity": 10, "unit_price": 36.0, "total": 360.0}
+      ]
+    },
+    "expected": {"statuses": ["check by hand"], "extra_billed": "0.00", "needs_review": true, "warning_contains": null}
+  }
+]
