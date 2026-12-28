@@ -29,20 +29,24 @@
 - **Vector search covers whole documents.** Only the first 2,000 characters of a document were
   embedded, so an answer further down could not be found by meaning. The text is now embedded in
   overlapping pieces, up to 200 per document (about 360,000 characters). Vector, keyword and hybrid
-  search return each record once with the text that matches. The agent's graph search can return
-  several hits for one record. With `PII_REDACTION_ENABLED` on, SSN, card, phone and email patterns
-  are redacted before the text is cut. It is off by default, and then the whole document's text, up to
-  the 200 pieces, goes to the embedding provider and into the stored pieces, where before it was the
-  first 2,000 characters. Migration 016 lets a record have several embeddings and must be applied
-  before the new worker or search code starts. Documents indexed earlier are not embedded again and
-  are still found by their first 2,000 characters.
+  search return each record once. The agent's search tools give the text that matches with it.
+  `/records/search` gives the record and its similarity, with no passage. The agent's graph search
+  can return several hits for one record. With `PII_REDACTION_ENABLED` on, SSN, card, phone and
+  email patterns are redacted before the text is cut, and the redacted text still goes to the
+  embedding provider. When it is off, the whole document's text, up to the 200 pieces, goes to the
+  embedding provider and into the stored pieces, where before it was the first 2,000 characters.
+  On or off, classification and extraction always send the unredacted text to the model. Migration
+  016 lets a record have several embeddings and must be applied before the new worker or search code
+  starts. Documents indexed earlier are not embedded again and are still found by their first 2,000
+  characters.
 - **Answers send more text to the model.** The agent used to read the first 400 or 500 characters of
   a result. Its evaluate, answer and synthesis steps now read the matching text whole, and for vector,
   keyword and hybrid results the first 300 characters of the document too. The evaluation prompt holds
   at most about 32,000 characters of results, up from about 2,000.
 - **Long parsed text no longer times out.** A document whose parsed text passed about 64 KB failed
   with "Parsing time budget exhausted".
-- **A NUL character no longer fails a job.** NUL characters are removed from the parsed text.
+- **A NUL character in a document's text or tables no longer fails a job.** It is removed from both.
+  A NUL in the model's output still fails the job.
 - **Hybrid search returns equal scores in a fixed order.** The order of results with the same score
   could change each time the service started.
 - **The answer key of the 72 lookup cases fits the schemas and the printed text.** All 72 were
