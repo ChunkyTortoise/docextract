@@ -8,8 +8,8 @@
   and missing-line differences as CSV, from extracted JSON or from PDFs. It never approves an
   invoice, and undecided invoice lines are marked for a person, including one item code with
   conflicting sizes or descriptions. A PDF that cannot be read into the schema is an error (exit 2).
-  Lines whose price and quantity differ but whose line amounts are equal are marked for a person, as
-  the two documents may count in different units, and notes left by the reader of a PDF are listed
+  Lines whose price and quantity differ but whose line amounts agree, give or take a rounded unit
+  price, are marked for a person, as the two documents may count in different units, and notes left by the reader of a PDF are listed
   as warnings.
 - **One-page example of the comparison** in `examples/invoice_po/demo.html`, built from the made-up
   documents by `scripts/render_invoice_po_demo.py`.

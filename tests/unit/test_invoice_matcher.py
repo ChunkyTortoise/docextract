@@ -589,13 +589,28 @@ def test_same_line_amount_with_other_units_is_checked_by_hand():
     assert "may count in different units" in result.lines[0].note
 
 
+def test_same_line_amount_allows_for_a_rounded_piece_price():
+    # 35.90 for a case of 12 is 2.9917 each, billed as 2.99.
+    result = run(
+        [item("CN-3", "Candle, box of 12", qty=120, price=2.99, total=358.8)],
+        [item("CN-3", "Candle, box of 12", qty=10, price=35.9, total=359)],
+    )
+
+    assert statuses(result) == [Status.CHECK]
+    assert str(result.extra_billed) == "0.00"
+
+
 @pytest.mark.parametrize(
     "invoiced, ordered",
     [
         ({"qty": 12, "price": 11}, {"qty": 10, "price": 10}),
+        (
+            {"qty": 120, "price": 3, "total": 360},
+            {"qty": 10, "price": 35.93, "total": 359.3},
+        ),
         ({"qty": 12, "price": 11, "total": 0}, {"qty": 10, "price": 10, "total": 0}),
     ],
-    ids=["different amounts", "zero amounts"],
+    ids=["different amounts", "more than rounding explains", "zero amounts"],
 )
 def test_same_line_amount_rule_leaves_real_differences_alone(invoiced, ordered):
     result = run([item("A", "Bolt", **invoiced)], [item("A", "Bolt", **ordered)])

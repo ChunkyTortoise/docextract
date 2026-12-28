@@ -227,6 +227,17 @@ def _group(items: Iterable[LineItem]) -> list[_Line]:
     return lines
 
 
+def _same_amount(inv: _Line, po: _Line) -> bool:
+    """True when the line amounts agree, allowing for a unit price rounded to the cent.
+
+    Rounding moves a price by at most half a cent, so an amount by half a cent per unit.
+    """
+    if not inv.amount or not po.amount or inv.quantity is None or po.quantity is None:
+        return False
+    rounding = CENT / 2 * max(abs(inv.quantity), abs(po.quantity))
+    return abs(inv.amount - po.amount) <= rounding
+
+
 def _compare_pair(inv: _Line, po: _Line, matched_by: str, tolerance: Decimal) -> LineComparison:
     notes = [f"invoice {p}" for p in inv.problems] + [f"order {p}" for p in po.problems]
     undecided = False
@@ -255,7 +266,7 @@ def _compare_pair(inv: _Line, po: _Line, matched_by: str, tolerance: Decimal) ->
         if inv.quantity < po.quantity:
             notes.append("billed less than ordered, possibly a part shipment")
     # Both differ but the money agrees: 10 cases at 36 and 120 pieces at 3 are both 360.
-    if price_differs and quantity_differs and inv.amount and inv.amount == po.amount:
+    if price_differs and quantity_differs and _same_amount(inv, po):
         undecided = True
         notes.append("same line amount, so the two documents may count in different units")
 
