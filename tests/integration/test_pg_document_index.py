@@ -53,7 +53,7 @@ def embedder(monkeypatch):
     async def embed(content, db=None):
         return vector_of(content)
 
-    async def embed_batch(contents, db=None):
+    async def embed_batch(contents, db=None, deadline=None):
         return [vector_of(content) for content in contents]
 
     monkeypatch.setattr("app.services.embedder.embed", embed)

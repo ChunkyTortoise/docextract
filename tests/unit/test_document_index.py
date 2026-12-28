@@ -357,6 +357,20 @@ async def test_a_job_waits_as_long_as_gemini_asks_and_finishes(run_job, provider
     assert len(sleeps) == 1 and 32 <= sleeps[0] <= 34
 
 
+async def test_a_job_does_not_wait_past_its_own_time_limit(
+    run_job, provider, sleeps, monkeypatch
+):
+    """A job cut off by its timeout is not marked failed, and is later run and paid for again."""
+    monkeypatch.setattr(settings, "job_timeout_seconds", 45)
+    provider.errors = [PER_MINUTE]
+
+    job, record, rows = await run_job("short text")
+
+    assert sleeps == [] and len(provider.calls) == 1
+    assert job.status == "failed" and "RESOURCE_EXHAUSTED" in job.error_message
+    assert record is None and rows == []
+
+
 async def test_waiting_for_the_rate_limit_has_an_end(provider, sleeps):
     provider.errors = [PER_MINUTE] * 20
 

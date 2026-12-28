@@ -32,7 +32,7 @@
 
 - **A job waits when Gemini's per-minute limit refuses an embedding request.** Before, the job failed
   after its extraction had been paid for. It now waits as long as Gemini asks, up to 90 seconds per
-  document. A daily limit and a search still fail at once.
+  document and never past its own time limit. A daily limit and a search still fail at once.
 - **The embedding model is `gemini-embedding-2`.** Google retired the preview name on 2026-11-06 and
   routes it to this model, so results do not change. Embeddings stored before that date were made by
   the preview, and how they compare with new ones has not been measured.

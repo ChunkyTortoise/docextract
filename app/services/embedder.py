@@ -6,6 +6,7 @@ import asyncio
 import logging
 import random
 import re
+import time
 from functools import lru_cache
 from typing import TYPE_CHECKING
 
@@ -25,7 +26,7 @@ MAX_CHARS = 2048
 # Texts in one request. The live API accepted 100 on 2026-12-28, about 200,000 characters.
 MAX_BATCH = 100
 # Longest wait for the rate limit, for all the requests of one document together. A per-minute
-# quota is free again within 60 seconds, and a job has 300 (job_timeout_seconds) in all.
+# quota is free again within 60 seconds. The worker also passes the time its job must be done.
 MAX_WAIT_SECONDS = 90.0
 
 
@@ -45,17 +46,18 @@ def _rate_limit_delay(error: Exception, attempt: int) -> float | None:
         return None
     asked = re.search(r"retryDelay\W+([\d.]+)s", text) or re.search(r"retry in ([\d.]+)s", text)
     seconds = float(asked[1]) if asked else 5.0 * 2**attempt
-    # Jobs that were refused together should not all come back at the same moment.
-    return seconds + random.uniform(0.5, 1.5)  # nosec B311
+    # retryDelay drops the fraction of a second, so add at least one. The rest is random: jobs
+    # that were refused together should not all come back at the same moment.
+    return seconds + random.uniform(1.0, 2.0)  # nosec B311
 
 
 async def _embed_content(
-    contents: list, db: AsyncSession | None, max_wait: float
+    contents: list, db: AsyncSession | None, max_wait: float, deadline: float | None = None
 ) -> tuple[list[list[float]], float]:
     """Send one request. Wait and send it again while the rate limit refuses it.
 
     Returns the vectors and the seconds waited. Raises the refusal when the next wait would
-    take the total past *max_wait*.
+    take the total past *max_wait*, or end after *deadline* (a time.monotonic() value).
     """
     from app.services.llm_tracer import trace_llm_call
 
@@ -78,6 +80,8 @@ async def _embed_content(
             delay = _rate_limit_delay(error, attempt)
             if delay is None or waited + delay > max_wait:
                 raise
+            if deadline is not None and time.monotonic() + delay > deadline:
+                raise
             logger.warning("Embedding rate limit reached, trying again in %.0f s", delay)
         await asyncio.sleep(delay)
         waited += delay
@@ -96,13 +100,17 @@ async def embed(text: str, db: AsyncSession | None = None) -> list[float]:
     return vectors[0]
 
 
-async def embed_batch(texts: list[str], db: AsyncSession | None = None) -> list[list[float]]:
+async def embed_batch(
+    texts: list[str], db: AsyncSession | None = None, deadline: float | None = None
+) -> list[list[float]]:
     """Embed each text on its own, with one request per MAX_BATCH texts.
 
     Waits up to MAX_WAIT_SECONDS in all when the rate limit refuses a request: the caller has
-    already paid for the extraction, and starting the job again would pay for it again. Raises
-    on the first request that fails for good, and when the API returns a different number of
-    vectors than it was given texts.
+    already paid for the extraction, and starting the job again would pay for it again. No wait
+    ends after *deadline*, a time.monotonic() value.
+
+    Raises on the first request that fails for good, and when the API returns a different number
+    of vectors than it was given texts.
     """
     vectors: list[list[float]] = []
     left = MAX_WAIT_SECONDS
@@ -114,7 +122,7 @@ async def embed_batch(texts: list[str], db: AsyncSession | None = None) -> list[
             genai_types.Content(parts=[genai_types.Part(text=t[:MAX_CHARS])])
             for t in texts[start : start + MAX_BATCH]
         ]
-        batch, waited = await _embed_content(contents, db, max_wait=left)
+        batch, waited = await _embed_content(contents, db, left, deadline)
         left -= waited
         if len(batch) != len(contents):
             raise ValueError(

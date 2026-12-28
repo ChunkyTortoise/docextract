@@ -118,7 +118,8 @@ graph TB
                    360,000 characters. The stage_detail of a job says how far the
                    index reaches when the text is longer
                    Waits up to 90 seconds per document when the per-minute limit
-                   of Gemini refuses a request, then the job fails
+                   of Gemini refuses a request, and never into the last 30 seconds
+                   of the job's own time limit. Then the job fails
                    Store in pgvector HNSW index
                    Enables semantic search across all extracted records
 

@@ -25,6 +25,8 @@ logger = structlog.get_logger(__name__)
 # Error classification
 TRANSIENT_ERRORS = (httpx.TimeoutException, ConnectionError, OSError)
 EXTRACTION_MAX_TRIES = 3
+# Kept free at the end of a job to send the last embedding request and store the record.
+SECONDS_TO_FINISH = 30
 
 
 async def process_document(ctx: dict[str, Any], job_id: str) -> dict[str, Any]:
@@ -52,7 +54,7 @@ async def process_document(ctx: dict[str, Any], job_id: str) -> dict[str, Any]:
 
     async with AsyncSessionLocal() as db:
         try:
-            result = await _process(db, redis, job_id)
+            result = await _process(db, redis, job_id, start)
             _finish_task_span(span, start, status=result.get("status", "completed"), result=result)
             return result
         except tuple(TRANSIENT_ERRORS) as e:
@@ -125,7 +127,9 @@ def _finish_task_span(
         pass  # Tracing must never break the main flow
 
 
-async def _process(db: AsyncSession, redis: aioredis.Redis, job_id: str) -> dict[str, Any]:
+async def _process(
+    db: AsyncSession, redis: aioredis.Redis, job_id: str, start: float | None = None
+) -> dict[str, Any]:
     from app.dependencies import get_storage
     from app.models.audit_log import AuditLog
     from app.models.document import Document
@@ -278,7 +282,11 @@ async def _process(db: AsyncSession, redis: aioredis.Redis, job_id: str) -> dict
         )
         logger.warning("Job %s: %s", job_id, job.stage_detail)
     chunks = [stored_text[start:end] for start, end in spans]
-    vectors = await embed_batch(chunks, db=db)
+    # A job cut off by its timeout is not marked failed: it is run, and paid for, again later.
+    # So a wait for the rate limit has to end while there is time left.
+    started = time.monotonic() if start is None else start
+    deadline = started + settings.job_timeout_seconds - SECONDS_TO_FINISH
+    vectors = await embed_batch(chunks, db=db, deadline=deadline)
 
     # 9. Store record
     record_id = str(uuid.uuid4())
