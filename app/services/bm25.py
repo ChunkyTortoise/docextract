@@ -8,8 +8,8 @@ from rank_bm25 import BM25Okapi
 
 from app.services.chunker import split_for_index
 
-# Words that say how a question is asked, not what it is about. Words that can also name
-# something in a document ("may", "us", "it") are not listed.
+# Words that mostly say how a question is asked, not what it is about. "may", "will", "can",
+# "no", "us" and "it" are left out, because they often carry meaning in a document.
 _FUNCTION_WORDS = frozenset(
     "a about after all an and any are as at be been before being between but by could did "
     "do does for from had has have he her his how i if in into is its me my not of on or our "

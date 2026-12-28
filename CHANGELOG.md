@@ -44,11 +44,14 @@
   keyword and hybrid results the first 300 characters of the document too. The evaluation prompt holds
   at most about 32,000 characters of results, up from about 2,000.
 - **Long parsed text no longer times out.** A document whose parsed text passed about 64 KB failed
-  with "Parsing time budget exhausted".
+  with "Parsing time budget exhausted". Redacting emails now takes time proportional to the text
+  length, so one long unbroken string does not hold up other jobs.
 - **A NUL character in a document's text or tables no longer fails a job.** It is removed from both.
   A NUL in the model's output still fails the job.
 - **Hybrid search returns equal scores in a fixed order.** The order of results with the same score
   could change each time the service started.
+- **Deleting a processed document works.** It returned 500 after removing the stored file. It now
+  deletes the rows in one transaction, then the file, and returns 409 while a worker is on the document.
 - **The answer key of the 72 lookup cases fits the schemas and the printed text.** All 72 were
   checked and 63 changed. 45 keys used old
   field names, and others left out printed values. Every change is in
