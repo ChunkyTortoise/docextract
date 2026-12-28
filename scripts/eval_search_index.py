@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Search over whole documents, their first 2,000 characters, and keywords, compared offline.
+"""Search over whole documents, their first 2,000 characters, and keywords, compared.
 
 Builds synthetic documents of about 8,000 characters (evals/search_index), stores them in an
 empty PostgreSQL database and asks 60 labelled questions through the search code the agent
 uses (app/services/rag_tools.py). The answer to each question stands early, in the middle or
 late in its document.
 
-The embedder is a word count hashed into 768 numbers. It costs nothing, needs no key and
+By default the embedder is a word count hashed into 768 numbers. It costs nothing, needs no key and
 always gives the same result. It is NOT the production embedder: it only sees shared words, so
 these numbers say how much of a document the index reaches, not how good Gemini search is.
 
@@ -18,6 +18,10 @@ machine, be named docextract_test*, have the pgvector extension available and ho
         --database-url postgresql+asyncpg://user@localhost/docextract_test_search
 
 Without --database-url only the labels are checked.
+
+With --live the app's own Gemini embedder is used instead. That needs GEMINI_API_KEY, sends the
+synthetic documents to Google and can cost money: about 440,000 characters in 140 requests. On the
+free tier it waits for the per-minute limit and takes about 5 minutes.
 """
 
 from __future__ import annotations
@@ -126,6 +130,19 @@ async def _embed(text: str, db: Any = None) -> list[float]:
     return (await _embed_batch([text]))[0]
 
 
+_live_questions: dict[str, list[float]] = {}
+
+
+async def _embed_live(text: str, db: Any = None) -> list[float]:
+    """The app's embedder for one question. It waits for the rate limit and asks once."""
+    if text not in _live_questions:
+        vectors, _ = await embedder._embed_content(
+            [text[: embedder.MAX_CHARS]], None, embedder.MAX_WAIT_SECONDS
+        )
+        _live_questions[text] = vectors[0]
+    return _live_questions[text]
+
+
 def _no_network() -> None:
     raise RuntimeError("this script must not call the embedding API")
 
@@ -199,10 +216,15 @@ async def _ask(search: Any, queries: list[dict[str, str]]) -> list[dict[str, Any
     return answers
 
 
-async def run(database_url: str, queries: list[dict[str, str]], texts: dict[str, str]) -> dict:
+async def run(
+    database_url: str, queries: list[dict[str, str]], texts: dict[str, str], live: bool = False
+) -> dict:
     """Every way of searching, in one transaction that is rolled back."""
-    embedder.embed, embedder.embed_batch = _embed, _embed_batch  # type: ignore[assignment]
-    embedder._get_client = _no_network  # type: ignore[assignment]
+    if live:
+        embedder.embed = _embed_live  # type: ignore[assignment]
+    else:
+        embedder.embed, embedder.embed_batch = _embed, _embed_batch  # type: ignore[assignment]
+        embedder._get_client = _no_network  # type: ignore[assignment]
 
     engine = create_async_engine(database_url)
     results: dict[str, list[dict[str, Any]]] = {}
@@ -285,6 +307,9 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     parser.add_argument("--database-url", help="postgresql+asyncpg URL of an empty local database")
     parser.add_argument("--out", type=Path, help="write the result of every query to this file")
+    parser.add_argument(
+        "--live", action="store_true", help="use Gemini: needs a key and can cost money"
+    )
     args = parser.parse_args()
 
     texts = build_documents()
@@ -313,7 +338,7 @@ def main() -> int:
     handler = logging.Handler(level=logging.WARNING)
     handler.emit = lambda record: errors.append(record.getMessage())  # type: ignore[method-assign]
     logging.getLogger("app.services.rag_tools").addHandler(handler)
-    results = asyncio.run(run(args.database_url, queries, texts))
+    results = asyncio.run(run(args.database_url, queries, texts, args.live))
     if errors:
         print("\n".join(["A search failed:", *errors]))
         return 1

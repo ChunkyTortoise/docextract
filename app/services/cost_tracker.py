@@ -40,8 +40,12 @@ COST_PER_1K_TOKENS: dict[str, dict[str, Decimal]] = {
         "output": Decimal("0.025"),
     },
     # Gemini text embeddings, paid tier: https://ai.google.dev/gemini-api/docs/pricing
-    # (checked 2026-12-23). The page lists gemini-embedding-2, not the preview id; the
-    # preview is priced the same here.
+    # (checked 2026-12-23). The preview id was retired on 2026-11-06. It keeps its price
+    # because traces stored before the change name it.
+    "gemini-embedding-2": {
+        "input": Decimal("0.0002"),
+        "output": Decimal("0.0"),
+    },
     "gemini-embedding-2-preview": {
         "input": Decimal("0.0002"),
         "output": Decimal("0.0"),

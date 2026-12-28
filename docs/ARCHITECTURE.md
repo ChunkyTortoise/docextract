@@ -104,7 +104,7 @@ graph TB
                    Both passes share the breaker: after repeated Pass 2 errors on
                    Sonnet, Pass 1 also goes to Haiku until Sonnet is tried again
 
-6. Embed           gemini-embedding-2-preview (768-dim)
+6. Embed           gemini-embedding-2 (768-dim)
                    The whole text, in pieces of up to 2,000 characters
                    that overlap by about 200, one row per piece
                    SSN, card, phone and email patterns are redacted first only when
@@ -117,6 +117,8 @@ graph TB
                    At most 200 pieces per document (embedding_max_chunks), about
                    360,000 characters. The stage_detail of a job says how far the
                    index reaches when the text is longer
+                   Waits up to 90 seconds per document when the per-minute limit
+                   of Gemini refuses a request, then the job fails
                    Store in pgvector HNSW index
                    Enables semantic search across all extracted records
 

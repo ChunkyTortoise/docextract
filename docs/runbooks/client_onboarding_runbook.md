@@ -6,7 +6,7 @@
 - PostgreSQL connection string (Render managed DB, Supabase, or your own)
 - Redis connection string (Render managed KV, Upstash, or your own)
 - Anthropic API key (for Claude extraction)
-- Gemini API key (for embedding, `gemini-embedding-2-preview`)
+- Gemini API key (for embedding, `gemini-embedding-2`)
 
 ---
 
