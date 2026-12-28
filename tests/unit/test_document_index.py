@@ -318,6 +318,111 @@ async def test_a_missing_vector_is_an_error(monkeypatch):
         await embedder.embed_batch(["one", "two"])
 
 
+def refused(details: str) -> Exception:
+    """Gemini's answer when a quota is used up. The SDK puts the whole body in the text."""
+    from google.genai import errors
+
+    error = errors.ClientError.__new__(errors.ClientError)
+    error.code = 429
+    Exception.__init__(error, f"429 RESOURCE_EXHAUSTED. {details}")
+    return error
+
+
+PER_MINUTE = refused(
+    "{'error': {'message': 'Quota exceeded for metric: embed_content_free_tier_tokens, "
+    "limit: 30000. Please retry in 32.4s.', 'details': [{'retryDelay': '32s'}]}}"
+)
+
+
+@pytest.fixture
+def sleeps(monkeypatch) -> list[float]:
+    waited: list[float] = []
+
+    async def sleep(seconds: float) -> None:
+        waited.append(seconds)
+
+    monkeypatch.setattr("asyncio.sleep", sleep)
+    return waited
+
+
+async def test_a_job_waits_as_long_as_gemini_asks_and_finishes(run_job, provider, sleeps):
+    provider.errors = [None, PER_MINUTE]
+
+    job, _, rows = await run_job(words(30_000))
+
+    assert job.status == "completed" and len(rows) > 100
+    # The first request is not sent again, and the refused one is.
+    assert len(provider.calls) == 3
+    assert provider.calls[1] == provider.calls[2] != provider.calls[0]
+    assert len(sleeps) == 1 and 32 <= sleeps[0] <= 34
+
+
+async def test_a_job_does_not_wait_past_its_own_time_limit(
+    run_job, provider, sleeps, monkeypatch
+):
+    """A job cut off by its timeout is not marked failed, and is later run and paid for again."""
+    monkeypatch.setattr(settings, "job_timeout_seconds", 45)
+    provider.errors = [PER_MINUTE]
+
+    job, record, rows = await run_job("short text")
+
+    assert sleeps == [] and len(provider.calls) == 1
+    assert job.status == "failed" and "RESOURCE_EXHAUSTED" in job.error_message
+    assert record is None and rows == []
+
+
+async def test_waiting_for_the_rate_limit_has_an_end(provider, sleeps):
+    provider.errors = [PER_MINUTE] * 20
+
+    with pytest.raises(Exception, match="RESOURCE_EXHAUSTED"):
+        await embedder.embed_batch(["one"])
+
+    assert 0 < sum(sleeps) <= embedder.MAX_WAIT_SECONDS
+
+
+async def test_the_wait_is_shared_by_all_requests_of_a_document(provider, sleeps):
+    provider.errors = [PER_MINUTE, PER_MINUTE, None, PER_MINUTE, PER_MINUTE]
+
+    with pytest.raises(Exception, match="RESOURCE_EXHAUSTED"):
+        await embedder.embed_batch(["one"] * (embedder.MAX_BATCH + 1))
+
+    assert sum(sleeps) <= embedder.MAX_WAIT_SECONDS
+
+
+async def test_a_refusal_without_a_time_is_tried_again_later_each_time(provider, sleeps):
+    provider.errors = [refused("{}"), refused("{}")]
+
+    assert len(await embedder.embed_batch(["one"])) == 1
+    assert 0 < sleeps[0] < sleeps[1]
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        refused("{'quotaId': 'EmbedContentRequestsPerDayPerUser', 'retryDelay': '20s'}"),
+        refused("{'retryDelay': '40000s'}"),
+        ValueError("400 INVALID_ARGUMENT"),
+    ],
+    ids=["daily quota", "longer than the limit", "another error"],
+)
+async def test_an_error_that_waiting_cannot_fix_is_raised_at_once(provider, sleeps, error):
+    provider.errors = [error]
+
+    with pytest.raises(type(error)):
+        await embedder.embed_batch(["one"])
+
+    assert sleeps == [] and len(provider.calls) == 1
+
+
+async def test_a_search_does_not_wait_for_the_rate_limit(provider, sleeps):
+    provider.errors = [PER_MINUTE]
+
+    with pytest.raises(Exception, match="RESOURCE_EXHAUSTED"):
+        await embedder.embed("a question")
+
+    assert sleeps == [] and len(provider.calls) == 1
+
+
 # ---------------------------------------------------------------------------
 # From the search to the answer
 # ---------------------------------------------------------------------------

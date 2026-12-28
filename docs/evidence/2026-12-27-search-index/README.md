@@ -7,7 +7,8 @@ No model was called and nothing was spent.
 **These numbers do not measure the production embeddings.** The app embeds with Gemini. This run
 uses a word count hashed into 768 numbers, which sees shared words and nothing else. It shows how
 much of a document the index reaches and what cutting a document into pieces costs. It says nothing
-about how well Gemini matches meaning.
+about how well Gemini matches meaning. A [later run](../2026-12-28-search-index-gemini/README.md)
+asks the same questions with Gemini.
 
 ## Result
 

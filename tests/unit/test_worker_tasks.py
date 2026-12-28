@@ -228,7 +228,7 @@ class TestProcessPipeline:
             ),
             patch(
                 "app.services.embedder.embed_batch",
-                new=AsyncMock(side_effect=lambda texts, db=None: [[0.1] * 768 for _ in texts]),
+                new=AsyncMock(side_effect=lambda texts, db=None, deadline=None: [[0.1] * 768 for _ in texts]),
             ),
             patch("worker.events.publish_event", new_callable=AsyncMock),
         ]

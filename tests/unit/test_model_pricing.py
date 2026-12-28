@@ -51,6 +51,7 @@ def test_metrics_and_cost_tracker_hold_the_same_prices():
         model: {side: float(price * 1000) for side, price in prices.items()}
         for model, prices in COST_PER_1K_TOKENS.items()
     }
+    assert COST_PER_1M["gemini-embedding-2"] == {"input": 0.20, "output": 0.0}
     assert COST_PER_1M["gemini-embedding-2-preview"] == {"input": 0.20, "output": 0.0}
     assert COST_PER_1M["gemini-embedding"] == {"input": 0.15, "output": 0.0}
 

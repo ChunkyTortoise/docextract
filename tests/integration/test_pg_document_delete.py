@@ -385,7 +385,7 @@ def _fake_models(monkeypatch, engine, storage) -> None:
     monkeypatch.setattr("app.services.claude_extractor.extract", extract)
     monkeypatch.setattr("app.services.embedder.embed", embed)
 
-    async def embed_batch(texts, db=None):
+    async def embed_batch(texts, db=None, deadline=None):
         return [[1.0] + [0.0] * 767 for _ in texts]
 
     monkeypatch.setattr("app.services.embedder.embed_batch", embed_batch)

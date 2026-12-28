@@ -110,7 +110,7 @@ def _deskew(gray: np.ndarray) -> np.ndarray:
     inverted = cv2.bitwise_not(gray)
 
     # Find non-zero pixels
-    coords = np.column_stack(np.where(inverted > 0))
+    coords: np.ndarray = np.column_stack(np.where(inverted > 0))
     if len(coords) < 10:
         return gray
 

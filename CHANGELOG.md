@@ -4,6 +4,10 @@
 
 ### Added
 
+- **Search measured with Gemini embeddings.** The same 60 questions, asked once with the production
+  embedder. Hybrid search found the right document in the first 3 results for 48 of 60, against 45
+  with the old index, and returned the text of 6 of 20 late answers, against none
+  ([results](docs/evidence/2026-12-28-search-index-gemini/README.md)).
 - **Offline search comparison.** 60 labelled questions about 40 synthetic documents, asked through the
   app's keyword, vector and hybrid search with a stand-in embedder and no model calls. Hybrid search
   over whole documents found 43 of 60 in the first 3 results, up from 37
@@ -26,6 +30,12 @@
 
 ### Fixed
 
+- **A job waits when Gemini's per-minute limit refuses an embedding request.** Before, the job failed
+  after its extraction had been paid for. It now waits as long as Gemini asks, up to 90 seconds per
+  document and never past its own time limit. A daily limit and a search still fail at once.
+- **The embedding model is `gemini-embedding-2`.** Google retired the preview name on 2026-11-06 and
+  routes it to this model, so results do not change. Embeddings stored before that date were made by
+  the preview, and how they compare with new ones has not been measured.
 - **Vector search covers whole documents.** Only the first 2,000 characters of a document were
   embedded, so an answer further down could not be found by meaning. The text is now embedded in
   overlapping pieces, up to 200 per document (about 360,000 characters). Vector, keyword and hybrid
