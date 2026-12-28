@@ -160,7 +160,7 @@ The identity_document row is a single fixture (n=1), so its 0.7480 is one case, 
 **Feature scope**
 - Deployment files are repository artifacts; a current live AWS deployment is not established here.
 - PII filtering is pattern-based redaction (SSNs, credit cards, phone numbers, emails) in trace data. It does not establish complete PII detection or regulatory compliance.
-- GraphRAG hybrid retrieval is opt-in (`GRAPH_RETRIEVAL_ENABLED=false` by default): regex entity graph, file-backed.
+- GraphRAG hybrid retrieval is opt-in (`GRAPH_RETRIEVAL_ENABLED=false` by default): regex entity graph, file-backed. Building the graph has no size limit. A long text with no sentence ends, such as a contact list, can hold the worker for minutes, and other jobs wait.
 - The semantic cache ([ADR-0017](adr/0017-semantic-cache-l1-l2.md)) is implemented but feature-flagged off and not wired into the extraction hot path.
 - Langfuse, LangSmith and OpenTelemetry integrations require configuration and are not presented as verified live telemetry ([`app/observability.py`](../app/observability.py)).
 - There are two separate judges. The in-app judge (Gemini 2.5 Flash, Claude Haiku fallback) is off by default (`llm_judge_enabled = False` in `app/config.py`). The CI judge (`scripts/eval_llm_judge.py`) runs only in the paid live job, which skips without an API key, and falls back to Anthropic because the workflow passes no `--provider` and no Gemini key.

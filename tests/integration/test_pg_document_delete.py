@@ -384,6 +384,11 @@ def _fake_models(monkeypatch, engine, storage) -> None:
     monkeypatch.setattr("app.services.classifier.classify", classify)
     monkeypatch.setattr("app.services.claude_extractor.extract", extract)
     monkeypatch.setattr("app.services.embedder.embed", embed)
+
+    async def embed_batch(texts, db=None):
+        return [[1.0] + [0.0] * 767 for _ in texts]
+
+    monkeypatch.setattr("app.services.embedder.embed_batch", embed_batch)
     monkeypatch.setattr(settings, "llm_judge_enabled", False)
 
 

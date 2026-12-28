@@ -45,7 +45,7 @@
   at most about 32,000 characters of results, up from about 2,000.
 - **Long parsed text no longer times out.** A document whose parsed text passed about 64 KB failed
   with "Parsing time budget exhausted". Redacting emails now takes time proportional to the text
-  length, so one long unbroken string does not hold up other jobs.
+  length, where one long unbroken string could freeze the worker.
 - **A NUL character in a document's text or tables no longer fails a job.** It is removed from both.
   A NUL in the model's output still fails the job.
 - **Hybrid search returns equal scores in a fixed order.** The order of results with the same score
