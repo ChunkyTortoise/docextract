@@ -28,12 +28,21 @@
 
 - **Vector search covers whole documents.** Only the first 2,000 characters of a document were
   embedded, so an answer further down could not be found by meaning. The text is now embedded in
-  overlapping pieces, up to 200 per document, and a search returns each document once with the piece
-  that matches. The agent used to read the first 400 or 500 characters of a result; it now reads the
-  whole piece, after the first 300 characters of its document. Personal data is redacted before the
-  text is cut, so a number on a cut is caught too. Migration 016 lets a record have several
-  embeddings. Documents indexed earlier are not embedded again and are still found by their first
-  2,000 characters.
+  overlapping pieces, up to 200 per document (about 360,000 characters). Vector, keyword and hybrid
+  search return each record once with the text that matches. The agent's graph search can return
+  several hits for one record. With `PII_REDACTION_ENABLED` on, SSN, card, phone and email patterns
+  are redacted before the text is cut. It is off by default, and then the whole document's text, up to
+  the 200 pieces, goes to the embedding provider and into the stored pieces, where before it was the
+  first 2,000 characters. Migration 016 lets a record have several embeddings and must be applied
+  before the new worker or search code starts. Documents indexed earlier are not embedded again and
+  are still found by their first 2,000 characters.
+- **Answers send more text to the model.** The agent used to read the first 400 or 500 characters of
+  a result. Its evaluate, answer and synthesis steps now read the matching text whole, and for vector,
+  keyword and hybrid results the first 300 characters of the document too. The evaluation prompt holds
+  at most about 32,000 characters of results, up from about 2,000.
+- **Long parsed text no longer times out.** A document whose parsed text passed about 64 KB failed
+  with "Parsing time budget exhausted".
+- **A NUL character no longer fails a job.** NUL characters are removed from the parsed text.
 - **Hybrid search returns equal scores in a fixed order.** The order of results with the same score
   could change each time the service started.
 - **The answer key of the 72 lookup cases fits the schemas and the printed text.** All 72 were

@@ -90,6 +90,8 @@ is chance. That column needs a real embedding model.
 - An answer counts only when the whole sentence is in the text. `VTX-90417-K` was found, in a piece
   that ends before the sentence does.
 - No answer was generated, so nothing here says whether the agent answers correctly.
+- The script's tables have no HNSW index, so this measures exact search, not the approximate search
+  of a migrated database.
 
 ## Order of work
 
