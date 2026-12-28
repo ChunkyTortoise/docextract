@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import multiprocessing
 import os
+import signal
 import struct
 import time
 
@@ -53,6 +54,20 @@ _OK = "tests.unit.test_parse_runner:_ok_ingest"
 _SLOW = "tests.unit.test_parse_runner:_slow_ingest"
 _FAILING = "tests.unit.test_parse_runner:_failing_ingest"
 _CRASHING = "tests.unit.test_parse_runner:_crashing_ingest"
+
+
+@pytest.fixture
+def hard_time_limit():
+    """Fails a test that would otherwise wait for ever."""
+
+    def fail(signum, frame):
+        pytest.fail("still waiting after 30 s")
+
+    previous = signal.signal(signal.SIGALRM, fail)
+    signal.alarm(30)
+    yield
+    signal.alarm(0)
+    signal.signal(signal.SIGALRM, previous)
 
 
 class TestRunParseSubprocess:
@@ -145,7 +160,7 @@ class TestRunParseSubprocess:
         assert result.text == text
         assert multiprocessing.active_children() == []
 
-    def test_a_large_result_comes_back_without_a_deadline(self):
+    def test_a_large_result_comes_back_without_a_deadline(self, hard_time_limit):
         result = run_parse_subprocess(b"x" * 300_000, "text/plain", "big.txt")
 
         assert result.text == "x" * 300_000
