@@ -26,7 +26,7 @@
   questions the agent's hybrid search returned the answer text for 44, up from 34. Vector search
   alone found exact codes less often, 5 of 15 against 7. Stored text does not change. Documents
   indexed earlier keep their vectors, and vector search returns fewer of their early answers than
-  before. That includes `/records/search`, where hybrid mode only reorders what vector search found
+  before. `/records/search` depends on vector search in hybrid mode too
   ([results](docs/evidence/2026-12-28-search-format/README.md)).
 - **Shorter README with an animated hero.** It opens with what the service does and a link to the
   hosted demo. The full results table, evaluation detail and known limits moved to

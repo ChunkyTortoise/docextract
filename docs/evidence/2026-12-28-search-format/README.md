@@ -12,9 +12,10 @@ The stored text of a piece does not change. Only what is embedded does.
 
 **The hybrid numbers are for the agent's search.** It merges vector search with a keyword search over all
 records. `GET /records/search?mode=hybrid` works differently: it looks for keywords only in the records
-that vector search returned. It can change their order but cannot add a document, so for the documents
-found the vector rows apply to it. That route uses vector search unless a mode is given, and so do the
-Streamlit page and the MCP server.
+that vector search returned, so it cannot find a document that vector search missed. That route uses
+vector search unless a mode is given, and so do the Streamlit page and the MCP server. It returns
+records without a passage, so of the tables below only the vector rows for the right document say
+something about it.
 
 ## Result
 
@@ -79,8 +80,9 @@ say that the real title beats `title: none`. Only the first of the four is in th
 They keep the vectors of their plain text. Nothing embeds them again. New questions are in the new
 format, so for documents that were indexed in pieces the rows "only the question formatted" apply. The agent's hybrid
 search is better than before for them (39 against 34). Vector search is about the same in all (26
-against 24), but **returns fewer early answers, 12 against 17**. This is the search behind
-`/records/search` in vector and hybrid mode, the Streamlit page and the MCP server. A collection that holds both kinds of documents
+against 24), but **returns fewer early answers, 12 against 17**, and finds fewer of their
+documents, 15 against 19. `/records/search` depends on vector search in both vector and hybrid mode, and
+so do the Streamlit page and the MCP server. A collection that holds both kinds of documents
 has not been measured. Neither have new questions against the oldest documents, from before migration
 016, which have one vector of their first 2,000 characters. To embed a document in the new format, upload the file again with
 `?force=true`, which adds a second document and leaves the first in place.
