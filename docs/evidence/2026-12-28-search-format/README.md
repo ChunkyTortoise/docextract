@@ -10,6 +10,12 @@ text with a `task_type`. Since this change it sends:
 
 The stored text of a piece does not change. Only what is embedded does.
 
+**The hybrid numbers are for the agent's search.** It merges vector search with a keyword search over all
+records. `GET /records/search?mode=hybrid` works differently: it looks for keywords only in the records
+that vector search returned. It can change their order but cannot add a document, so for the documents
+found the vector rows apply to it. That route uses vector search unless a mode is given, and so do the
+Streamlit page and the MCP server.
+
 ## Result
 
 The [same 60 questions and 40 synthetic documents](../2026-12-28-search-index-gemini/README.md) as before,
@@ -71,9 +77,10 @@ say that the real title beats `title: none`. Only the first of the four is in th
 ## Documents indexed before this change
 
 They keep the vectors of their plain text. Nothing embeds them again. New questions are in the new
-format, so for documents that were indexed in pieces the rows "only the question formatted" apply. Hybrid search is better
-than before for them (39 against 34). Vector search alone is about the same in all (26 against 24),
-but **returns fewer early answers, 12 against 17**. A collection that holds both kinds of documents
+format, so for documents that were indexed in pieces the rows "only the question formatted" apply. The agent's hybrid
+search is better than before for them (39 against 34). Vector search is about the same in all (26
+against 24), but **returns fewer early answers, 12 against 17**. This is the search behind
+`/records/search` in vector and hybrid mode, the Streamlit page and the MCP server. A collection that holds both kinds of documents
 has not been measured. Neither have new questions against the oldest documents, from before migration
 016, which have one vector of their first 2,000 characters. To embed a document in the new format, upload the file again with
 `?force=true`, which adds a second document and leaves the first in place.
@@ -119,7 +126,8 @@ python scripts/eval_search_index.py \
 ```
 
 With `--live` and `GEMINI_API_KEY` it uses Gemini. That sends 838,100 characters in 240 requests and can
-cost money.
+cost money. The plain rows may then differ a little, because the script no longer sends the `task_type`
+and the preview name they were made with.
 
 - [results.json](results.json): Gemini, the rank of the right document and whether the text holds the
   answer, for every question and search.
