@@ -11,10 +11,10 @@ from app.services.chunker import split_for_index
 # Words that say how a question is asked, not what it is about. Words that can also name
 # something in a document ("may", "us", "it") are not listed.
 _FUNCTION_WORDS = frozenset(
-    "a about after all an and any are as at be been before being between but by can could did "
-    "do does for from had has have he her his how i if in into is its me my no not of on or our "
+    "a about after all an and any are as at be been before being between but by could did "
+    "do does for from had has have he her his how i if in into is its me my not of on or our "
     "she should so than that the their them then there these they this those to under was we "
-    "were what when where which who whom whose why will with would you your".split()
+    "were what when where which who whom whose why with would you your".split()
 )
 
 

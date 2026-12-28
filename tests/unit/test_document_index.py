@@ -378,6 +378,15 @@ def test_question_words_do_not_choose_the_passage():
     assert "indemnity cap" in best_passage("what is the indemnity cap", text)
 
 
+@pytest.mark.parametrize("word", ["will", "can", "no"])
+def test_a_word_that_can_name_something_chooses_the_passage(word):
+    from app.services.bm25 import best_passage
+
+    text = f"what is the {words(900)} {word} {words(100, 900)}"
+
+    assert f" {word} " in best_passage(f"what is the {word}", text)
+
+
 def test_a_question_of_only_function_words_still_picks_the_passage_that_has_them():
     from app.services.bm25 import best_passage
 
