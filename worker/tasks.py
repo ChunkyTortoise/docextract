@@ -203,8 +203,10 @@ async def _process(db: AsyncSession, redis: aioredis.Redis, job_id: str) -> dict
         raise ValueError(
             f"Parsing exceeded the {settings.parser_time_budget_seconds}s time budget"
         ) from e
-    # PostgreSQL refuses a NUL character in text, and the insert comes after the model calls.
-    extracted.text = extracted.text.replace("\x00", "")
+    # PostgreSQL refuses a NUL character in text and JSON, and the insert comes after the
+    # model calls.
+    extracted.text = _without_nul(extracted.text)
+    extracted.tables = _without_nul(extracted.tables)
 
     # 5. Classify -> CLASSIFYING
     await _update_job_status(db, redis, job, JobStatus.CLASSIFYING)
@@ -483,6 +485,17 @@ async def _process(db: AsyncSession, redis: aioredis.Redis, job_id: str) -> dict
             logger.warning("Webhook delivery enqueue failed for job %s: %s", job_id, exc)
 
     return {"status": job.status, "record_id": record_id, "document_type": doc_type}
+
+
+def _without_nul(value: Any) -> Any:
+    """*value* with NUL characters removed from every string in it, keys included."""
+    if isinstance(value, str):
+        return value.replace("\x00", "")
+    if isinstance(value, dict):
+        return {_without_nul(k): _without_nul(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_without_nul(item) for item in value]
+    return value
 
 
 async def _emit_page_events(

@@ -86,7 +86,9 @@ class Library:
         await self.db.commit()
         return job
 
-    async def upload(self, content: str, real_parser: bool = False) -> str:
+    async def upload(
+        self, content: str, real_parser: bool = False, tables: list[dict] | None = None
+    ) -> str:
         """Index *content* with the worker. Returns the document id."""
         from app.services.classifier import ClassificationResult
         from app.services.claude_extractor import ExtractionResult
@@ -98,7 +100,9 @@ class Library:
         storage.download.return_value = content.encode()
         parser = patch(
             "worker.tasks.run_parse_subprocess",
-            return_value=ExtractedContent(text=content, metadata={}, page_count=1),
+            return_value=ExtractedContent(
+                text=content, metadata={}, page_count=1, tables=tables or []
+            ),
         )
         with (
             patch("app.dependencies.get_storage", AsyncMock(return_value=storage)),
@@ -203,6 +207,20 @@ async def test_a_document_with_nul_characters_is_stored():
             QUERY, top_k=1, doc_ids=[document_id]
         )
         assert ANSWER in result.content
+
+
+async def test_a_document_with_nul_characters_in_its_tables_is_stored():
+    async with library() as shelf:
+        table = {"headers": ["na\x00me"], "rows": [["Hal\x00vorsen", None]], "page\x00": 1}
+
+        document_id = await shelf.upload(ANSWER, tables=[table])
+
+        stored = await shelf.db.scalar(
+            select(ExtractedRecord.extracted_data).where(
+                ExtractedRecord.document_id == uuid.UUID(document_id)
+            )
+        )
+        assert stored["tables"] == [{"headers": ["name"], "rows": [["Halvorsen", None]], "page": 1}]
 
 
 async def test_a_document_of_360_000_characters_is_parsed_and_searchable_to_the_end():
