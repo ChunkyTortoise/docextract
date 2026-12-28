@@ -22,6 +22,8 @@
 
 ### Fixed
 
+- **Deleting a processed document works.** It returned 500 after removing the stored file. It now
+  deletes the rows in one transaction, then the file, and returns 409 while a worker is on the document.
 - **The answer key of the 72 lookup cases fits the schemas and the printed text.** All 72 were
   checked and 63 changed. 45 keys used old
   field names, and others left out printed values. Every change is in

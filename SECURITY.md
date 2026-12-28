@@ -55,6 +55,7 @@ Open a private GitHub Security Advisory at [github.com/ChunkyTortoise/docextract
 - `pii_redaction_enabled` defaults to **off** (a deployment decision). When enabled, the worker redacts record fields and raw text before persistence.
 - Webhook payloads contain extracted record data. Deliveries are signed with HMAC-SHA256; signing secrets are encrypted at rest with AES-GCM when `AES_KEY` is set.
 - No automatic data retention or deletion is implemented. Older docs mentioned `DATA_RETENTION_DAYS` and `STORE_DOCUMENTS`; those have no implementation. Enforce retention at the database and storage layer.
+- `DELETE /api/v1/documents/{document_id}` removes the document, its jobs, extracted records, embeddings, validation errors, corrections and feedback, then the stored file. It returns 409 while the document is being processed. It keeps audit log rows (a reviewed record's entries include the corrected values) and quality scores. With `graph_retrieval_enabled`, the text stays in the graph store file, though search no longer returns it. Database backups and external traces are not touched. If removing the file fails, its path is logged.
 
 ## Known limitations (internal audit, 2026-09-23)
 
