@@ -576,3 +576,64 @@ def test_pdf_that_never_validates_is_an_error_not_a_difference(
     assert "no valid answer" in error
     assert "raw answer" not in error
     assert not out.exists()
+
+
+def test_same_line_amount_with_other_units_is_checked_by_hand():
+    result = run(
+        [item("CN-3", "Candle, box of 12", qty=120, price=3)],
+        [item("CN-3", "Candle, box of 12", qty=10, price=36)],
+    )
+
+    assert statuses(result) == [Status.CHECK]
+    assert str(result.extra_billed) == "0.00"
+    assert "may count in different units" in result.lines[0].note
+
+
+@pytest.mark.parametrize(
+    "invoiced, ordered",
+    [
+        ({"qty": 12, "price": 11}, {"qty": 10, "price": 10}),
+        ({"qty": 12, "price": 11, "total": 0}, {"qty": 10, "price": 10, "total": 0}),
+    ],
+    ids=["different amounts", "zero amounts"],
+)
+def test_same_line_amount_rule_leaves_real_differences_alone(invoiced, ordered):
+    result = run([item("A", "Bolt", **invoiced)], [item("A", "Bolt", **ordered)])
+
+    assert statuses(result) == [Status.PRICE_AND_QUANTITY]
+
+
+def _document_rows(tmp_path, monkeypatch, **invoice_doubts):
+    """Compare the sample PDFs with a faked extractor that doubts the invoice."""
+    from app.services import claude_extractor
+    from scripts import compare_invoice_po
+
+    async def fake_extract(text, doc_type, *args, **kwargs):
+        data = json.loads((SAMPLES / f"{doc_type}.json").read_text())
+        doubts = invoice_doubts if doc_type == "invoice" else {}
+        return claude_extractor.ExtractionResult(data=data, confidence=1.0, **doubts)
+
+    monkeypatch.setattr(claude_extractor, "extract", fake_extract)
+    for name in ("invoice", "purchase_order"):
+        _pdf(tmp_path / f"{name}.pdf", f"Sample {name} for Example Wholesale Co, cotton twill")
+    out = tmp_path / "out.csv"
+    argv = ["compare", str(tmp_path / "invoice.pdf"), str(tmp_path / "purchase_order.pdf")]
+    monkeypatch.setattr(sys, "argv", [*argv, "--out", str(out)])
+
+    assert compare_invoice_po.main() == 1
+    rows = csv.DictReader(io.StringIO(out.read_text(encoding="utf-8-sig")))
+    return [row["note"] for row in rows if row["result"] == "check the document"]
+
+
+def test_review_note_reaches_the_result(tmp_path, monkeypatch):
+    notes = ["correction was cut off, first answer kept", "a second note"]
+
+    rows = _document_rows(tmp_path, monkeypatch, review_notes=notes)
+
+    assert [f"invoice.pdf: {note}" for note in notes] == [r for r in rows if "invoice.pdf" in r]
+
+
+def test_validation_error_reaches_the_result(tmp_path, monkeypatch):
+    rows = _document_rows(tmp_path, monkeypatch, validation_errors=["removed unknown key 'x'"])
+
+    assert "invoice.pdf: removed unknown key 'x'" in rows

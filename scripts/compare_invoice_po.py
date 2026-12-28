@@ -50,7 +50,10 @@ async def _extract_pdf(path: Path, doc_type: str) -> tuple[dict, list[str]]:
             f"{path.name}: could not be read as the {doc_type.replace('_', ' ')}: "
             f"the extracted data did not fit the schema ({reasons})"
         )
-    warnings = []
+    # The extractor's own doubts: a correction it did not apply, a key it removed.
+    warnings = [
+        f"{path.name}: {text}" for text in [*result.validation_errors, *result.review_notes]
+    ]
     limit = prompt_config.params.extract_text_limit
     if content.metadata.get("truncated") or len(content.text) > limit:
         warnings.append(f"{path.name} is too long to read in full, so lines may be missing")

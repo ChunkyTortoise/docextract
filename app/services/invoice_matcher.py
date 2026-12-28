@@ -254,6 +254,10 @@ def _compare_pair(inv: _Line, po: _Line, matched_by: str, tolerance: Decimal) ->
         quantity_differs = inv.quantity != po.quantity
         if inv.quantity < po.quantity:
             notes.append("billed less than ordered, possibly a part shipment")
+    # Both differ but the money agrees: 10 cases at 36 and 120 pieces at 3 are both 360.
+    if price_differs and quantity_differs and inv.amount and inv.amount == po.amount:
+        undecided = True
+        notes.append("same line amount, so the two documents may count in different units")
 
     if undecided:
         status = Status.CHECK

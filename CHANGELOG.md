@@ -8,6 +8,9 @@
   and missing-line differences as CSV, from extracted JSON or from PDFs. It never approves an
   invoice, and undecided invoice lines are marked for a person, including one item code with
   conflicting sizes or descriptions. A PDF that cannot be read into the schema is an error (exit 2).
+  Lines whose price and quantity differ but whose line amounts are equal are marked for a person, as
+  the two documents may count in different units, and notes left by the reader of a PDF are listed
+  as warnings.
 - **Search measured with Gemini embeddings.** The same 60 questions, asked once with the production
   embedder. Hybrid search found the right document in the first 3 results for 48 of 60, against 45
   with the old index, and returned the text of 6 of 20 late answers, against none
