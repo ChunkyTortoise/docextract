@@ -100,7 +100,7 @@ On Windows, use `.venv-demo\Scripts\python`. [DEMO.md](DEMO.md) walks through ea
 python scripts/compare_invoice_po.py examples/invoice_po/invoice.json examples/invoice_po/purchase_order.json --out result.csv
 ```
 
-Its accuracy on real PDFs has not been measured.
+Its accuracy on real PDFs has not been measured. To see the result as one page, open [`examples/invoice_po/demo.html`](examples/invoice_po/demo.html) in a browser.
 
 ### Run the full stack (needs API keys)
 
