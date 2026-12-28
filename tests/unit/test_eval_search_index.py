@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import json
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
+from app.services import embedder
 from scripts import eval_search_index as measure
 
 
@@ -52,3 +54,42 @@ def test_other_databases_are_refused(monkeypatch, capsys, url):
 
     assert measure.main() == 2
     assert "Refusing" in capsys.readouterr().out
+
+
+async def test_the_measurement_embeds_the_texts_the_app_embeds(monkeypatch):
+    sent: list[str] = []
+
+    async def record(contents, db, max_wait, deadline=None):
+        vectors, waited = await measure._stand_in(contents, db, max_wait, deadline)
+        sent.extend(c if isinstance(c, str) else c.parts[0].text for c in contents)
+        return vectors, waited
+
+    monkeypatch.setattr(embedder, "_embed_content", record)
+    db = MagicMock(execute=AsyncMock(), flush=AsyncMock())
+
+    await measure._index(db, {"lease": ["one", "two"]}, {"lease": "Lease of A"})
+    await embedder.embed("who pays?")
+
+    assert sent == [
+        "title: Lease of A | text: one",
+        "title: Lease of A | text: two",
+        "task: search result | query: who pays?",
+    ]
+    assert [call.args[0].content_text for call in db.add.call_args_list] == ["one", "two"]
+
+
+async def test_the_rows_from_before_embed_plain_text(monkeypatch):
+    sent: list[str] = []
+
+    async def record(contents, db, max_wait, deadline=None):
+        sent.extend(c if isinstance(c, str) else c.parts[0].text for c in contents)
+        return [[0.0]] * len(contents), 0.0
+
+    monkeypatch.setattr(embedder, "_embed_content", record)
+
+    await measure._index(MagicMock(execute=AsyncMock(), flush=AsyncMock()), {"lease": ["one"]})
+    with measure._plain_questions():
+        await embedder.embed("who pays?")
+    await embedder.embed("who pays?")
+
+    assert sent == ["one", "who pays?", "task: search result | query: who pays?"]

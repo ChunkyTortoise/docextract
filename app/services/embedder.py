@@ -22,12 +22,26 @@ logger = logging.getLogger(__name__)
 
 EMBEDDING_MODEL = "gemini-embedding-2"
 OUTPUT_DIM = 768
-MAX_CHARS = 2048
+# Longest text sent, format included. A piece of 2,000 characters with a title of 150 has 2,166.
+MAX_CHARS = 2200
 # Texts in one request. The live API accepted 100 on 2026-12-28, about 200,000 characters.
 MAX_BATCH = 100
 # Longest wait for the rate limit, for all the requests of one document together. A per-minute
 # quota is free again within 60 seconds. The worker also passes the time its job must be done.
 MAX_WAIT_SECONDS = 90.0
+
+
+# gemini-embedding-2 has no task_type. It reads the task from the text, in these two formats
+# (https://ai.google.dev/gemini-api/docs/embeddings). A question and the pieces it is compared
+# with need both: docs/evidence/2026-12-28-search-format has the measurements.
+def format_question(question: str) -> str:
+    """What is embedded for a search question."""
+    return f"task: search result | query: {question}"
+
+
+def format_piece(title: str, piece: str) -> str:
+    """What is embedded for a piece of a document. The plain piece is what is stored."""
+    return f"title: {title} | text: {piece}"
 
 
 @lru_cache(maxsize=1)
@@ -71,7 +85,6 @@ async def _embed_content(
                     model=EMBEDDING_MODEL,
                     contents=contents,
                     config=genai_types.EmbedContentConfig(
-                        task_type="RETRIEVAL_DOCUMENT",
                         output_dimensionality=OUTPUT_DIM,
                     ),
                 )
@@ -88,15 +101,15 @@ async def _embed_content(
         attempt += 1
 
 
-async def embed(text: str, db: AsyncSession | None = None) -> list[float]:
-    """Embed a single text string.
+async def embed(question: str, db: AsyncSession | None = None) -> list[float]:
+    """Embed a search question. Documents go through embed_batch, in another format.
 
     A search calls this while someone waits for the answer, so a refusal is raised at once.
 
     Returns:
         768-dimensional float vector
     """
-    vectors, _ = await _embed_content([text[:MAX_CHARS]], db, max_wait=0)
+    vectors, _ = await _embed_content([format_question(question)[:MAX_CHARS]], db, max_wait=0)
     return vectors[0]
 
 
@@ -104,6 +117,8 @@ async def embed_batch(
     texts: list[str], db: AsyncSession | None = None, deadline: float | None = None
 ) -> list[list[float]]:
     """Embed each text on its own, with one request per MAX_BATCH texts.
+
+    The texts are sent as they are. Pieces of a document go through format_piece first.
 
     Waits up to MAX_WAIT_SECONDS in all when the rate limit refuses a request: the caller has
     already paid for the extraction, and starting the job again would pay for it again. No wait

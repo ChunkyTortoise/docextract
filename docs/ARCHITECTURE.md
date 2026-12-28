@@ -107,6 +107,9 @@ graph TB
 6. Embed           gemini-embedding-2 (768-dim)
                    The whole text, in pieces of up to 2,000 characters
                    that overlap by about 200, one row per piece
+                   Each is embedded as "title: {opening} | text: {piece}". The
+                   opening is the first 150 characters of the stored text. The
+                   row keeps the plain piece
                    SSN, card, phone and email patterns are redacted first only when
                    PII_REDACTION_ENABLED is on. The redacted text still goes to
                    the embedding provider. When it is off, the whole text, up to
@@ -131,7 +134,8 @@ graph TB
 ### Search Pipeline
 
 ```
-Query text → Gemini embedding (768-dim)
+Query text → "task: search result | query: {question}"
+          → Gemini embedding (768-dim)
           → pgvector HNSW cosine similarity, nearest piece of each record
           → Optional: hybrid BM25 + vector RRF fusion (?mode=hybrid)
           → Return top-k results with similarity scores

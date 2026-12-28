@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Search over whole documents, their first 2,000 characters, and keywords, compared.
 
+The row "whole document, title and question format" is what the app does now. The other vector and
+hybrid rows are earlier versions of the index, and an old index asked by the current app.
+
 Builds synthetic documents of about 8,000 characters (evals/search_index), stores them in an
 empty PostgreSQL database and asks 60 labelled questions through the search code the agent
 uses (app/services/rag_tools.py). The answer to each question stands early, in the middle or
@@ -20,20 +23,22 @@ machine, be named docextract_test*, have the pgvector extension available and ho
 Without --database-url only the labels are checked.
 
 With --live the app's own Gemini embedder is used instead. That needs GEMINI_API_KEY, sends the
-synthetic documents to Google and can cost money: about 440,000 characters in 140 requests. On the
-free tier it waits for the per-minute limit and takes about 5 minutes.
+synthetic documents to Google and can cost money: about 840,000 characters in 240 requests. On the
+free tier it waits for the per-minute limit. 440,000 characters took about 5 minutes.
 """
 
 from __future__ import annotations
 
 import argparse
 import asyncio
+import contextlib
 import json
 import logging
 import random
 import re
 import sys
 import uuid
+from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -53,7 +58,7 @@ from app.models.embedding import DocumentEmbedding  # noqa: E402
 from app.models.job import ExtractionJob  # noqa: E402
 from app.models.record import ExtractedRecord  # noqa: E402
 from app.services import embedder  # noqa: E402
-from app.services.chunker import split_for_index  # noqa: E402
+from app.services.chunker import split_for_index, title_for_index  # noqa: E402
 from app.services.rag_tools import RagTools  # noqa: E402
 
 DATA = REPO / "evals" / "search_index"
@@ -122,25 +127,40 @@ def check_labels(texts: dict[str, str], queries: list[dict[str, str]]) -> list[s
     return problems
 
 
-async def _embed_batch(texts: list[str], db: Any = None) -> list[list[float]]:
-    return _vectorizer.transform(texts).toarray().tolist()
+# Both take the place of embedder._embed_content, below the app's own formatting of the text.
+async def _stand_in(
+    contents: list, db: Any, max_wait: float, deadline: float | None = None
+) -> tuple[list[list[float]], float]:
+    texts = [c if isinstance(c, str) else c.parts[0].text for c in contents]
+    return _vectorizer.transform(texts).toarray().tolist(), 0.0
 
 
-async def _embed(text: str, db: Any = None) -> list[float]:
-    return (await _embed_batch([text]))[0]
-
-
+_send = embedder._embed_content
 _live_questions: dict[str, list[float]] = {}
 
 
-async def _embed_live(text: str, db: Any = None) -> list[float]:
-    """The app's embedder for one question. It waits for the rate limit and asks once."""
-    if text not in _live_questions:
-        vectors, _ = await embedder._embed_content(
-            [text[: embedder.MAX_CHARS]], None, embedder.MAX_WAIT_SECONDS
-        )
-        _live_questions[text] = vectors[0]
-    return _live_questions[text]
+async def _send_live(
+    contents: list, db: Any, max_wait: float, deadline: float | None = None
+) -> tuple[list[list[float]], float]:
+    """Gemini. A question waits for the rate limit too, and is sent once."""
+    if not isinstance(contents[0], str):
+        return await _send(contents, db, max_wait, deadline)
+    (question,) = contents
+    if question not in _live_questions:
+        vectors, _ = await _send(contents, db, embedder.MAX_WAIT_SECONDS)
+        _live_questions[question] = vectors[0]
+    return [_live_questions[question]], 0.0
+
+
+@contextlib.contextmanager
+def _plain_questions() -> Iterator[None]:
+    """Questions without the search format, as the app sent them before."""
+    current = embedder.format_question
+    embedder.format_question = lambda question: question  # type: ignore[assignment]
+    try:
+        yield
+    finally:
+        embedder.format_question = current
 
 
 def _no_network() -> None:
@@ -185,11 +205,14 @@ async def _store(db: AsyncSession, texts: dict[str, str]) -> None:
     await db.flush()
 
 
-async def _index(db: AsyncSession, pieces: dict[str, list[str]]) -> None:
-    """Replace the index with *pieces* of text by document."""
+async def _index(
+    db: AsyncSession, pieces: dict[str, list[str]], titles: dict[str, str] | None = None
+) -> None:
+    """Replace the index with *pieces* of text by document, embedded with *titles* if given."""
     await db.execute(delete(DocumentEmbedding))
     for name, chunks in pieces.items():
-        vectors = await embedder.embed_batch(chunks)
+        inputs = [embedder.format_piece(titles[name], c) for c in chunks] if titles else chunks
+        vectors = await embedder.embed_batch(inputs)
         for number, (chunk, vector) in enumerate(zip(chunks, vectors, strict=True)):
             db.add(
                 DocumentEmbedding(
@@ -220,10 +243,8 @@ async def run(
     database_url: str, queries: list[dict[str, str]], texts: dict[str, str], live: bool = False
 ) -> dict:
     """Every way of searching, in one transaction that is rolled back."""
-    if live:
-        embedder.embed = _embed_live  # type: ignore[assignment]
-    else:
-        embedder.embed, embedder.embed_batch = _embed, _embed_batch  # type: ignore[assignment]
+    embedder._embed_content = _send_live if live else _stand_in  # type: ignore[assignment]
+    if not live:
         embedder._get_client = _no_network  # type: ignore[assignment]
 
     engine = create_async_engine(database_url)
@@ -241,13 +262,20 @@ async def run(
                 tools = RagTools(db=db)
                 await _store(db, texts)
                 results["Keyword"] = await _ask(tools.search_bm25, queries)
-                for label, pieces in (
-                    ("first 2,000 characters", {n: [t[:2000]] for n, t in texts.items()}),
-                    ("whole document", {n: split_for_index(t) for n, t in texts.items()}),
-                ):
-                    await _index(db, pieces)
+                whole = {n: split_for_index(t) for n, t in texts.items()}
+
+                async def ask(label: str) -> None:
                     results[f"Vector, {label}"] = await _ask(tools.search_vectors, queries)
                     results[f"Hybrid, {label}"] = await _ask(tools.search_hybrid, queries)
+
+                with _plain_questions():
+                    await _index(db, {n: [t[:2000]] for n, t in texts.items()})
+                    await ask("first 2,000 characters")
+                    await _index(db, whole)
+                    await ask("whole document")
+                await ask("whole document, question format only")
+                await _index(db, whole, {n: title_for_index(t) for n, t in texts.items()})
+                await ask("whole document, title and question format")
 
                 # Not something the app does: what the cut of raw_text costs keyword search.
                 for name, text in texts.items():

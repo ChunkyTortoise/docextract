@@ -105,7 +105,8 @@ totals stayed the same. Three runs after that gave identical files.
 ## Reproduce
 
 About 7 seconds, on an empty local database with pgvector. Recorded on PostgreSQL 18.7 with pgvector
-0.8.7. Everything runs in one transaction that is rolled back.
+0.8.7. Everything runs in one transaction that is rolled back. Since 2026-12-28 the script also prints
+rows for the [current text format](../2026-12-28-search-format/README.md). The rows here do not change.
 
 ```bash
 createdb docextract_test_search
