@@ -39,7 +39,7 @@ Each JSONL authoring file opens with one `_meta` row at version `2.0.0`. Removin
 
 ## Retrieval measures are separate
 
-Retrieval recall is the fraction of required ground-truth information present in the retrieved contexts for a retrieval query. Its population must be a specified set of queries with ground truth and captured retrieved contexts. Retrieval recall is unmeasured in the committed tree because there is no committed enabled judge run containing query-level ground truth, retrieved contexts, scores, and an aggregate over a declared population.
+Retrieval recall is the fraction of required ground-truth information present in the retrieved contexts for a retrieval query. Its population must be a specified set of queries with ground truth and captured retrieved contexts. Retrieval recall with the production embedder is unmeasured in the committed tree because there is no committed enabled judge run containing query-level ground truth, retrieved contexts, scores, and an aggregate over a declared population. One [offline run](evidence/2026-12-27-search-index/README.md) asks 60 labelled questions about 40 synthetic documents through the search code of the app. It uses a word count in place of the Gemini embeddings, so it shows how much of a document the index reaches and not how good production search is.
 
 Support, called faithfulness in the evaluator, is the fraction of answer claims supported by retrieved contexts. Its population must be answers paired with the contexts used to produce them. Support is unmeasured in the committed tree because there is no committed enabled judge run containing claim decisions, source contexts, scores, and an aggregate over a declared answer population.
 

@@ -12,7 +12,6 @@ from app.auth.middleware import get_api_key, require_roles
 from app.config import settings
 from app.dependencies import get_db
 from app.models.api_key import APIKey
-from app.models.embedding import DocumentEmbedding
 from app.models.record import ExtractedRecord
 from app.schemas.requests import ReviewRequest
 from app.schemas.responses import PaginatedRecords, record_item_from_db
@@ -83,6 +82,7 @@ async def search_records(
     """
     from app.services.bm25 import build_index, search_bm25
     from app.services.embedder import embed
+    from app.services.vector_search import nearest_records
 
     if mode == "graph":
         if not settings.graph_retrieval_enabled:
@@ -140,17 +140,9 @@ async def search_records(
 
     # Vector search (used for both vector and hybrid modes)
     query_vector = await embed(q)
-    stmt = (
-        select(
-            ExtractedRecord,
-            DocumentEmbedding.embedding.cosine_distance(query_vector).label("distance"),
-        )
-        .join(DocumentEmbedding, DocumentEmbedding.record_id == ExtractedRecord.id)
-        .order_by("distance")
-        .limit(limit)
-    )
-    result = await db.execute(stmt)
-    rows = result.all()
+    rows = [
+        (record, distance) for record, _, distance in await nearest_records(db, query_vector, limit)
+    ]
 
     if mode == "vector" or not rows:
         return [

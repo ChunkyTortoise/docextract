@@ -39,7 +39,7 @@ async def process_document(ctx: dict[str, Any], job_id: str) -> dict[str, Any]:
     6. Claude extraction (two-pass)
     7. Validate business rules
     8. Store validation errors
-    9. Create embedding
+    9. Embed the text in pieces
     10. Store record to DB
     11. Update job -> COMPLETED or NEEDS_REVIEW
     12. Schedule webhook delivery as a deferred ARQ job
@@ -134,9 +134,10 @@ async def _process(db: AsyncSession, redis: aioredis.Redis, job_id: str) -> dict
     from app.models.record import ExtractedRecord
     from app.models.validation_error import ValidationError as ValidationErrorModel
     from app.schemas.document_types import DOCUMENT_TYPE_MAP
+    from app.services.chunker import index_spans
     from app.services.classifier import classify
     from app.services.claude_extractor import extract
-    from app.services.embedder import embed
+    from app.services.embedder import embed_batch
     from app.services.ingestion import UnsupportedMimeType
     from app.services.pii_sanitizer import redact_pii
     from app.services.validator import ErrorSeverity, ValidationResult, validate
@@ -202,6 +203,10 @@ async def _process(db: AsyncSession, redis: aioredis.Redis, job_id: str) -> dict
         raise ValueError(
             f"Parsing exceeded the {settings.parser_time_budget_seconds}s time budget"
         ) from e
+    # PostgreSQL refuses a NUL character in text and JSON, and the insert comes after the
+    # model calls.
+    extracted.text = _without_nul(extracted.text)
+    extracted.tables = _without_nul(extracted.tables)
 
     # 5. Classify -> CLASSIFYING
     await _update_job_status(db, redis, job, JobStatus.CLASSIFYING)
@@ -261,12 +266,19 @@ async def _process(db: AsyncSession, redis: aioredis.Redis, job_id: str) -> dict
 
     # 8. Embed -> EMBEDDING
     await _update_job_status(db, redis, job, JobStatus.EMBEDDING)
-    embedding_text = extracted.text[:2000]
-    graph_text = extracted.text
+    # Redact the whole text before it is cut anywhere: half a number is not recognized.
+    stored_text = extracted.text
     if settings.pii_redaction_enabled:
-        embedding_text = redact_pii(embedding_text)
-        graph_text = redact_pii(graph_text)
-    embedding_vector = await embed(embedding_text, db=db)
+        stored_text = redact_pii(stored_text)
+    spans = index_spans(stored_text)
+    if len(spans) > settings.embedding_max_chunks:
+        spans = spans[: settings.embedding_max_chunks]
+        job.stage_detail = (
+            f"Vector search covers the first {spans[-1][1]:,} of {len(stored_text):,} characters"
+        )
+        logger.warning("Job %s: %s", job_id, job.stage_detail)
+    chunks = [stored_text[start:end] for start, end in spans]
+    vectors = await embed_batch(chunks, db=db)
 
     # 9. Store record
     record_id = str(uuid.uuid4())
@@ -312,10 +324,8 @@ async def _process(db: AsyncSession, redis: aioredis.Redis, job_id: str) -> dict
             ],
         }
 
-    raw_text = extracted.text[:5000]
     if settings.pii_redaction_enabled:
         record_data = redact_pii(record_data)
-        raw_text = redact_pii(raw_text)
 
     record = ExtractedRecord(
         id=record_id,
@@ -323,7 +333,7 @@ async def _process(db: AsyncSession, redis: aioredis.Redis, job_id: str) -> dict
         document_id=job.document_id,
         document_type=doc_type,
         extracted_data=record_data,
-        raw_text=raw_text,
+        raw_text=stored_text[:5000],
         confidence_score=extraction_result.confidence,
         needs_review=validation_result.needs_review,
         validation_status=(
@@ -384,15 +394,17 @@ async def _process(db: AsyncSession, redis: aioredis.Redis, job_id: str) -> dict
                 )
             )
 
-    # Store embedding
-    db.add(
-        DocumentEmbedding(
-            id=str(uuid.uuid4()),
-            record_id=record.id,
-            content_text=embedding_text,
-            embedding=embedding_vector,
+    # Store embeddings
+    for index, (chunk, vector) in enumerate(zip(chunks, vectors, strict=True)):
+        db.add(
+            DocumentEmbedding(
+                id=str(uuid.uuid4()),
+                record_id=record.id,
+                chunk_index=index,
+                content_text=chunk,
+                embedding=vector,
+            )
         )
-    )
 
     # 10. Complete job
     now = datetime.now(UTC)
@@ -412,7 +424,7 @@ async def _process(db: AsyncSession, redis: aioredis.Redis, job_id: str) -> dict
         try:
             from app.services.graph_rag.store import index_document
 
-            index_document(str(record.id), graph_text)
+            index_document(str(record.id), stored_text)
         except Exception as exc:
             logger.warning("Graph index failed for record %s: %s", record.id, exc)
 
@@ -473,6 +485,17 @@ async def _process(db: AsyncSession, redis: aioredis.Redis, job_id: str) -> dict
             logger.warning("Webhook delivery enqueue failed for job %s: %s", job_id, exc)
 
     return {"status": job.status, "record_id": record_id, "document_type": doc_type}
+
+
+def _without_nul(value: Any) -> Any:
+    """*value* with NUL characters removed from every string in it, keys included."""
+    if isinstance(value, str):
+        return value.replace("\x00", "")
+    if isinstance(value, dict):
+        return {_without_nul(k): _without_nul(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_without_nul(item) for item in value]
+    return value
 
 
 async def _emit_page_events(

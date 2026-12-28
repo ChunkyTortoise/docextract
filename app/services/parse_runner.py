@@ -10,10 +10,15 @@ import asyncio
 import importlib
 import inspect
 import multiprocessing
+import threading
 import time
+from multiprocessing.connection import wait
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from multiprocessing.connection import Connection
+    from multiprocessing.context import SpawnProcess
+
     from app.services.pdf_extractor import ExtractedContent
 
 # Dotted "module:callable" so the target stays picklable across the spawn
@@ -56,6 +61,37 @@ def _parse_child(
         conn.close()
 
 
+def _seconds_left(deadline: float | None) -> float | None:
+    return None if deadline is None else max(0.0, deadline - time.monotonic())
+
+
+def _receive(proc: SpawnProcess, conn: Connection, deadline: float | None):
+    """What the child sent, or None when it ended without sending a whole message.
+
+    A large message only gets through while the parent reads it, so this runs before
+    the join. A child that stops half way through is killed at the deadline, which
+    ends the read.
+    """
+    if not wait([conn, proc.sentinel], _seconds_left(deadline)):
+        raise TimeoutError("Parsing time budget exhausted")
+    if not conn.poll():
+        return None
+    watchdog = None
+    if deadline is not None:
+        watchdog = threading.Timer(max(0.0, deadline - time.monotonic()), proc.kill)
+        watchdog.start()
+    try:
+        return conn.recv()
+    except (EOFError, OSError):
+        if _seconds_left(deadline) == 0.0:
+            raise TimeoutError("Parsing time budget exhausted") from None
+        return None
+    finally:
+        if watchdog is not None:
+            watchdog.cancel()
+            watchdog.join()
+
+
 def run_parse_subprocess(
     file_bytes: bytes,
     mime_type: str,
@@ -70,7 +106,7 @@ def run_parse_subprocess(
     The monotonic clock is system-wide (CLOCK_MONOTONIC on Linux,
     mach_absolute_time on macOS), so the value is valid across the spawn
     boundary; re-anchoring a relative budget in the child would silently
-    extend the deadline by the spawn and import latency. The parent join is
+    extend the deadline by the spawn and import latency. The parent is
     authoritative: when the budget elapses the child is killed regardless of
     cooperation, so an unresponsive parser cannot outlive its budget.
     """
@@ -90,22 +126,18 @@ def run_parse_subprocess(
     )
     proc.start()
     send_conn.close()
-    # Measure the remaining budget after start() so spawn latency is charged
-    # against the deadline rather than added on top of it.
-    remaining = None if deadline is None else max(0.0, deadline - time.monotonic())
-    proc.join(remaining)
-    if proc.is_alive():
-        proc.kill()
-        proc.join(_KILL_GRACE_SECONDS)
+    try:
+        # The remaining budget is measured after start(), so spawn latency is charged
+        # against the deadline rather than added on top of it.
+        payload = _receive(proc, recv_conn, deadline)
+        proc.join(_seconds_left(deadline))
+        if proc.is_alive():
+            raise TimeoutError("Parsing time budget exhausted")
+    finally:
+        if proc.is_alive():
+            proc.kill()
+            proc.join(_KILL_GRACE_SECONDS)
         recv_conn.close()
-        raise TimeoutError("Parsing time budget exhausted")
-    payload = None
-    if recv_conn.poll():
-        try:
-            payload = recv_conn.recv()
-        except EOFError:
-            payload = None
-    recv_conn.close()
     if payload is None:
         raise ParseSubprocessError(
             f"parse subprocess exited with code {proc.exitcode} without a result"

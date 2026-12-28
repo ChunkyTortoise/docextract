@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING
 from pydantic import BaseModel
 
 from app.services.llm_response import text_of, thinking_kwargs
-from app.services.rag_tools import RagTools
+from app.services.rag_tools import RagTools, prompt_text
 
 if TYPE_CHECKING:
     from app.services.model_router import ModelRouter
@@ -95,7 +95,7 @@ class MultiDocSynthesizer:
                         passages_found=0,
                     )
 
-                context = "\n\n".join(f"[{i + 1}] {r.content[:500]}" for i, r in enumerate(results))
+                context = "\n\n".join(f"[{i + 1}] {prompt_text(r)}" for i, r in enumerate(results))
                 prompt = (
                     f"Question: {question}\n\n"
                     f"Document excerpts:\n{context}\n\n"

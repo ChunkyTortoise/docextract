@@ -1,0 +1,1985 @@
+{
+ "k": 3,
+ "queries": [
+  {
+   "document": "lease-1",
+   "position": "early",
+   "kind": "exact",
+   "question": "What is HL-14-B7?",
+   "answer": "Parking bay code HL-14-B7 belongs to this home.",
+   "results": {
+    "Keyword": {
+     "rank": 1,
+     "answer": true
+    },
+    "Vector, first 2,000 characters": {
+     "rank": 1,
+     "answer": true
+    },
+    "Hybrid, first 2,000 characters": {
+     "rank": 1,
+     "answer": true
+    },
+    "Vector, whole document": {
+     "rank": 1,
+     "answer": true
+    },
+    "Hybrid, whole document": {
+     "rank": 1,
+     "answer": true
+    },
+    "Keyword, if it read the whole text": {
+     "rank": 1,
+     "answer": true
+    }
+   }
+  },
+  {
+   "document": "lease-2",
+   "position": "early",
+   "kind": "plain",
+   "question": "Is the garden shed included, and who looks after the lawn?",
+   "answer": "The garden shed is included and the tenant looks after the lawn.",
+   "results": {
+    "Keyword": {
+     "rank": 1,
+     "answer": true
+    },
+    "Vector, first 2,000 characters": {
+     "rank": 1,
+     "answer": true
+    },
+    "Hybrid, first 2,000 characters": {
+     "rank": 1,
+     "answer": true
+    },
+    "Vector, whole document": {
+     "rank": 1,
+     "answer": true
+    },
+    "Hybrid, whole document": {
+     "rank": 1,
+     "answer": true
+    },
+    "Keyword, if it read the whole text": {
+     "rank": 1,
+     "answer": true
+    }
+   }
+  },
+  {
+   "document": "lease-3",
+   "position": "early",
+   "kind": "paraphrase",
+   "question": "When does the renter pay for warming the flat?",
+   "answer": "Heating costs are settled every spring from the meter in the hallway.",
+   "results": {
+    "Keyword": {
+     "rank": null,
+     "answer": false
+    },
+    "Vector, first 2,000 characters": {
+     "rank": null,
+     "answer": false
+    },
+    "Hybrid, first 2,000 characters": {
+     "rank": null,
+     "answer": false
+    },
+    "Vector, whole document": {
+     "rank": null,
+     "answer": false
+    },
+    "Hybrid, whole document": {
+     "rank": null,
+     "answer": false
+    },
+    "Keyword, if it read the whole text": {
+     "rank": null,
+     "answer": false
+    }
+   }
+  },
+  {
+   "document": "lease-4",
+   "position": "early",
+   "kind": "named",
+   "question": "What is the security deposit of Tobias Achterberg?",
+   "answer": "The security deposit is 2,975 dollars.",
+   "results": {
+    "Keyword": {
+     "rank": 1,
+     "answer": true
+    },
+    "Vector, first 2,000 characters": {
+     "rank": 1,
+     "answer": true
+    },
+    "Hybrid, first 2,000 characters": {
+     "rank": 1,
+     "answer": true
+    },
+    "Vector, whole document": {
+     "rank": 1,
+     "answer": true
+    },
+    "Hybrid, whole document": {
+     "rank": 1,
+     "answer": true
+    },
+    "Keyword, if it read the whole text": {
+     "rank": 1,
+     "answer": true
+    }
+   }
+  },
+  {
+   "document": "lease-1",
+   "position": "middle",
+   "kind": "plain",
+   "question": "With whom is the storage room in the basement shared?",
+   "answer": "The storage room in the basement is shared with the neighbour on the second floor.",
+   "results": {
+    "Keyword": {
+     "rank": 1,
+     "answer": true
+    },
+    "Vector, first 2,000 characters": {
+     "rank": null,
+     "answer": false
+    },
+    "Hybrid, first 2,000 characters": {
+     "rank": 3,
+     "answer": true
+    },
+    "Vector, whole document": {
+     "rank": 2,
+     "answer": true
+    },
+    "Hybrid, whole document": {
+     "rank": 1,
+     "answer": true
+    },
+    "Keyword, if it read the whole text": {
+     "rank": 1,
+     "answer": true
+    }
+   }
+  },
+  {
+   "document": "lease-2",
+   "position": "middle",
+   "kind": "paraphrase",
+   "question": "Can someone else be taken in as a paying lodger right away?",
+   "answer": "Subletting a room is forbidden during the first year.",
+   "results": {
+    "Keyword": {
+     "rank": null,
+     "answer": false
+    },
+    "Vector, first 2,000 characters": {
+     "rank": null,
+     "answer": false
+    },
+    "Hybrid, first 2,000 characters": {
+     "rank": null,
+     "answer": false
+    },
+    "Vector, whole document": {
+     "rank": null,
+     "answer": false
+    },
+    "Hybrid, whole document": {
+     "rank": null,
+     "answer": false
+    },
+    "Keyword, if it read the whole text": {
+     "rank": null,
+     "answer": false
+    }
+   }
+  },
+  {
+   "document": "lease-3",
+   "position": "middle",
+   "kind": "named",
+   "question": "What fee does Priya Raghunathan pay when rent arrives late?",
+   "answer": "Rent that arrives late is charged a fee of 38 dollars.",
+   "results": {
+    "Keyword": {
+     "rank": 1,
+     "answer": true
+    },
+    "Vector, first 2,000 characters": {
+     "rank": null,
+     "answer": false
+    },
+    "Hybrid, first 2,000 characters": {
+     "rank": 3,
+     "answer": true
+    },
+    "Vector, whole document": {
+     "rank": null,
+     "answer": false
+    },
+    "Hybrid, whole document": {
+     "rank": 2,
+     "answer": true
+    },
+    "Keyword, if it read the whole text": {
+     "rank": 1,
+     "answer": true
+    }
+   }
+  },
+  {
+   "document": "lease-4",
+   "position": "middle",
+   "kind": "exact",
+   "question": "What is KS-3308?",
+   "answer": "Key set KS-3308 opens the bicycle cellar.",
+   "results": {
+    "Keyword": {
+     "rank": 1,
+     "answer": true
+    },
+    "Vector, first 2,000 characters": {
+     "rank": null,
+     "answer": false
+    },
+    "Hybrid, first 2,000 characters": {
+     "rank": 1,
+     "answer": true
+    },
+    "Vector, whole document": {
+     "rank": 1,
+     "answer": true
+    },
+    "Hybrid, whole document": {
+     "rank": 1,
+     "answer": true
+    },
+    "Keyword, if it read the whole text": {
+     "rank": 1,
+     "answer": true
+    }
+   }
+  },
+  {
+   "document": "lease-1",
+   "position": "late",
+   "kind": "paraphrase",
+   "question": "Are pets allowed?",
+   "answer": "Cats and dogs may live in the apartment if the landlord agrees in writing.",
+   "results": {
+    "Keyword": {
+     "rank": null,
+     "answer": false
+    },
+    "Vector, first 2,000 characters": {
+     "rank": null,
+     "answer": false
+    },
+    "Hybrid, first 2,000 characters": {
+     "rank": 3,
+     "answer": false
+    },
+    "Vector, whole document": {
+     "rank": null,
+     "answer": false
+    },
+    "Hybrid, whole document": {
+     "rank": null,
+     "answer": false
+    },
+    "Keyword, if it read the whole text": {
+     "rank": null,
+     "answer": false
+    }
+   }
+  },
+  {
+   "document": "lease-2",
+   "position": "late",
+   "kind": "named",
+   "question": "How many days of notice must Mateo Lindqvist give to move out?",
+   "answer": "To move out, the tenant must give notice of 92 days.",
+   "results": {
+    "Keyword": {
+     "rank": 1,
+     "answer": false
+    },
+    "Vector, first 2,000 characters": {
+     "rank": 1,
+     "answer": false
+    },
+    "Hybrid, first 2,000 characters": {
+     "rank": 1,
+     "answer": false
+    },
+    "Vector, whole document": {
+     "rank": null,
+     "answer": false
+    },
+    "Hybrid, whole document": {
+     "rank": 1,
+     "answer": false
+    },
+    "Keyword, if it read the whole text": {
+     "rank": 1,
+     "answer": false
+    }
+   }
+  },
+  {
+   "document": "lease-3",
+   "position": "late",
+   "kind": "exact",
+   "question": "What is VTX-90417-K?",
+   "answer": "The boiler carries serial number VTX-90417-K and was serviced last autumn.",
+   "results": {
+    "Keyword": {
+     "rank": null,
+     "answer": false
+    },
+    "Vector, first 2,000 characters": {
+     "rank": 2,
+     "answer": false
+    },
+    "Hybrid, first 2,000 characters": {
+     "rank": null,
+     "answer": false
+    },
+    "Vector, whole document": {
+     "rank": 1,
+     "answer": false
+    },
+    "Hybrid, whole document": {
+     "rank": 2,
+     "answer": false
+    },
+    "Keyword, if it read the whole text": {
+     "rank": 1,
+     "answer": true
+    }
+   }
+  },
+  {
+   "document": "lease-4",
+   "position": "late",
+   "kind": "plain",
+   "question": "When is the roof terrace closed to residents?",
+   "answer": "The roof terrace is closed to residents from November until March.",
+   "results": {
+    "Keyword": {
+     "rank": null,
+     "answer": false
+    },
+    "Vector, first 2,000 characters": {
+     "rank": null,
+     "answer": false
+    },
+    "Hybrid, first 2,000 characters": {
+     "rank": null,
+     "answer": false
+    },
+    "Vector, whole document": {
+     "rank": 1,
+     "answer": true
+    },
+    "Hybrid, whole document": {
+     "rank": null,
+     "answer": false
+    },
+    "Keyword, if it read the whole text": {
+     "rank": 1,
+     "answer": true
+    }
+   }
+  },
+  {
+   "document": "insurance-1",
+   "position": "early",
+   "kind": "exact",
+   "question": "What is FR-227?",
+   "answer": "Endorsement FR-227 adds cover for the delivery vans.",
+   "results": {
+    "Keyword": {
+     "rank": 1,
+     "answer": true
+    },
+    "Vector, first 2,000 characters": {
+     "rank": 1,
+     "answer": true
+    },
+    "Hybrid, first 2,000 characters": {
+     "rank": 1,
+     "answer": true
+    },
+    "Vector, whole document": {
+     "rank": 1,
+     "answer": true
+    },
+    "Hybrid, whole document": {
+     "rank": 1,
+     "answer": true
+    },
+    "Keyword, if it read the whole text": {
+     "rank": 1,
+     "answer": true
+    }
+   }
+  },
+  {
+   "document": "insurance-2",
+   "position": "early",
+   "kind": "plain",
+   "question": "Are rental bicycles covered while customers ride them?",
+   "answer": "Rental bicycles are covered while customers ride them within the county.",
+   "results": {
+    "Keyword": {
+     "rank": 1,
+     "answer": true
+    },
+    "Vector, first 2,000 characters": {
+     "rank": 1,
+     "answer": true
+    },
+    "Hybrid, first 2,000 characters": {
+     "rank": 1,
+     "answer": true
+    },
+    "Vector, whole document": {
+     "rank": 1,
+     "answer": true
+    },
+    "Hybrid, whole document": {
+     "rank": 1,
+     "answer": true
+    },
+    "Keyword, if it read the whole text": {
+     "rank": 1,
+     "answer": true
+    }
+   }
+  },
+  {
+   "document": "insurance-3",
+   "position": "early",
+   "kind": "paraphrase",
+   "question": "Is a replacement doctor paid when the owner is sick?",
+   "answer": "The policy pays for a locum if the principal dentist falls ill.",
+   "results": {
+    "Keyword": {
+     "rank": null,
+     "answer": false
+    },
+    "Vector, first 2,000 characters": {
+     "rank": null,
+     "answer": false
+    },
+    "Hybrid, first 2,000 characters": {
+     "rank": null,
+     "answer": false
+    },
+    "Vector, whole document": {
+     "rank": null,
+     "answer": false
+    },
+    "Hybrid, whole document": {
+     "rank": null,
+     "answer": false
+    },
+    "Keyword, if it read the whole text": {
+     "rank": null,
+     "answer": false
+    }
+   }
+  },
+  {
+   "document": "insurance-4",
+   "position": "early",
+   "kind": "named",
+   "question": "What annual premium does Kestrel Joinery pay?",
+   "answer": "The annual premium is 5,150 dollars.",
+   "results": {
+    "Keyword": {
+     "rank": 1,
+     "answer": true
+    },
+    "Vector, first 2,000 characters": {
+     "rank": 1,
+     "answer": true
+    },
+    "Hybrid, first 2,000 characters": {
+     "rank": 1,
+     "answer": true
+    },
+    "Vector, whole document": {
+     "rank": 1,
+     "answer": true
+    },
+    "Hybrid, whole document": {
+     "rank": 1,
+     "answer": true
+    },
+    "Keyword, if it read the whole text": {
+     "rank": 1,
+     "answer": true
+    }
+   }
+  },
+  {
+   "document": "insurance-1",
+   "position": "middle",
+   "kind": "plain",
+   "question": "Is spoiled dough covered when the cold store loses power?",
+   "answer": "Spoiled dough is covered when the cold store loses power for more than six hours.",
+   "results": {
+    "Keyword": {
+     "rank": 1,
+     "answer": true
+    },
+    "Vector, first 2,000 characters": {
+     "rank": null,
+     "answer": false
+    },
+    "Hybrid, first 2,000 characters": {
+     "rank": null,
+     "answer": false
+    },
+    "Vector, whole document": {
+     "rank": 1,
+     "answer": true
+    },
+    "Hybrid, whole document": {
+     "rank": 1,
+     "answer": true
+    },
+    "Keyword, if it read the whole text": {
+     "rank": 1,
+     "answer": true
+    }
+   }
+  },
+  {
+   "document": "insurance-2",
+   "position": "middle",
+   "kind": "paraphrase",
+   "question": "Do we get money back after a burglary when nobody locked up?",
+   "answer": "Theft of stock is excluded if the shutter was left open overnight.",
+   "results": {
+    "Keyword": {
+     "rank": null,
+     "answer": false
+    },
+    "Vector, first 2,000 characters": {
+     "rank": null,
+     "answer": false
+    },
+    "Hybrid, first 2,000 characters": {
+     "rank": null,
+     "answer": false
+    },
+    "Vector, whole document": {
+     "rank": null,
+     "answer": false
+    },
+    "Hybrid, whole document": {
+     "rank": null,
+     "answer": false
+    },
+    "Keyword, if it read the whole text": {
+     "rank": null,
+     "answer": false
+    }
+   }
+  },
+  {
+   "document": "insurance-3",
+   "position": "middle",
+   "kind": "named",
+   "question": "What is the deductible for each claim by Pemberton Dental Studio?",
+   "answer": "The deductible for each claim is 1,200 dollars.",
+   "results": {
+    "Keyword": {
+     "rank": 1,
+     "answer": false
+    },
+    "Vector, first 2,000 characters": {
+     "rank": 1,
+     "answer": false
+    },
+    "Hybrid, first 2,000 characters": {
+     "rank": 1,
+     "answer": false
+    },
+    "Vector, whole document": {
+     "rank": 1,
+     "answer": false
+    },
+    "Hybrid, whole document": {
+     "rank": 1,
+     "answer": false
+    },
+    "Keyword, if it read the whole text": {
+     "rank": 1,
+     "answer": false
+    }
+   }
+  },
+  {
+   "document": "insurance-4",
+   "position": "middle",
+   "kind": "exact",
+   "question": "What is TS-4482?",
+   "answer": "Table saw TS-4482 must be fitted with a riving knife.",
+   "results": {
+    "Keyword": {
+     "rank": 1,
+     "answer": true
+    },
+    "Vector, first 2,000 characters": {
+     "rank": null,
+     "answer": false
+    },
+    "Hybrid, first 2,000 characters": {
+     "rank": 2,
+     "answer": true
+    },
+    "Vector, whole document": {
+     "rank": 1,
+     "answer": true
+    },
+    "Hybrid, whole document": {
+     "rank": 1,
+     "answer": true
+    },
+    "Keyword, if it read the whole text": {
+     "rank": 1,
+     "answer": true
+    }
+   }
+  },
+  {
+   "document": "insurance-1",
+   "position": "late",
+   "kind": "paraphrase",
+   "question": "Is a naked flame allowed inside the shop?",
+   "answer": "Fireworks and candles are prohibited on the premises.",
+   "results": {
+    "Keyword": {
+     "rank": null,
+     "answer": false
+    },
+    "Vector, first 2,000 characters": {
+     "rank": null,
+     "answer": false
+    },
+    "Hybrid, first 2,000 characters": {
+     "rank": null,
+     "answer": false
+    },
+    "Vector, whole document": {
+     "rank": null,
+     "answer": false
+    },
+    "Hybrid, whole document": {
+     "rank": null,
+     "answer": false
+    },
+    "Keyword, if it read the whole text": {
+     "rank": null,
+     "answer": false
+    }
+   }
+  },
+  {
+   "document": "insurance-2",
+   "position": "late",
+   "kind": "named",
+   "question": "Within how many days must Delacroix Cycles report a claim?",
+   "answer": "A claim must be reported within 12 days of the event.",
+   "results": {
+    "Keyword": {
+     "rank": 1,
+     "answer": false
+    },
+    "Vector, first 2,000 characters": {
+     "rank": 3,
+     "answer": false
+    },
+    "Hybrid, first 2,000 characters": {
+     "rank": 1,
+     "answer": false
+    },
+    "Vector, whole document": {
+     "rank": null,
+     "answer": false
+    },
+    "Hybrid, whole document": {
+     "rank": 2,
+     "answer": false
+    },
+    "Keyword, if it read the whole text": {
+     "rank": 1,
+     "answer": false
+    }
+   }
+  },
+  {
+   "document": "insurance-3",
+   "position": "late",
+   "kind": "exact",
+   "question": "What is ZR-5561?",
+   "answer": "Clause ZR-5561 names the bank as first payee.",
+   "results": {
+    "Keyword": {
+     "rank": null,
+     "answer": false
+    },
+    "Vector, first 2,000 characters": {
+     "rank": null,
+     "answer": false
+    },
+    "Hybrid, first 2,000 characters": {
+     "rank": null,
+     "answer": false
+    },
+    "Vector, whole document": {
+     "rank": 1,
+     "answer": true
+    },
+    "Hybrid, whole document": {
+     "rank": 1,
+     "answer": true
+    },
+    "Keyword, if it read the whole text": {
+     "rank": 1,
+     "answer": true
+    }
+   }
+  },
+  {
+   "document": "insurance-4",
+   "position": "late",
+   "kind": "plain",
+   "question": "How often does sawdust have to be removed from the workshop?",
+   "answer": "Sawdust has to be removed from the workshop every evening.",
+   "results": {
+    "Keyword": {
+     "rank": null,
+     "answer": false
+    },
+    "Vector, first 2,000 characters": {
+     "rank": null,
+     "answer": false
+    },
+    "Hybrid, first 2,000 characters": {
+     "rank": null,
+     "answer": false
+    },
+    "Vector, whole document": {
+     "rank": 1,
+     "answer": true
+    },
+    "Hybrid, whole document": {
+     "rank": 1,
+     "answer": true
+    },
+    "Keyword, if it read the whole text": {
+     "rank": 1,
+     "answer": true
+    }
+   }
+  },
+  {
+   "document": "service-1",
+   "position": "early",
+   "kind": "exact",
+   "question": "What is WO-61903?",
+   "answer": "Work order WO-61903 covers the glass dome.",
+   "results": {
+    "Keyword": {
+     "rank": 1,
+     "answer": true
+    },
+    "Vector, first 2,000 characters": {
+     "rank": 1,
+     "answer": true
+    },
+    "Hybrid, first 2,000 characters": {
+     "rank": 1,
+     "answer": true
+    },
+    "Vector, whole document": {
+     "rank": 1,
+     "answer": true
+    },
+    "Hybrid, whole document": {
+     "rank": 1,
+     "answer": true
+    },
+    "Keyword, if it read the whole text": {
+     "rank": 1,
+     "answer": true
+    }
+   }
+  },
+  {
+   "document": "service-2",
+   "position": "early",
+   "kind": "plain",
+   "question": "How often are the filters in the shark tank replaced?",
+   "answer": "Filters in the shark tank are replaced every second Tuesday.",
+   "results": {
+    "Keyword": {
+     "rank": 1,
+     "answer": true
+    },
+    "Vector, first 2,000 characters": {
+     "rank": 1,
+     "answer": true
+    },
+    "Hybrid, first 2,000 characters": {
+     "rank": 1,
+     "answer": true
+    },
+    "Vector, whole document": {
+     "rank": 1,
+     "answer": true
+    },
+    "Hybrid, whole document": {
+     "rank": 1,
+     "answer": true
+    },
+    "Keyword, if it read the whole text": {
+     "rank": 1,
+     "answer": true
+    }
+   }
+  },
+  {
+   "document": "service-3",
+   "position": "early",
+   "kind": "paraphrase",
+   "question": "How is food prepared for pupils with a peanut allergy?",
+   "answer": "Meals without nuts are cooked in a separate kitchen.",
+   "results": {
+    "Keyword": {
+     "rank": null,
+     "answer": false
+    },
+    "Vector, first 2,000 characters": {
+     "rank": null,
+     "answer": false
+    },
+    "Hybrid, first 2,000 characters": {
+     "rank": null,
+     "answer": false
+    },
+    "Vector, whole document": {
+     "rank": null,
+     "answer": false
+    },
+    "Hybrid, whole document": {
+     "rank": null,
+     "answer": false
+    },
+    "Keyword, if it read the whole text": {
+     "rank": null,
+     "answer": false
+    }
+   }
+  },
+  {
+   "document": "service-4",
+   "position": "early",
+   "kind": "named",
+   "question": "What hourly rate does Rowan Street Theatre pay?",
+   "answer": "The hourly rate is 58 dollars.",
+   "results": {
+    "Keyword": {
+     "rank": 1,
+     "answer": true
+    },
+    "Vector, first 2,000 characters": {
+     "rank": 1,
+     "answer": true
+    },
+    "Hybrid, first 2,000 characters": {
+     "rank": 1,
+     "answer": true
+    },
+    "Vector, whole document": {
+     "rank": 1,
+     "answer": true
+    },
+    "Hybrid, whole document": {
+     "rank": 1,
+     "answer": true
+    },
+    "Keyword, if it read the whole text": {
+     "rank": 1,
+     "answer": true
+    }
+   }
+  },
+  {
+   "document": "service-1",
+   "position": "middle",
+   "kind": "plain",
+   "question": "How must old newspapers in the archive be dusted?",
+   "answer": "Old newspapers in the archive must only be dusted with dry cloths.",
+   "results": {
+    "Keyword": {
+     "rank": 1,
+     "answer": true
+    },
+    "Vector, first 2,000 characters": {
+     "rank": null,
+     "answer": false
+    },
+    "Hybrid, first 2,000 characters": {
+     "rank": null,
+     "answer": false
+    },
+    "Vector, whole document": {
+     "rank": 1,
+     "answer": true
+    },
+    "Hybrid, whole document": {
+     "rank": 1,
+     "answer": true
+    },
+    "Keyword, if it read the whole text": {
+     "rank": 1,
+     "answer": true
+    }
+   }
+  },
+  {
+   "document": "service-2",
+   "position": "middle",
+   "kind": "paraphrase",
+   "question": "Is it permitted to go swimming with the sharks alone?",
+   "answer": "Divers may enter the water only when a second diver stands by.",
+   "results": {
+    "Keyword": {
+     "rank": null,
+     "answer": false
+    },
+    "Vector, first 2,000 characters": {
+     "rank": null,
+     "answer": false
+    },
+    "Hybrid, first 2,000 characters": {
+     "rank": null,
+     "answer": false
+    },
+    "Vector, whole document": {
+     "rank": null,
+     "answer": false
+    },
+    "Hybrid, whole document": {
+     "rank": null,
+     "answer": false
+    },
+    "Keyword, if it read the whole text": {
+     "rank": null,
+     "answer": false
+    }
+   }
+  },
+  {
+   "document": "service-3",
+   "position": "middle",
+   "kind": "named",
+   "question": "Within how many days are invoices payable by Granite Peak School?",
+   "answer": "Invoices are payable within 40 days.",
+   "results": {
+    "Keyword": {
+     "rank": 1,
+     "answer": false
+    },
+    "Vector, first 2,000 characters": {
+     "rank": 1,
+     "answer": false
+    },
+    "Hybrid, first 2,000 characters": {
+     "rank": 1,
+     "answer": false
+    },
+    "Vector, whole document": {
+     "rank": 1,
+     "answer": false
+    },
+    "Hybrid, whole document": {
+     "rank": 1,
+     "answer": false
+    },
+    "Keyword, if it read the whole text": {
+     "rank": 1,
+     "answer": false
+    }
+   }
+  },
+  {
+   "document": "service-4",
+   "position": "middle",
+   "kind": "exact",
+   "question": "What is HC-1190-T?",
+   "answer": "Hoist certificate HC-1190-T must be renewed before the summer season.",
+   "results": {
+    "Keyword": {
+     "rank": 1,
+     "answer": true
+    },
+    "Vector, first 2,000 characters": {
+     "rank": null,
+     "answer": false
+    },
+    "Hybrid, first 2,000 characters": {
+     "rank": 2,
+     "answer": true
+    },
+    "Vector, whole document": {
+     "rank": 1,
+     "answer": true
+    },
+    "Hybrid, whole document": {
+     "rank": 1,
+     "answer": true
+    },
+    "Keyword, if it read the whole text": {
+     "rank": 1,
+     "answer": true
+    }
+   }
+  },
+  {
+   "document": "service-1",
+   "position": "late",
+   "kind": "paraphrase",
+   "question": "Who pays for hauling gear by hand when the elevator is out of order?",
+   "answer": "If the lift breaks, crews carry equipment up the stairs at no extra charge.",
+   "results": {
+    "Keyword": {
+     "rank": null,
+     "answer": false
+    },
+    "Vector, first 2,000 characters": {
+     "rank": null,
+     "answer": false
+    },
+    "Hybrid, first 2,000 characters": {
+     "rank": null,
+     "answer": false
+    },
+    "Vector, whole document": {
+     "rank": null,
+     "answer": false
+    },
+    "Hybrid, whole document": {
+     "rank": null,
+     "answer": false
+    },
+    "Keyword, if it read the whole text": {
+     "rank": null,
+     "answer": false
+    }
+   }
+  },
+  {
+   "document": "service-2",
+   "position": "late",
+   "kind": "named",
+   "question": "To what amount is the liability of the supplier limited for Solano Aquarium?",
+   "answer": "The liability of the supplier is limited to 410,000 dollars.",
+   "results": {
+    "Keyword": {
+     "rank": 1,
+     "answer": false
+    },
+    "Vector, first 2,000 characters": {
+     "rank": 1,
+     "answer": false
+    },
+    "Hybrid, first 2,000 characters": {
+     "rank": 1,
+     "answer": false
+    },
+    "Vector, whole document": {
+     "rank": 2,
+     "answer": false
+    },
+    "Hybrid, whole document": {
+     "rank": 1,
+     "answer": false
+    },
+    "Keyword, if it read the whole text": {
+     "rank": 1,
+     "answer": false
+    }
+   }
+  },
+  {
+   "document": "service-3",
+   "position": "late",
+   "kind": "exact",
+   "question": "What is AS-7720-Q?",
+   "answer": "Allergen sheet AS-7720-Q hangs beside the serving counter.",
+   "results": {
+    "Keyword": {
+     "rank": null,
+     "answer": false
+    },
+    "Vector, first 2,000 characters": {
+     "rank": null,
+     "answer": false
+    },
+    "Hybrid, first 2,000 characters": {
+     "rank": null,
+     "answer": false
+    },
+    "Vector, whole document": {
+     "rank": null,
+     "answer": false
+    },
+    "Hybrid, whole document": {
+     "rank": null,
+     "answer": false
+    },
+    "Keyword, if it read the whole text": {
+     "rank": 1,
+     "answer": true
+    }
+   }
+  },
+  {
+   "document": "service-4",
+   "position": "late",
+   "kind": "plain",
+   "question": "Are performers kept off the stage while loads hang above it?",
+   "answer": "Performers are kept off the stage while loads hang above it.",
+   "results": {
+    "Keyword": {
+     "rank": 1,
+     "answer": false
+    },
+    "Vector, first 2,000 characters": {
+     "rank": null,
+     "answer": false
+    },
+    "Hybrid, first 2,000 characters": {
+     "rank": 1,
+     "answer": false
+    },
+    "Vector, whole document": {
+     "rank": 1,
+     "answer": true
+    },
+    "Hybrid, whole document": {
+     "rank": 1,
+     "answer": true
+    },
+    "Keyword, if it read the whole text": {
+     "rank": 1,
+     "answer": true
+    }
+   }
+  },
+  {
+   "document": "loan-1",
+   "position": "early",
+   "kind": "exact",
+   "question": "What is RB-20458?",
+   "answer": "Facility number RB-20458 identifies the account.",
+   "results": {
+    "Keyword": {
+     "rank": 1,
+     "answer": true
+    },
+    "Vector, first 2,000 characters": {
+     "rank": 1,
+     "answer": true
+    },
+    "Hybrid, first 2,000 characters": {
+     "rank": 1,
+     "answer": true
+    },
+    "Vector, whole document": {
+     "rank": 1,
+     "answer": true
+    },
+    "Hybrid, whole document": {
+     "rank": 1,
+     "answer": true
+    },
+    "Keyword, if it read the whole text": {
+     "rank": 1,
+     "answer": true
+    }
+   }
+  },
+  {
+   "document": "loan-2",
+   "position": "early",
+   "kind": "plain",
+   "question": "Which money pays for a milking robot and a cooling tank?",
+   "answer": "The money pays for a milking robot and a larger cooling tank.",
+   "results": {
+    "Keyword": {
+     "rank": 1,
+     "answer": true
+    },
+    "Vector, first 2,000 characters": {
+     "rank": 1,
+     "answer": true
+    },
+    "Hybrid, first 2,000 characters": {
+     "rank": 1,
+     "answer": true
+    },
+    "Vector, whole document": {
+     "rank": 1,
+     "answer": true
+    },
+    "Hybrid, whole document": {
+     "rank": 1,
+     "answer": true
+    },
+    "Keyword, if it read the whole text": {
+     "rank": 1,
+     "answer": true
+    }
+   }
+  },
+  {
+   "document": "loan-3",
+   "position": "early",
+   "kind": "paraphrase",
+   "question": "How long can we wait before paying back anything?",
+   "answer": "The first payment is due three months after the press is delivered.",
+   "results": {
+    "Keyword": {
+     "rank": null,
+     "answer": false
+    },
+    "Vector, first 2,000 characters": {
+     "rank": null,
+     "answer": false
+    },
+    "Hybrid, first 2,000 characters": {
+     "rank": null,
+     "answer": false
+    },
+    "Vector, whole document": {
+     "rank": null,
+     "answer": false
+    },
+    "Hybrid, whole document": {
+     "rank": null,
+     "answer": false
+    },
+    "Keyword, if it read the whole text": {
+     "rank": null,
+     "answer": false
+    }
+   }
+  },
+  {
+   "document": "loan-4",
+   "position": "early",
+   "kind": "named",
+   "question": "What is the amount of the loan to Halcyon Boatyard?",
+   "answer": "The amount of the loan is 225,000 dollars.",
+   "results": {
+    "Keyword": {
+     "rank": 1,
+     "answer": true
+    },
+    "Vector, first 2,000 characters": {
+     "rank": 1,
+     "answer": true
+    },
+    "Hybrid, first 2,000 characters": {
+     "rank": 1,
+     "answer": true
+    },
+    "Vector, whole document": {
+     "rank": 1,
+     "answer": true
+    },
+    "Hybrid, whole document": {
+     "rank": 1,
+     "answer": true
+    },
+    "Keyword, if it read the whole text": {
+     "rank": 1,
+     "answer": true
+    }
+   }
+  },
+  {
+   "document": "loan-1",
+   "position": "middle",
+   "kind": "plain",
+   "question": "Does the new kiln serve as collateral until the balance is zero?",
+   "answer": "The new kiln serves as collateral until the balance reaches zero.",
+   "results": {
+    "Keyword": {
+     "rank": 1,
+     "answer": true
+    },
+    "Vector, first 2,000 characters": {
+     "rank": null,
+     "answer": false
+    },
+    "Hybrid, first 2,000 characters": {
+     "rank": null,
+     "answer": false
+    },
+    "Vector, whole document": {
+     "rank": 1,
+     "answer": true
+    },
+    "Hybrid, whole document": {
+     "rank": 1,
+     "answer": true
+    },
+    "Keyword, if it read the whole text": {
+     "rank": 1,
+     "answer": true
+    }
+   }
+  },
+  {
+   "document": "loan-2",
+   "position": "middle",
+   "kind": "paraphrase",
+   "question": "Is there a seasonal break from repaying the farm debt?",
+   "answer": "Instalments pause for two months in winter, when milk prices are low.",
+   "results": {
+    "Keyword": {
+     "rank": 1,
+     "answer": false
+    },
+    "Vector, first 2,000 characters": {
+     "rank": 1,
+     "answer": false
+    },
+    "Hybrid, first 2,000 characters": {
+     "rank": 1,
+     "answer": false
+    },
+    "Vector, whole document": {
+     "rank": null,
+     "answer": false
+    },
+    "Hybrid, whole document": {
+     "rank": 1,
+     "answer": false
+    },
+    "Keyword, if it read the whole text": {
+     "rank": 1,
+     "answer": false
+    }
+   }
+  },
+  {
+   "document": "loan-3",
+   "position": "middle",
+   "kind": "named",
+   "question": "What interest is charged to Zephyr Print Works?",
+   "answer": "Interest is charged at 7.8 percent a year.",
+   "results": {
+    "Keyword": {
+     "rank": 1,
+     "answer": false
+    },
+    "Vector, first 2,000 characters": {
+     "rank": null,
+     "answer": false
+    },
+    "Hybrid, first 2,000 characters": {
+     "rank": 1,
+     "answer": false
+    },
+    "Vector, whole document": {
+     "rank": null,
+     "answer": false
+    },
+    "Hybrid, whole document": {
+     "rank": 2,
+     "answer": false
+    },
+    "Keyword, if it read the whole text": {
+     "rank": 1,
+     "answer": false
+    }
+   }
+  },
+  {
+   "document": "loan-4",
+   "position": "middle",
+   "kind": "exact",
+   "question": "What is MD-55271?",
+   "answer": "Mortgage deed MD-55271 is held by the harbour notary.",
+   "results": {
+    "Keyword": {
+     "rank": 1,
+     "answer": true
+    },
+    "Vector, first 2,000 characters": {
+     "rank": null,
+     "answer": false
+    },
+    "Hybrid, first 2,000 characters": {
+     "rank": 2,
+     "answer": true
+    },
+    "Vector, whole document": {
+     "rank": 1,
+     "answer": true
+    },
+    "Hybrid, whole document": {
+     "rank": 1,
+     "answer": true
+    },
+    "Keyword, if it read the whole text": {
+     "rank": 1,
+     "answer": true
+    }
+   }
+  },
+  {
+   "document": "loan-1",
+   "position": "late",
+   "kind": "paraphrase",
+   "question": "Which relative will step in if the pottery firm cannot repay?",
+   "answer": "A guarantee was signed by the founder's sister.",
+   "results": {
+    "Keyword": {
+     "rank": 1,
+     "answer": false
+    },
+    "Vector, first 2,000 characters": {
+     "rank": null,
+     "answer": false
+    },
+    "Hybrid, first 2,000 characters": {
+     "rank": 2,
+     "answer": false
+    },
+    "Vector, whole document": {
+     "rank": null,
+     "answer": false
+    },
+    "Hybrid, whole document": {
+     "rank": 2,
+     "answer": false
+    },
+    "Keyword, if it read the whole text": {
+     "rank": null,
+     "answer": false
+    }
+   }
+  },
+  {
+   "document": "loan-2",
+   "position": "late",
+   "kind": "named",
+   "question": "What fee does Oakhaven Dairy pay for early repayment?",
+   "answer": "Early repayment costs a fee of 3,400 dollars.",
+   "results": {
+    "Keyword": {
+     "rank": 1,
+     "answer": false
+    },
+    "Vector, first 2,000 characters": {
+     "rank": 1,
+     "answer": false
+    },
+    "Hybrid, first 2,000 characters": {
+     "rank": 1,
+     "answer": false
+    },
+    "Vector, whole document": {
+     "rank": 3,
+     "answer": false
+    },
+    "Hybrid, whole document": {
+     "rank": 2,
+     "answer": false
+    },
+    "Keyword, if it read the whole text": {
+     "rank": 1,
+     "answer": false
+    }
+   }
+  },
+  {
+   "document": "loan-3",
+   "position": "late",
+   "kind": "exact",
+   "question": "What is CV-0836?",
+   "answer": "Covenant CV-0836 limits dividends to a third of profit.",
+   "results": {
+    "Keyword": {
+     "rank": null,
+     "answer": false
+    },
+    "Vector, first 2,000 characters": {
+     "rank": null,
+     "answer": false
+    },
+    "Hybrid, first 2,000 characters": {
+     "rank": null,
+     "answer": false
+    },
+    "Vector, whole document": {
+     "rank": 1,
+     "answer": true
+    },
+    "Hybrid, whole document": {
+     "rank": 1,
+     "answer": true
+    },
+    "Keyword, if it read the whole text": {
+     "rank": 1,
+     "answer": true
+    }
+   }
+  },
+  {
+   "document": "loan-4",
+   "position": "late",
+   "kind": "plain",
+   "question": "How often may the lender visit the slipway to look at the crane?",
+   "answer": "The lender may visit the slipway twice a year to look at the crane.",
+   "results": {
+    "Keyword": {
+     "rank": 1,
+     "answer": false
+    },
+    "Vector, first 2,000 characters": {
+     "rank": null,
+     "answer": false
+    },
+    "Hybrid, first 2,000 characters": {
+     "rank": 2,
+     "answer": false
+    },
+    "Vector, whole document": {
+     "rank": 1,
+     "answer": true
+    },
+    "Hybrid, whole document": {
+     "rank": 1,
+     "answer": true
+    },
+    "Keyword, if it read the whole text": {
+     "rank": 1,
+     "answer": true
+    }
+   }
+  },
+  {
+   "document": "inspection-1",
+   "position": "early",
+   "kind": "exact",
+   "question": "What is SC-8842?",
+   "answer": "Survey file SC-8842 replaces the one from last year.",
+   "results": {
+    "Keyword": {
+     "rank": 1,
+     "answer": true
+    },
+    "Vector, first 2,000 characters": {
+     "rank": 1,
+     "answer": true
+    },
+    "Hybrid, first 2,000 characters": {
+     "rank": 1,
+     "answer": true
+    },
+    "Vector, whole document": {
+     "rank": 1,
+     "answer": true
+    },
+    "Hybrid, whole document": {
+     "rank": 1,
+     "answer": true
+    },
+    "Keyword, if it read the whole text": {
+     "rank": 1,
+     "answer": true
+    }
+   }
+  },
+  {
+   "document": "inspection-2",
+   "position": "early",
+   "kind": "plain",
+   "question": "How far has the loading dock sunk at its eastern corner?",
+   "answer": "The loading dock has sunk by two centimetres at its eastern corner.",
+   "results": {
+    "Keyword": {
+     "rank": 1,
+     "answer": true
+    },
+    "Vector, first 2,000 characters": {
+     "rank": 1,
+     "answer": true
+    },
+    "Hybrid, first 2,000 characters": {
+     "rank": 1,
+     "answer": true
+    },
+    "Vector, whole document": {
+     "rank": 1,
+     "answer": true
+    },
+    "Hybrid, whole document": {
+     "rank": 1,
+     "answer": true
+    },
+    "Keyword, if it read the whole text": {
+     "rank": 1,
+     "answer": true
+    }
+   }
+  },
+  {
+   "document": "inspection-3",
+   "position": "early",
+   "kind": "paraphrase",
+   "question": "Which part of the house is tilting and must be propped up?",
+   "answer": "The chimney leans toward the orchard and needs a brace.",
+   "results": {
+    "Keyword": {
+     "rank": null,
+     "answer": false
+    },
+    "Vector, first 2,000 characters": {
+     "rank": 3,
+     "answer": true
+    },
+    "Hybrid, first 2,000 characters": {
+     "rank": null,
+     "answer": false
+    },
+    "Vector, whole document": {
+     "rank": null,
+     "answer": false
+    },
+    "Hybrid, whole document": {
+     "rank": null,
+     "answer": false
+    },
+    "Keyword, if it read the whole text": {
+     "rank": null,
+     "answer": false
+    }
+   }
+  },
+  {
+   "document": "inspection-4",
+   "position": "early",
+   "kind": "named",
+   "question": "In which year was the Amberley village hall completed?",
+   "answer": "The building was completed in the year 1932.",
+   "results": {
+    "Keyword": {
+     "rank": 1,
+     "answer": true
+    },
+    "Vector, first 2,000 characters": {
+     "rank": 1,
+     "answer": true
+    },
+    "Hybrid, first 2,000 characters": {
+     "rank": 1,
+     "answer": true
+    },
+    "Vector, whole document": {
+     "rank": 1,
+     "answer": true
+    },
+    "Hybrid, whole document": {
+     "rank": 1,
+     "answer": true
+    },
+    "Keyword, if it read the whole text": {
+     "rank": 1,
+     "answer": true
+    }
+   }
+  },
+  {
+   "document": "inspection-1",
+   "position": "middle",
+   "kind": "plain",
+   "question": "Where was moisture measured behind the bathroom tiles?",
+   "answer": "Moisture was measured behind the bathroom tiles on the north side.",
+   "results": {
+    "Keyword": {
+     "rank": 1,
+     "answer": true
+    },
+    "Vector, first 2,000 characters": {
+     "rank": null,
+     "answer": false
+    },
+    "Hybrid, first 2,000 characters": {
+     "rank": 2,
+     "answer": true
+    },
+    "Vector, whole document": {
+     "rank": 1,
+     "answer": true
+    },
+    "Hybrid, whole document": {
+     "rank": 1,
+     "answer": true
+    },
+    "Keyword, if it read the whole text": {
+     "rank": 1,
+     "answer": true
+    }
+   }
+  },
+  {
+   "document": "inspection-2",
+   "position": "middle",
+   "kind": "paraphrase",
+   "question": "Why might the fire suppression system fail to spray?",
+   "answer": "Sprinkler heads above the paint store are blocked by shelving.",
+   "results": {
+    "Keyword": {
+     "rank": null,
+     "answer": false
+    },
+    "Vector, first 2,000 characters": {
+     "rank": null,
+     "answer": false
+    },
+    "Hybrid, first 2,000 characters": {
+     "rank": null,
+     "answer": false
+    },
+    "Vector, whole document": {
+     "rank": null,
+     "answer": false
+    },
+    "Hybrid, whole document": {
+     "rank": null,
+     "answer": false
+    },
+    "Keyword, if it read the whole text": {
+     "rank": null,
+     "answer": false
+    }
+   }
+  },
+  {
+   "document": "inspection-3",
+   "position": "middle",
+   "kind": "named",
+   "question": "How many years is the roof covering of Sorrel Cottage expected to last?",
+   "answer": "The roof covering is expected to last another 7 years.",
+   "results": {
+    "Keyword": {
+     "rank": 1,
+     "answer": true
+    },
+    "Vector, first 2,000 characters": {
+     "rank": 1,
+     "answer": false
+    },
+    "Hybrid, first 2,000 characters": {
+     "rank": 1,
+     "answer": true
+    },
+    "Vector, whole document": {
+     "rank": null,
+     "answer": false
+    },
+    "Hybrid, whole document": {
+     "rank": null,
+     "answer": false
+    },
+    "Keyword, if it read the whole text": {
+     "rank": 1,
+     "answer": true
+    }
+   }
+  },
+  {
+   "document": "inspection-4",
+   "position": "middle",
+   "kind": "exact",
+   "question": "What is BT-6615?",
+   "answer": "Beam tag BT-6615 marks the joist with woodworm.",
+   "results": {
+    "Keyword": {
+     "rank": 1,
+     "answer": true
+    },
+    "Vector, first 2,000 characters": {
+     "rank": null,
+     "answer": false
+    },
+    "Hybrid, first 2,000 characters": {
+     "rank": 3,
+     "answer": true
+    },
+    "Vector, whole document": {
+     "rank": 1,
+     "answer": true
+    },
+    "Hybrid, whole document": {
+     "rank": 1,
+     "answer": true
+    },
+    "Keyword, if it read the whole text": {
+     "rank": 1,
+     "answer": true
+    }
+   }
+  },
+  {
+   "document": "inspection-1",
+   "position": "late",
+   "kind": "paraphrase",
+   "question": "Which wild animals delay the loft conversion?",
+   "answer": "Bats nest in the attic, so work there must wait until they have left.",
+   "results": {
+    "Keyword": {
+     "rank": null,
+     "answer": false
+    },
+    "Vector, first 2,000 characters": {
+     "rank": null,
+     "answer": false
+    },
+    "Hybrid, first 2,000 characters": {
+     "rank": null,
+     "answer": false
+    },
+    "Vector, whole document": {
+     "rank": null,
+     "answer": false
+    },
+    "Hybrid, whole document": {
+     "rank": null,
+     "answer": false
+    },
+    "Keyword, if it read the whole text": {
+     "rank": null,
+     "answer": false
+    }
+   }
+  },
+  {
+   "document": "inspection-2",
+   "position": "late",
+   "kind": "named",
+   "question": "At how many dollars are urgent repairs of the Corvid warehouse estimated?",
+   "answer": "Urgent repairs are estimated at 52,600 dollars.",
+   "results": {
+    "Keyword": {
+     "rank": 1,
+     "answer": false
+    },
+    "Vector, first 2,000 characters": {
+     "rank": 1,
+     "answer": false
+    },
+    "Hybrid, first 2,000 characters": {
+     "rank": 1,
+     "answer": false
+    },
+    "Vector, whole document": {
+     "rank": null,
+     "answer": false
+    },
+    "Hybrid, whole document": {
+     "rank": 1,
+     "answer": true
+    },
+    "Keyword, if it read the whole text": {
+     "rank": 1,
+     "answer": true
+    }
+   }
+  },
+  {
+   "document": "inspection-3",
+   "position": "late",
+   "kind": "exact",
+   "question": "What is LP-3074?",
+   "answer": "Sample LP-3074 from the window frames contained lead paint.",
+   "results": {
+    "Keyword": {
+     "rank": null,
+     "answer": false
+    },
+    "Vector, first 2,000 characters": {
+     "rank": null,
+     "answer": false
+    },
+    "Hybrid, first 2,000 characters": {
+     "rank": null,
+     "answer": false
+    },
+    "Vector, whole document": {
+     "rank": 2,
+     "answer": true
+    },
+    "Hybrid, whole document": {
+     "rank": null,
+     "answer": false
+    },
+    "Keyword, if it read the whole text": {
+     "rank": 1,
+     "answer": true
+    }
+   }
+  },
+  {
+   "document": "inspection-4",
+   "position": "late",
+   "kind": "plain",
+   "question": "How many dancers can the floor of the main room hold?",
+   "answer": "The floor of the main room can hold no more than ninety dancers.",
+   "results": {
+    "Keyword": {
+     "rank": null,
+     "answer": false
+    },
+    "Vector, first 2,000 characters": {
+     "rank": null,
+     "answer": false
+    },
+    "Hybrid, first 2,000 characters": {
+     "rank": null,
+     "answer": false
+    },
+    "Vector, whole document": {
+     "rank": 1,
+     "answer": true
+    },
+    "Hybrid, whole document": {
+     "rank": 1,
+     "answer": true
+    },
+    "Keyword, if it read the whole text": {
+     "rank": 1,
+     "answer": true
+    }
+   }
+  }
+ ]
+}

@@ -105,6 +105,18 @@ graph TB
                    Sonnet, Pass 1 also goes to Haiku until Sonnet is tried again
 
 6. Embed           gemini-embedding-2-preview (768-dim)
+                   The whole text, in pieces of up to 2,000 characters
+                   that overlap by about 200, one row per piece
+                   SSN, card, phone and email patterns are redacted first only when
+                   PII_REDACTION_ENABLED is on. The redacted text still goes to
+                   the embedding provider. When it is off, the whole text, up to
+                   the limit below, goes to the embedding provider and into the
+                   rows (before: the first 2,000 characters)
+                   Classification and extraction always send the unredacted
+                   text to the model, with redaction on or off
+                   At most 200 pieces per document (embedding_max_chunks), about
+                   360,000 characters. The stage_detail of a job says how far the
+                   index reaches when the text is longer
                    Store in pgvector HNSW index
                    Enables semantic search across all extracted records
 
@@ -117,10 +129,14 @@ graph TB
 
 ```
 Query text → Gemini embedding (768-dim)
-          → pgvector HNSW cosine similarity
+          → pgvector HNSW cosine similarity, nearest piece of each record
           → Optional: hybrid BM25 + vector RRF fusion (?mode=hybrid)
           → Return top-k results with similarity scores
 ```
+
+Apply migration 016 before the new worker or search code starts. The agent's answers send
+more text to the model than before: the evaluation prompt holds at most about 32,000
+characters of results, up from about 2,000.
 
 ## Key Services
 
@@ -146,7 +162,7 @@ Query text → Gemini embedding (768-dim)
 | Haiku unavailable | Circuit breaker opens | Failover to Sonnet for classification | Cost increases ~3x for classification |
 | Redis down | Connection error on queue/rate-limit | API returns 503; queued jobs survive only if Redis persistence is enabled (not set in `docker-compose.yml`) | No new jobs accepted; existing jobs resume on recovery |
 | PostgreSQL down | Connection pool exhaustion | API returns 503; worker retries with backoff | Full outage until DB recovery |
-| Gemini embedding down | API error on embed call | The `embed` call in `worker/tasks.py` is not caught, so the job fails at the embed step; errors classed as transient are retried (max 3 tries) | Document is not stored unless a retry succeeds |
+| Gemini embedding down | API error on embed call | The `embed_batch` call in `worker/tasks.py` is not caught, so the job fails at the embed step, also when only the second request of a long document fails; errors classed as transient are retried (max 3 tries) | Document is not stored unless a retry succeeds |
 | Webhook target down | HTTP 4xx/5xx or timeout | 4-attempt exponential backoff; dead letter after exhaustion | Downstream notified late; SSE still works |
 | Storage backend down | I/O error on file write | Job fails; retryable via ARQ retry policy | Upload fails; client retries |
 
