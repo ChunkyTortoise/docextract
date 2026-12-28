@@ -14,6 +14,10 @@ Use `gemini-embedding-2-preview` (768-dim) for document embeddings.
 Update 2026-12-28: the app now asks for `gemini-embedding-2`. Google retired the preview name on
 2026-11-06 and [routes it](https://ai.google.dev/gemini-api/docs/deprecations) to that model.
 
+Update 2026-12-28: that model takes no `task_type`, so the task is now written into the text, as
+Google recommends. [Measured](../evidence/2026-12-28-search-format/README.md) on 60 synthetic questions
+before the change.
+
 ## Consequences
 
 **Why:** The current [embedding adapter](../../app/services/embedder.py) configures `gemini-embedding-2` with 768 output dimensions for document retrieval. Using one adapter keeps embedding generation consistent across ingestion and search.

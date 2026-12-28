@@ -4,6 +4,9 @@ The [offline comparison](../2026-12-27-search-index/README.md) used a word count
 production embedder. On 2026-12-28 the same 60 questions were asked once with the embeddings the app
 uses in production (Gemini, 768 numbers). The questions, labels and documents had not changed.
 
+Later that day the app changed the text it embeds, so "now" below means before that change. The
+[next run](../2026-12-28-search-format/README.md) has the current numbers.
+
 ## Result
 
 Right document among the first 3 results (recall@3). An answer is early in the first 2,000
@@ -78,8 +81,9 @@ minute. The missing requests were sent again after the wait that Gemini asked fo
 
 ## Reproduce
 
-Needs `GEMINI_API_KEY` and an empty local database with pgvector. It sends about 440,000 characters in
-140 requests, which can cost money.
+Needs `GEMINI_API_KEY` and an empty local database with pgvector. It sends about 840,000 characters in
+240 requests, which can cost money. Since the text format changed, the script adds rows for it. The rows
+on this page are still made with plain text.
 
 ```bash
 createdb docextract_test_search

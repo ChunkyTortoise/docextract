@@ -145,7 +145,11 @@ async def test_every_word_of_a_long_document_is_embedded_and_stored(run_job, pro
 
     stored = " ".join(row.content_text for row in rows)
     assert set(text.split()) == set(stored.split())
-    assert sorted(provider.texts) == sorted(row.content_text for row in rows)
+    title = " ".join(f"w{i}x" for i in range(32))  # 150 characters, cut at a word
+    assert len(title) <= 150 < len(f"{title} w32x")
+    assert sorted(provider.texts) == sorted(
+        f"title: {title} | text: {row.content_text}" for row in rows
+    )
     assert {str(row.record_id) for row in rows} == {str(record.id)}
     assert sorted(row.chunk_index for row in rows) == list(range(len(rows)))
 
@@ -156,7 +160,7 @@ async def test_a_short_document_is_one_piece_with_its_text_unchanged(run_job, pr
     _, _, rows = await run_job(text)
 
     assert [row.content_text for row in rows] == [text]
-    assert provider.calls == [[text]]
+    assert provider.calls == [[f"title: Invoice #12345 Total: $500.00 | text: {text}"]]
 
 
 # 1,990 and 4,990 put the number across the old cuts at 2,000 and 5,000 characters. The others
@@ -172,6 +176,42 @@ async def test_a_number_is_redacted_wherever_it_stands(run_job, provider, monkey
     kept = [row.content_text for row in rows] + provider.texts + [record.raw_text]
     assert not [t for t in kept if re.search(r"\d", t)]
     assert any("[SSN]" in row.content_text for row in rows)
+
+
+# The card number stands across the end of the title. Cut first, half of it would be left, and
+# half a number is not recognized.
+@pytest.mark.parametrize(
+    ("position", "number"), [(0, SSN), (100, SSN), (135, "4111 1111 1111 1111")]
+)
+async def test_the_title_is_taken_from_the_redacted_text(
+    run_job, provider, monkeypatch, position, number
+):
+    monkeypatch.setattr(settings, "pii_redaction_enabled", True)
+    filler = "lorem ipsum " * 1000
+
+    _, _, rows = await run_job(f"{filler[:position]} {number} {filler[position:]}")
+
+    assert len(rows) > 1 and len(provider.texts) == len(rows)
+    for sent in provider.texts:
+        title = sent.removeprefix("title: ").split(" | text: ")[0]
+        assert title and not re.search(r"\d", title)
+
+
+async def test_the_file_name_is_neither_embedded_nor_stored_with_a_piece(run_job, provider):
+    _, _, rows = await run_job(words(3000))
+
+    assert not [t for t in provider.texts + [r.content_text for r in rows] if "long.txt" in t]
+
+
+async def test_the_title_does_not_cut_the_end_of_a_full_piece(run_job, provider):
+    text = "x" * 9000  # no space to cut at, so title and pieces have their full length
+
+    _, _, rows = await run_job(text)
+
+    assert max(len(row.content_text) for row in rows) == 2000
+    assert sorted(provider.texts) == sorted(
+        f"title: {'x' * 150} | text: {row.content_text}" for row in rows
+    )
 
 
 # PostgreSQL refuses a NUL in text, which would fail the job after the model calls.
@@ -250,6 +290,24 @@ async def test_a_call_that_fails_part_way_stores_nothing_and_the_retry_stores_ea
 # ---------------------------------------------------------------------------
 # Splitting
 # ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("text", "title"),
+    [
+        ("  Lease\n\n between A\tand B ", "Lease between A and B"),
+        ("x" * 150, "x" * 150),
+        ("x" * 151, "x" * 150),
+        ("a" * 100 + " " + "b" * 100, "a" * 100),
+        # A PDF whose first pages are blank. The marker says nothing about the document.
+        ("\n---PAGE 1---\n\n---PAGE 2---\nLease between A and B", "Lease between A and B"),
+        ("\n---PAGE 1---\n", "none"),
+    ],
+)
+def test_the_title_is_the_opening_of_the_text(text, title):
+    from app.services.chunker import title_for_index
+
+    assert title_for_index(text) == title
 
 
 def test_pieces_fit_the_embedder_and_overlap():
