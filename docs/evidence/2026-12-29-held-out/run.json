@@ -1,0 +1,5697 @@
+{
+ "manifest": {
+  "started_at": "2026-12-29T20:44:43.205526+00:00",
+  "commit": "6715dd1ba6136bd717875b7fe1e908b5a70e5178",
+  "main_commit": "dad7b8dd5b3fc8ed69b76e5cf1e9e78801a95a5c",
+  "models": {
+   "classify": "claude-haiku-4-5-20251001",
+   "extract": "claude-sonnet-4-6"
+  },
+  "max_usd": "5",
+  "documents_sha256": "6b86cef1f9b49ae68574ad6a52993b95c37459bd4d171cbf28531bc4f7dbe0fe",
+  "answer_key_sha256": "9c0449557777fa6fa2cf8af8d443e58df0b74d670d5100cc25b03754a8adefc2",
+  "prompt_fingerprint": "d065367beb4b",
+  "confidence_thresholds": {
+   "invoice": 0.8,
+   "purchase_order": 0.8,
+   "receipt": 0.75,
+   "bank_statement": 0.8,
+   "identity_document": 0.9,
+   "medical_record": 0.85,
+   "unknown": 0.8
+  },
+  "usd_per_1k_tokens": {
+   "claude-haiku-4-5-20251001": {
+    "input": "0.001",
+    "output": "0.005",
+    "cache_write_5m": "0.00125",
+    "cache_write_1h": "0.002",
+    "cache_read": "0.0001"
+   },
+   "claude-sonnet-4-6": {
+    "input": "0.003",
+    "output": "0.015",
+    "cache_write_5m": "0.00375",
+    "cache_write_1h": "0.006",
+    "cache_read": "0.0003"
+   }
+  },
+  "packages": {
+   "anthropic": "2.8.0",
+   "instructor": "1.17.0",
+   "opencv-python-headless": "4.10.0.84"
+  },
+  "tesseract": "tesseract 5.5.6"
+ },
+ "ledger": {
+  "model": "claude-haiku-4-5-20251001 + claude-sonnet-4-6",
+  "max_usd": "5",
+  "counted_usd": "1.06238725",
+  "updated_at": "2026-12-29T20:59:12.433317+00:00"
+ },
+ "stopped": null,
+ "two_pass": [
+  {
+   "id": "vrdu-e35e4852-2bb2-3d9f-5201-52b5cf13ff96",
+   "error": null,
+   "document_type": "invoice",
+   "confidence": 0.93,
+   "needs_review": true,
+   "review_reason": "Only the first 8,000 of 11,193 characters were read, so values after that point may be missing; Auto-queued due to validation/review triggers",
+   "extracted_data": {
+    "invoice_number": "250020137",
+    "invoice_date": "2020-05-10",
+    "due_date": null,
+    "vendor_name": "WJZ-TV",
+    "vendor_address": "P.O. Box 32060, New York, NY 10087-2060",
+    "customer_name": "Friends of Sheila Dixon",
+    "customer_address": "PO Box 19985, Baltimore, MD 21211, US",
+    "line_items": [
+     {
+      "description": "Local News 6a-630a | Level 3 - Immediately Preemptable | 6:00 AM-6:30 AM | WJZ | Tu 04/28/20 6:15 AM | Ad-ID: MM20MDSC01H | :30",
+      "quantity": 1.0,
+      "unit_price": 400.0,
+      "total": 400.0,
+      "sku": null
+     },
+     {
+      "description": "Local News 6a-630a | Level 3 - Immediately Preemptable | 6:00 AM-6:30 AM | WJZ | Th 04/30/20 6:15 AM | Ad-ID: MM20MDSC01H | :30",
+      "quantity": 1.0,
+      "unit_price": 400.0,
+      "total": 400.0,
+      "sku": null
+     },
+     {
+      "description": "Local News 630a-7a | Level 3 - Immediately Preemptable | 6:30 AM-7:00 AM | WJZ | W 04/29/20 6:52 AM | Ad-ID: MM20MDSC01H | :30",
+      "quantity": 1.0,
+      "unit_price": 400.0,
+      "total": 400.0,
+      "sku": null
+     },
+     {
+      "description": "Local News 630a-7a | Level 3 - Immediately Preemptable | 6:30 AM-7:00 AM | WJZ | F 05/01/20 6:58 AM | Ad-ID: MM20MDSC01H | :30",
+      "quantity": 1.0,
+      "unit_price": 400.0,
+      "total": 400.0,
+      "sku": null
+     },
+     {
+      "description": "CBS This Morning | Level 3 - Immediately Preemptable | 7:00 AM-8:00 AM | WJZ | Th 04/30/20 7:41 AM | Ad-ID: MM20MDSC01H | :30",
+      "quantity": 1.0,
+      "unit_price": 450.0,
+      "total": 450.0,
+      "sku": null
+     },
+     {
+      "description": "CBS This Morning | Level 3 - Immediately Preemptable | 7:00 AM-8:00 AM | WJZ | M 05/04/20 7:26 AM | Ad-ID: MM20MDSC01H | :30",
+      "quantity": 1.0,
+      "unit_price": 450.0,
+      "total": 450.0,
+      "sku": null
+     },
+     {
+      "description": "CBS This Morning | Level 3 - Immediately Preemptable | 8:00 AM-9:00 AM | WJZ | Tu 04/28/20 8:48 AM | Ad-ID: MM20MDSC01H | :30",
+      "quantity": 1.0,
+      "unit_price": 350.0,
+      "total": 350.0,
+      "sku": null
+     },
+     {
+      "description": "CBS This Morning | Level 3 - Immediately Preemptable | 8:00 AM-9:00 AM | WJZ | F 05/01/20 8:14 AM | Ad-ID: MM20MDSC01H | :30",
+      "quantity": 1.0,
+      "unit_price": 350.0,
+      "total": 350.0,
+      "sku": null
+     },
+     {
+      "description": "M-F 9a-10a | Level 3 - Immediately Preemptable | 9a-10a | WJZ | W 04/29/20 9:27 AM | Ad-ID: MM20MDSC01H | :30",
+      "quantity": 1.0,
+      "unit_price": 500.0,
+      "total": 500.0,
+      "sku": null
+     },
+     {
+      "description": "M-F 9a-10a | Level 3 - Immediately Preemptable | 9a-10a | WJZ | M 05/04/20 9:32 AM | Ad-ID: MM20MDSC01H | :30",
+      "quantity": 1.0,
+      "unit_price": 500.0,
+      "total": 500.0,
+      "sku": null
+     },
+     {
+      "description": "Local Midday News | Level 3 - Immediately Preemptable | 12p-1230p | WJZ | Tu 04/28/20 12:15 PM | Ad-ID: MM20MDSC01H | :30",
+      "quantity": 1.0,
+      "unit_price": 500.0,
+      "total": 500.0,
+      "sku": null
+     },
+     {
+      "description": "Local Midday News | Level 3 - Immediately Preemptable | 12p-1230p | WJZ | Th 04/30/20 12:24 PM | Ad-ID: MM20MDSC01H | :30",
+      "quantity": 1.0,
+      "unit_price": 500.0,
+      "total": 500.0,
+      "sku": null
+     },
+     {
+      "description": "The Talk | Level 3 - Immediately Preemptable | 2p-3p | WJZ | Tu 04/28/20 2:33 PM | Ad-ID: MM20MDSC01H | :30",
+      "quantity": 1.0,
+      "unit_price": 425.0,
+      "total": 425.0,
+      "sku": null
+     },
+     {
+      "description": "The Talk | Level 3 - Immediately Preemptable | 2p-3p | WJZ | W 04/29/20 2:33 PM | Ad-ID: MM20MDSC01H | :30",
+      "quantity": 1.0,
+      "unit_price": 425.0,
+      "total": 425.0,
+      "sku": null
+     },
+     {
+      "description": "The Talk | Level 3 - Immediately Preemptable | 2p-3p | WJZ | Th 04/30/20 2:33 PM | Ad-ID: MM20MDSC01H | :30",
+      "quantity": 1.0,
+      "unit_price": 425.0,
+      "total": 425.0,
+      "sku": null
+     },
+     {
+      "description": "The Talk | Level 3 - Immediately Preemptable | 2p-3p | WJZ | F 05/01/20 2:33 PM | Ad-ID: MM20MDSC01H | :30",
+      "quantity": 1.0,
+      "unit_price": 425.0,
+      "total": 425.0,
+      "sku": null
+     },
+     {
+      "description": "The Talk | Level 3 - Immediately Preemptable | 2p-3p | WJZ | M 05/04/20 2:33 PM | Ad-ID: MM20MDSC01H | :30",
+      "quantity": 1.0,
+      "unit_price": 425.0,
+      "total": 425.0,
+      "sku": null
+     },
+     {
+      "description": "M-F Local News 4p-430p | Level 3 - Immediately Preemptable | 4:00 PM-4:30 PM | WJZ | F 05/01/20 4:12 PM | Ad-ID: MM20MDSC01H | :30",
+      "quantity": 1.0,
+      "unit_price": 350.0,
+      "total": 350.0,
+      "sku": null
+     },
+     {
+      "description": "M-F Local News 430p-5p | Level 3 - Immediately Preemptable | 430-5p | WJZ | W 04/29/20 4:50 PM | Ad-ID: MM20MDSC01H | :30",
+      "quantity": 1.0,
+      "unit_price": 350.0,
+      "total": 350.0,
+      "sku": null
+     },
+     {
+      "description": "M-F Local News 430p-5p | Level 3 - Immediately Preemptable | 430-5p | WJZ | M 05/04/20 4:49 PM | Ad-ID: MM20MDSC01H | :30",
+      "quantity": 1.0,
+      "unit_price": 350.0,
+      "total": 350.0,
+      "sku": null
+     },
+     {
+      "description": "M-F Local News 5p-530p | Level 3 - Immediately Preemptable | 5:00 PM-5:30 PM | WJZ | Tu 04/28/20 5:28 PM | Ad-ID: MM20MDSC01H | :30",
+      "quantity": 1.0,
+      "unit_price": 500.0,
+      "total": 500.0,
+      "sku": null
+     },
+     {
+      "description": "M-F Local News 5p-530p | Level 3 - Immediately Preemptable | 5:00 PM-5:30 PM | WJZ | Th 04/30/20 5:16 PM | Ad-ID: MM20MDSC01H | :30",
+      "quantity": 1.0,
+      "unit_price": 500.0,
+      "total": 500.0,
+      "sku": null
+     },
+     {
+      "description": "M-F Local News 530p-6p | Level 3 - Immediately Preemptable | 530-6p | WJZ | F 05/01/20 5:52 PM | Ad-ID: MM20MDSC01H | :30",
+      "quantity": 1.0,
+      "unit_price": 500.0,
+      "total": 500.0,
+      "sku": null
+     },
+     {
+      "description": "M-F Local News 6p-630p | Level 3 - Immediately Preemptable | 6p-630p | WJZ | W 04/29/20 6:23 PM | Ad-ID: MM20MDSC01H | :30",
+      "quantity": 1.0,
+      "unit_price": 600.0,
+      "total": 600.0,
+      "sku": null
+     },
+     {
+      "description": "M-F Local News 6p-630p | Level 3 - Immediately Preemptable | 6p-630p | WJZ | M 05/04/20 6:13 PM | Ad-ID: MM20MDSC01H | :30",
+      "quantity": 1.0,
+      "unit_price": 600.0,
+      "total": 600.0,
+      "sku": null
+     },
+     {
+      "description": "M-F Early News 7p-730p | Level 3 - Immediately Preemptable | 7:00 PM-7:30 PM | WJZ | Th 04/30/20 7:13 PM | Ad-ID: MM20MDSC01H | :30",
+      "quantity": 1.0,
+      "unit_price": 700.0,
+      "total": 700.0,
+      "sku": null
+     },
+     {
+      "description": "Prime Access M-F 1b | Level 3 - Immediately Preemptable | 7:30 PM-8:00 PM | WJZ | Tu 04/28/20 7:47 PM | Ad-ID: MM20MDSC01H | :30",
+      "quantity": 1.0,
+      "unit_price": 400.0,
+      "total": 400.0,
+      "sku": null
+     },
+     {
+      "description": "Prime Access M-F 1b | Level 3 - Immediately Preemptable | 7:30 PM-8:00 PM | WJZ | F 05/01/20 7:46 PM | Ad-ID: MM20MDSC01H | :30",
+      "quantity": 1.0,
+      "unit_price": 400.0,
+      "total": 400.0,
+      "sku": null
+     },
+     {
+      "description": "Late News M-F | Level 3 - Immediately Preemptable | 11p-1135p | WJZ | W 04/29/20 11:13 PM | Ad-ID: MM20MDSC01H | :30",
+      "quantity": 1.0,
+      "unit_price": 850.0,
+      "total": 850.0,
+      "sku": null
+     },
+     {
+      "description": "Late News M-F | Level 3 - Immediately Preemptable | 11p-1135p | WJZ | Th 04/30/20 11:23 PM | Ad-ID: MM20MDSC01H | :30",
+      "quantity": 1.0,
+      "unit_price": 850.0,
+      "total": 850.0,
+      "sku": null
+     },
+     {
+      "description": "Late News M-F | Level 3 - Immediately Preemptable | 11p-1135p | WJZ | M 05/04/20 11:12 PM | Ad-ID: MM20MDSC01H | :30",
+      "quantity": 1.0,
+      "unit_price": 850.0,
+      "total": 850.0,
+      "sku": null
+     }
+    ],
+    "subtotal": 15125.0,
+    "tax_amount": null,
+    "discount_amount": 2268.75,
+    "total_amount": 12856.25,
+    "currency": "USD",
+    "payment_terms": "30 Days",
+    "notes": "Billing Address: Screen Strategies Media, 11150 Fairfax Blvd Ste 505, Fairfax, VA 22030-5066, US. Agency Code: 511954, Advertiser Code: 102237. Order #: 297465, Order Flight: 04/28/20 - 05/04/20. Invoice Period: 04/27/20 - 05/04/20. Invoice Month: May 2020. Estimate Number: 5729. Sales Region: Local Baltimore. Sales Office: Local. Account Executive: Jennifer Haigley. Billing Calendar: Broadcast. Billing Type: Cash. Aired Spots: 31. We warrant that the actual broadcast information shown on this invoice was taken from the program log."
+   },
+   "seconds": 37.21,
+   "calls": [
+    {
+     "file": "raw/0001.json",
+     "operation": "classify",
+     "model": "claude-haiku-4-5-20251001",
+     "status": 200,
+     "usd": "0.002779",
+     "seconds": 2.15
+    },
+    {
+     "file": "raw/0002.json",
+     "operation": "extract",
+     "model": "claude-sonnet-4-6",
+     "status": 200,
+     "usd": "0.069609",
+     "seconds": 32.62
+    }
+   ],
+   "second_pass": false
+  },
+  {
+   "id": "vrdu-eff55361-0e39-53a1-da0b-a337a361b66b",
+   "error": null,
+   "document_type": "invoice",
+   "confidence": 0.72,
+   "needs_review": true,
+   "review_reason": "Only the first 8,000 of 22,829 characters were read, so values after that point may be missing; Auto-queued due to validation/review triggers",
+   "extracted_data": {
+    "invoice_number": "2007974-1",
+    "invoice_date": "2020-05-03",
+    "due_date": null,
+    "vendor_name": "WBAL-TV11",
+    "vendor_address": "3800 Hooper Avenue, Baltimore, MD 21211",
+    "customer_name": "TBC Advertising Inc.",
+    "customer_address": "3601 O'Donnell St, Suite 100 The Barrel Bldg, Baltimore, MD 21224",
+    "line_items": [
+     {
+      "description": "11 News Sun Morn 9-10am (9-10am Su, :30, NM)",
+      "quantity": 1.0,
+      "unit_price": 300.0,
+      "total": 300.0,
+      "sku": null
+     },
+     {
+      "description": "NBC MEET THE PRESS (NBC MEET THE PRESS, :30, NM)",
+      "quantity": 1.0,
+      "unit_price": 500.0,
+      "total": 500.0,
+      "sku": null
+     },
+     {
+      "description": "NBC Today Show (7-9am M-F, :30, NM)",
+      "quantity": 2.0,
+      "unit_price": 450.0,
+      "total": 900.0,
+      "sku": null
+     },
+     {
+      "description": "INSIDE EDITION DAY (M-F 12:30 - 1P, :30, NM)",
+      "quantity": 2.0,
+      "unit_price": 75.0,
+      "total": 150.0,
+      "sku": null
+     },
+     {
+      "description": "DR OZ DAY (11A-12P, :30, NM)",
+      "quantity": 2.0,
+      "unit_price": 75.0,
+      "total": 150.0,
+      "sku": null
+     },
+     {
+      "description": "11 News @ Noon (11 News @ Noon, :30, NM)",
+      "quantity": 2.0,
+      "unit_price": 150.0,
+      "total": 300.0,
+      "sku": null
+     },
+     {
+      "description": "Live with Kelly (10-11am M-F, :30, NM)",
+      "quantity": 1.0,
+      "unit_price": 100.0,
+      "total": 100.0,
+      "sku": null
+     },
+     {
+      "description": "Today Show II (9-10am M-F, :30, NM)",
+      "quantity": 2.0,
+      "unit_price": 200.0,
+      "total": 400.0,
+      "sku": null
+     },
+     {
+      "description": "Sun 11 News @ 6pm (6-6:30pm, :30, NM)",
+      "quantity": 1.0,
+      "unit_price": 275.0,
+      "total": 275.0,
+      "sku": null
+     },
+     {
+      "description": "11 News @ 5pm (5-6pm M-F, :30, NM)",
+      "quantity": 2.0,
+      "unit_price": 450.0,
+      "total": 900.0,
+      "sku": null
+     }
+    ],
+    "subtotal": null,
+    "tax_amount": null,
+    "discount_amount": null,
+    "total_amount": null,
+    "currency": "USD",
+    "payment_terms": "Cash",
+    "notes": "Advertiser: Thiru Mayor 4.25; Product: Mayoral; Sub-product: Vignarajah/D/Mayor; Order #: 2007974; Alt Order #: null; Flight Dates: 04/28/20 - 05/03/20; Invoice Period: 04/27/20 - 05/03/20; Invoice Month: May 2020; Sales Region: Baltimore; Sales Office: Local; Account Executive: Wendy Brennan; Billing Calendar: Broadcast; Billing Type: Cash; Agency Code: 1268; Attention: Valerie Holstein; Tax ID: 88-0326834; Send Payment To: PO Box 90024, Prescott, AZ 86304-9024; Duplicate invoice, Page 1 and 2 of 4 total pages. Class of Time: Immediately Pre-emptible without Notice. Subject to Standard Terms and Conditions for Purchase of Broadcast Advertising (www.hearst.com/newsroom/hearst-television-advertising-sales). Ad-ID on all aired spots: TV200230H. Channel: WBAL."
+   },
+   "seconds": 57.9,
+   "calls": [
+    {
+     "file": "raw/0003.json",
+     "operation": "classify",
+     "model": "claude-haiku-4-5-20251001",
+     "status": 200,
+     "usd": "0.002546",
+     "seconds": 2.65
+    },
+    {
+     "file": "raw/0004.json",
+     "operation": "extract",
+     "model": "claude-sonnet-4-6",
+     "status": 200,
+     "usd": "0.028584",
+     "seconds": 17.0
+    },
+    {
+     "file": "raw/0005.json",
+     "operation": "correct",
+     "model": "claude-sonnet-4-6",
+     "status": 200,
+     "usd": "0.034929",
+     "seconds": 25.56
+    }
+   ],
+   "second_pass": true
+  },
+  {
+   "id": "vrdu-1d216cea-0c6e-d344-1d03-b39f9184ac43",
+   "error": null,
+   "document_type": "invoice",
+   "confidence": 0.88,
+   "needs_review": false,
+   "review_reason": null,
+   "extracted_data": {
+    "invoice_number": "ECR26805159",
+    "invoice_date": "2020-03-01",
+    "due_date": "2020-03-31",
+    "vendor_name": "Sinclair Broadcast Group Inc c/o WXLV",
+    "vendor_address": "PO Box 206270, Dallas, TX 75320-6270",
+    "customer_name": "Faith and Power PAC",
+    "customer_address": "9401 BROOKMAY CT, ALEXANDRIA, VA 22309-3061",
+    "line_items": [
+     {
+      "description": "ABC-General Hospital",
+      "quantity": 1.0,
+      "unit_price": 150.0,
+      "total": 150.0,
+      "sku": "0203FPNCSENH"
+     },
+     {
+      "description": "ABC-General Hospital",
+      "quantity": 1.0,
+      "unit_price": 150.0,
+      "total": 150.0,
+      "sku": "0204FPNCSENH"
+     },
+     {
+      "description": "The Kelly Clarkson Show",
+      "quantity": 1.0,
+      "unit_price": 140.0,
+      "total": 140.0,
+      "sku": "0203FPNCSENH"
+     },
+     {
+      "description": "The Kelly Clarkson Show",
+      "quantity": 1.0,
+      "unit_price": 140.0,
+      "total": 140.0,
+      "sku": "0203FPNCSENH"
+     },
+     {
+      "description": "ABC-World News Monday-Friday",
+      "quantity": 1.0,
+      "unit_price": 800.0,
+      "total": 800.0,
+      "sku": "0204FPNCSENH"
+     },
+     {
+      "description": "FAMILY FEUD",
+      "quantity": 1.0,
+      "unit_price": 550.0,
+      "total": 550.0,
+      "sku": "0203FPNCSENH"
+     },
+     {
+      "description": "Family Feud B",
+      "quantity": 1.0,
+      "unit_price": 720.0,
+      "total": 720.0,
+      "sku": "0203FPNCSENH"
+     },
+     {
+      "description": "ABC-Jimmy Kimmel Live",
+      "quantity": 1.0,
+      "unit_price": 70.0,
+      "total": 70.0,
+      "sku": "0203FPNCSENH"
+     },
+     {
+      "description": "ABC-Jimmy Kimmel Live",
+      "quantity": 1.0,
+      "unit_price": 70.0,
+      "total": 70.0,
+      "sku": "0203FPNCSENH"
+     },
+     {
+      "description": "ABC-Nightline",
+      "quantity": 1.0,
+      "unit_price": 30.0,
+      "total": 30.0,
+      "sku": "0204FPNCSENH"
+     },
+     {
+      "description": "ABC-Nightline",
+      "quantity": 1.0,
+      "unit_price": 30.0,
+      "total": 30.0,
+      "sku": "0203FPNCSENH"
+     },
+     {
+      "description": "ABC-The Bachelor (Monday)",
+      "quantity": 1.0,
+      "unit_price": 1200.0,
+      "total": 1200.0,
+      "sku": "0203FPNCSENH"
+     },
+     {
+      "description": "ABC-America This Morning",
+      "quantity": 1.0,
+      "unit_price": 20.0,
+      "total": 20.0,
+      "sku": "0203FPNCSENH"
+     },
+     {
+      "description": "ABC-Good Morning America",
+      "quantity": 1.0,
+      "unit_price": 90.0,
+      "total": 90.0,
+      "sku": "0204FPNCSENH"
+     },
+     {
+      "description": "ABC-The View",
+      "quantity": 1.0,
+      "unit_price": 100.0,
+      "total": 100.0,
+      "sku": "0203FPNCSENH"
+     },
+     {
+      "description": "ABC-For Life (Tuesday)",
+      "quantity": 1.0,
+      "unit_price": 350.0,
+      "total": 350.0,
+      "sku": "0203FPNCSENH"
+     },
+     {
+      "description": "ABC-For Life (Tuesday)",
+      "quantity": 1.0,
+      "unit_price": 350.0,
+      "total": 350.0,
+      "sku": "0204FPNCSENH"
+     },
+     {
+      "description": "ABC-America This Morning",
+      "quantity": 1.0,
+      "unit_price": 50.0,
+      "total": 50.0,
+      "sku": "0203FPNCSENH"
+     },
+     {
+      "description": "ABC-America This Morning",
+      "quantity": 1.0,
+      "unit_price": 50.0,
+      "total": 50.0,
+      "sku": "0203FPNCSENH"
+     }
+    ],
+    "subtotal": 5060.0,
+    "tax_amount": null,
+    "discount_amount": 759.0,
+    "total_amount": 4301.0,
+    "currency": "USD",
+    "payment_terms": "Net 30-Payment is due within 30 days from invoice date.",
+    "notes": "Station owned or provided services by the Sinclair Broadcast Group. Gen. Date: 3/2/2020 3:05:24PM. Officially printed on 03/13/20 05:10 PM. Contract: 7296418. Est/External #: 4250824. Period: 2/24/2020 - 3/1/2020. Total Spots: 19. Salesperson: NEYLAN,GAIL. Agency: Neylan and Partners (6890) / Millennium/DC, Washington DC (1108). ph: (202) 955-5342, fx: (202) 955-5348x."
+   },
+   "seconds": 49.33,
+   "calls": [
+    {
+     "file": "raw/0006.json",
+     "operation": "classify",
+     "model": "claude-haiku-4-5-20251001",
+     "status": 200,
+     "usd": "0.002686",
+     "seconds": 2.13
+    },
+    {
+     "file": "raw/0007.json",
+     "operation": "extract",
+     "model": "claude-sonnet-4-6",
+     "status": 200,
+     "usd": "0.066357",
+     "seconds": 38.65
+    }
+   ],
+   "second_pass": false
+  },
+  {
+   "id": "vrdu-d49f6141-1d25-745e-f566-51351944f320",
+   "error": null,
+   "document_type": "invoice",
+   "confidence": 0.72,
+   "needs_review": false,
+   "review_reason": null,
+   "extracted_data": {
+    "invoice_number": "7497817",
+    "invoice_date": "2020-06-07",
+    "due_date": "2020-07-07",
+    "vendor_name": "Sinclair Broadcast Group (WCIV)",
+    "vendor_address": "c/o WCIV, PO Box 206270, Dallas, TX 75320-6270",
+    "customer_name": "AL Media (15629)",
+    "customer_address": "AL Media, 222 W Ontario St, Ste 200, Chicago, IL 60654",
+    "line_items": [
+     {
+      "description": "The Big Bang Theory / HARRO530H — SPOT, 7:00:00PM-7:30:00PM, 06/04/2020 (Th), Charleston SC (WCIV)",
+      "quantity": 1.0,
+      "unit_price": 100.0,
+      "total": 100.0,
+      "sku": null
+     }
+    ],
+    "subtotal": 100.0,
+    "tax_amount": null,
+    "discount_amount": 15.0,
+    "total_amount": 85.0,
+    "currency": "USD",
+    "payment_terms": "CIA (Net 30 - Payment is due within 30 days from invoice date)",
+    "notes": "Advertiser: Jaime Harrison for US Senate-D (135916) | Contract: 4988174 | Buyer: Kassal, Ronni | Salesperson: cane (1094) | Period: 6/1/2020 - 6/7/2020 | Product: POLITICAL CANDIDATE(ns) (1186) | Brand: 1428 (1391218) | Demo: A35+ | Est/External #: 4428/ECR26930213 | Gen. Date: 6/9/2020 7:52:25AM | Bill Type: Weekly/Irregular | Acct Types: National/Political Candidate Agency BRD | Officially printed on 06/12/20 08:57 AM | Warranty: broadcasts made according to official station log. | Comments: Jaime Harrison, LAURA HEINRICH/MATTHEW MEVERDEN"
+   },
+   "seconds": 33.27,
+   "calls": [
+    {
+     "file": "raw/0008.json",
+     "operation": "classify",
+     "model": "claude-haiku-4-5-20251001",
+     "status": 200,
+     "usd": "0.002532",
+     "seconds": 2.43
+    },
+    {
+     "file": "raw/0009.json",
+     "operation": "extract",
+     "model": "claude-sonnet-4-6",
+     "status": 200,
+     "usd": "0.013398",
+     "seconds": 7.96
+    },
+    {
+     "file": "raw/0010.json",
+     "operation": "correct",
+     "model": "claude-sonnet-4-6",
+     "status": 200,
+     "usd": "0.021156",
+     "seconds": 17.33
+    }
+   ],
+   "second_pass": true
+  },
+  {
+   "id": "vrdu-937edb5d-c8d2-a3ab-010b-b1482951274b",
+   "error": null,
+   "document_type": "invoice",
+   "confidence": 0.92,
+   "needs_review": true,
+   "review_reason": "Only the first 8,000 of 8,674 characters were read, so values after that point may be missing; Auto-queued due to validation/review triggers",
+   "extracted_data": {
+    "invoice_number": "2494187-1",
+    "invoice_date": "2020-05-10",
+    "due_date": null,
+    "vendor_name": "KLAS",
+    "vendor_address": "PO Box 748604, Los Angeles, CA 90074-8604",
+    "customer_name": "Strategic Media Services",
+    "customer_address": "1911 North Fort Myer Drive, Suite 400, Arlington, VA 22209",
+    "line_items": [
+     {
+      "description": "8 News NOW @ 6a M-F | M-F 6a-7a | KLAS | Wed 05/06/20 6:22 AM | :30 | Ad-ID: PFN04242002H",
+      "quantity": 1.0,
+      "unit_price": 120.0,
+      "total": 120.0,
+      "sku": null
+     },
+     {
+      "description": "8 News NOW @ 6a M-F | M-F 6a-7a | KLAS | Thu 05/07/20 6:28 AM | :30 | Ad-ID: PFN04242002H",
+      "quantity": 1.0,
+      "unit_price": 120.0,
+      "total": 120.0,
+      "sku": null
+     },
+     {
+      "description": "CBS This Morning | M-F 7a-9a | KLAS | Fri 05/08/20 8:15 AM | :30 | Ad-ID: PFN04242002H",
+      "quantity": 1.0,
+      "unit_price": 105.0,
+      "total": 105.0,
+      "sku": null
+     },
+     {
+      "description": "8 News NOW @ Noon M-F | M-F 12p-1230p | KLAS | Wed 05/06/20 12:10 PM | :30 | Ad-ID: PFN04242002H",
+      "quantity": 1.0,
+      "unit_price": 105.0,
+      "total": 105.0,
+      "sku": null
+     },
+     {
+      "description": "8 News NOW @ Noon M-F | M-F 12p-1230p | KLAS | Thu 05/07/20 12:19 PM | :30 | Ad-ID: PFN04242002H",
+      "quantity": 1.0,
+      "unit_price": 105.0,
+      "total": 105.0,
+      "sku": null
+     },
+     {
+      "description": "8 News NOW @ Noon M-F | M-F 12p-1230p | KLAS | Fri 05/08/20 12:15 PM | :30 | Ad-ID: PFN04242002H",
+      "quantity": 1.0,
+      "unit_price": 105.0,
+      "total": 105.0,
+      "sku": null
+     },
+     {
+      "description": "8 News NOW @ 5p M-F | M-F 5p-530p | KLAS | Wed 05/06/20 5:29 PM | :30 | Ad-ID: PFN04242002H",
+      "quantity": 1.0,
+      "unit_price": 165.0,
+      "total": 165.0,
+      "sku": null
+     },
+     {
+      "description": "8 News NOW @ 5p M-F | M-F 5p-530p | KLAS | Thu 05/07/20 5:23 PM | :30 | Ad-ID: PFN04242002H",
+      "quantity": 1.0,
+      "unit_price": 165.0,
+      "total": 165.0,
+      "sku": null
+     },
+     {
+      "description": "8 News NOW @ 6p M-F | M-F 6p-630p | KLAS | Wed 05/06/20 6:28 PM | :30 | Ad-ID: PFN04242002H",
+      "quantity": 1.0,
+      "unit_price": 195.0,
+      "total": 195.0,
+      "sku": null
+     },
+     {
+      "description": "8 News NOW @ 6p M-F | M-F 6p-630p | KLAS | Thu 05/07/20 6:24 PM | :30 | Ad-ID: PFN04242002H",
+      "quantity": 1.0,
+      "unit_price": 195.0,
+      "total": 195.0,
+      "sku": null
+     },
+     {
+      "description": "8 News NOW @ 6p M-F | M-F 6p-630p | KLAS | Fri 05/08/20 6:29 PM | :30 | Ad-ID: PFN04242002H",
+      "quantity": 1.0,
+      "unit_price": 195.0,
+      "total": 195.0,
+      "sku": null
+     },
+     {
+      "description": "Jeopardy M-F | 7p-730p | KLAS | Fri 05/08/20 7:08 PM | :30 | Ad-ID: PFN04242002H",
+      "quantity": 1.0,
+      "unit_price": 420.0,
+      "total": 420.0,
+      "sku": null
+     },
+     {
+      "description": "Wheel of Fortune M-F | M-F 730p-8p | KLAS | Wed 05/06/20 7:40 PM | :30 | Ad-ID: PFN04242002H",
+      "quantity": 1.0,
+      "unit_price": 285.0,
+      "total": 285.0,
+      "sku": null
+     },
+     {
+      "description": "Wheel of Fortune M-F | M-F 730p-8p | KLAS | Thu 05/07/20 7:47 PM | :30 | Ad-ID: PFN04242002H",
+      "quantity": 1.0,
+      "unit_price": 285.0,
+      "total": 285.0,
+      "sku": null
+     },
+     {
+      "description": "8 News NOW @ 11p | M-F 11p-1135p | KLAS | Wed 05/06/20 11:24 PM | :30 | Ad-ID: PFN04242002H",
+      "quantity": 1.0,
+      "unit_price": 165.0,
+      "total": 165.0,
+      "sku": null
+     },
+     {
+      "description": "8 News NOW @ 11p | M-F 11p-1135p | KLAS | Thu 05/07/20 11:24 PM | :30 | Ad-ID: PFN04242002H",
+      "quantity": 1.0,
+      "unit_price": 165.0,
+      "total": 165.0,
+      "sku": null
+     },
+     {
+      "description": "8 News NOW @ 11p | M-F 11p-1135p | KLAS | Fri 05/08/20 11:29 PM | :30 | Ad-ID: PFN04242002H",
+      "quantity": 1.0,
+      "unit_price": 165.0,
+      "total": 165.0,
+      "sku": null
+     },
+     {
+      "description": "Sun Hour 1 | Sun 7p-8p | KLAS | Sun 05/10/20 7:38 PM | :30 | Ad-ID: PFN04242002H",
+      "quantity": 1.0,
+      "unit_price": 900.0,
+      "total": 900.0,
+      "sku": null
+     }
+    ],
+    "subtotal": 3960.0,
+    "tax_amount": null,
+    "discount_amount": 594.0,
+    "total_amount": 3366.0,
+    "currency": "USD",
+    "payment_terms": "30 Days",
+    "notes": "Advertiser: POL/Kristina Pickering/Supreme Court/NV/Rep | Product: Candidate | Estimate Number: 6843 | Order #: 2494187 | Alt Order #: 26911256 | Order Flight: 05/06/20 - 05/12/20 | Invoice Period: 05/04/20 - 05/10/20 | Invoice Month: May 2020 | Property: KLAS | Sales Region: National | Sales Office: Continental/Washington | Account Executive: Continental Washington DC | Billing Calendar: Broadcast | Billing Type: Cash | Agency Code: 9912521 | Advertiser Code: 576 | Product 1/2: 663 | Agency Ref: IN13871/SP2622/AL1146 | Aired Spots: 18 | Agency Commission: $594.00 | We warrant that the actual broadcast information shown on this invoice was taken from the official program log."
+   },
+   "seconds": 28.89,
+   "calls": [
+    {
+     "file": "raw/0011.json",
+     "operation": "classify",
+     "model": "claude-haiku-4-5-20251001",
+     "status": 200,
+     "usd": "0.00273",
+     "seconds": 1.88
+    },
+    {
+     "file": "raw/0012.json",
+     "operation": "extract",
+     "model": "claude-sonnet-4-6",
+     "status": 200,
+     "usd": "0.043638",
+     "seconds": 22.93
+    }
+   ],
+   "second_pass": false
+  },
+  {
+   "id": "vrdu-0719de4c-5538-0fe8-123b-f0aca437b53d",
+   "error": null,
+   "document_type": "invoice",
+   "confidence": 0.93,
+   "needs_review": false,
+   "review_reason": null,
+   "extracted_data": {
+    "invoice_number": "AA20040134",
+    "invoice_date": "2020-04-26",
+    "due_date": "2020-05-05",
+    "vendor_name": "WVII-TV",
+    "vendor_address": "371 - Target Industrial Circle, Bangor, ME 04401",
+    "customer_name": "Sara Gideon-US Senate",
+    "customer_address": "2 Bala Plaza, Suite 300, Bala Cynwyd, PA 19004",
+    "line_items": [
+     {
+      "description": "The Wheel of Fortune 7:00 PM-7:30 PM WVII | Date: 03/30/20 | Air: 03/31/20 7:16 PM | Ad-ID: SGTV2008H | :30",
+      "quantity": 1.0,
+      "unit_price": 1200.0,
+      "total": 1200.0,
+      "sku": null
+     },
+     {
+      "description": "The Wheel of Fortune 7:00 PM-7:30 PM WVII | Date: 03/30/20 | Air: 04/01/20 7:24 PM | Ad-ID: SGTV2008H | :30",
+      "quantity": 1.0,
+      "unit_price": 1200.0,
+      "total": 1200.0,
+      "sku": null
+     },
+     {
+      "description": "The Wheel of Fortune 7:00 PM-7:30 PM WVII | Date: 03/30/20 | Air: 04/02/20 7:17 PM | Ad-ID: SGTV2008H | :30",
+      "quantity": 1.0,
+      "unit_price": 1200.0,
+      "total": 1200.0,
+      "sku": null
+     },
+     {
+      "description": "The Wheel of Fortune 7:00 PM-7:30 PM WVII | Date: 04/06/20 | Air: 04/06/20 7:10 PM | Ad-ID: SGTV2008H | :30",
+      "quantity": 1.0,
+      "unit_price": 1200.0,
+      "total": 1200.0,
+      "sku": null
+     },
+     {
+      "description": "Jeopardy 7:30 PM-8:00 PM WVII | Date: 03/30/20 | Air: 03/31/20 7:42 PM | Ad-ID: SGTV2008H | :30",
+      "quantity": 1.0,
+      "unit_price": 1400.0,
+      "total": 1400.0,
+      "sku": null
+     },
+     {
+      "description": "Jeopardy 7:30 PM-8:00 PM WVII | Date: 03/30/20 | Air: 04/01/20 7:55 PM | Ad-ID: SGTV2008H | :30",
+      "quantity": 1.0,
+      "unit_price": 1400.0,
+      "total": 1400.0,
+      "sku": null
+     },
+     {
+      "description": "Jeopardy 7:30 PM-8:00 PM WVII | Date: 03/30/20 | Air: 04/03/20 7:35 PM | Ad-ID: SGTV2008H | :30",
+      "quantity": 1.0,
+      "unit_price": 1400.0,
+      "total": 1400.0,
+      "sku": null
+     },
+     {
+      "description": "Kimmel 11:35 PM-12:35 XM WVII | Date: 03/30/20 | Air: 03/31/20 12:32 AM | Ad-ID: SGTV2008H | :30",
+      "quantity": 1.0,
+      "unit_price": 30.0,
+      "total": 30.0,
+      "sku": null
+     },
+     {
+      "description": "Kimmel 11:35 PM-12:35 XM WVII | Date: 03/30/20 | Air: 04/01/20 12:19 AM | Ad-ID: SGTV2008H | :30",
+      "quantity": 1.0,
+      "unit_price": 30.0,
+      "total": 30.0,
+      "sku": null
+     },
+     {
+      "description": "Late News M-F 11:00 PM-11:35 PM WVII | Date: 03/30/20 | Air: 03/31/20 11:22 PM | Ad-ID: SGTV2008H | :30",
+      "quantity": 1.0,
+      "unit_price": 150.0,
+      "total": 150.0,
+      "sku": null
+     },
+     {
+      "description": "Late News M-F 11:00 PM-11:35 PM WVII | Date: 03/30/20 | Air: 04/01/20 11:19 PM | Ad-ID: SGTV2008H | :30",
+      "quantity": 1.0,
+      "unit_price": 150.0,
+      "total": 150.0,
+      "sku": null
+     },
+     {
+      "description": "Late News M-F 11:00 PM-11:35 PM WVII | Date: 03/30/20 | Air: 04/03/20 11:12 PM | Ad-ID: SGTV2008H | :30",
+      "quantity": 1.0,
+      "unit_price": 150.0,
+      "total": 150.0,
+      "sku": null
+     }
+    ],
+    "subtotal": 9510.0,
+    "tax_amount": null,
+    "discount_amount": 1426.5,
+    "total_amount": 8083.5,
+    "currency": "USD",
+    "payment_terms": "30 Days",
+    "notes": "Agency Commission: $1,426.50. Invoice Balance as of 05/05/20 11:55:15 AM ET: $0.00. Order #: 8973. Alt Order #: 26889288. Estimate Number: 115. Product: Political. Sales Region: National. Sales Office: Katz-Washington. Account Executive: Katz Washington. Billing Calendar: Broadcast. Billing Type: Cash. Invoice Period: 03/30/20 - 04/06/20. Order Flight: 03/31/20 - 04/06/20. Aired Spots: 12. Attention: Accounts Payable. Powered by WideOrbit."
+   },
+   "seconds": 37.49,
+   "calls": [
+    {
+     "file": "raw/0013.json",
+     "operation": "classify",
+     "model": "claude-haiku-4-5-20251001",
+     "status": 200,
+     "usd": "0.003024",
+     "seconds": 2.42
+    },
+    {
+     "file": "raw/0014.json",
+     "operation": "extract",
+     "model": "claude-sonnet-4-6",
+     "status": 200,
+     "usd": "0.061764",
+     "seconds": 30.75
+    }
+   ],
+   "second_pass": false
+  },
+  {
+   "id": "vrdu-5dad4456-7dae-0e81-8cd6-b782d72639a4",
+   "error": null,
+   "document_type": "invoice",
+   "confidence": 0.82,
+   "needs_review": true,
+   "review_reason": "Only the first 8,000 of 9,935 characters were read, so values after that point may be missing; Auto-queued due to validation/review triggers",
+   "extracted_data": {
+    "invoice_number": "32874-2",
+    "invoice_date": "2020-05-19",
+    "due_date": null,
+    "vendor_name": "KOBI",
+    "vendor_address": "125 South Fir Street, Medford, OR 97501",
+    "customer_name": "Club for Growth Action",
+    "customer_address": "15260 Ventura Blvd Suite 1240, Sherman Oaks, CA 91403",
+    "line_items": [
+     {
+      "description": "NBC5 News @ Sunrise, 6:00 AM-7:00 AM, MTWT, :30, 04/27/20-04/30/20",
+      "quantity": 4.0,
+      "unit_price": 30.0,
+      "total": 120.0,
+      "sku": null
+     },
+     {
+      "description": "Today Show I, 7:00 AM-9:00 AM, MTWT, :30, 04/27/20-04/30/20",
+      "quantity": 8.0,
+      "unit_price": 60.0,
+      "total": 480.0,
+      "sku": null
+     },
+     {
+      "description": "Today Show 3rd Hour, 9:00 AM-10:00 AM, MTWT, :30, 04/27/20-04/30/20",
+      "quantity": 4.0,
+      "unit_price": 30.0,
+      "total": 120.0,
+      "sku": null
+     },
+     {
+      "description": "Days of our Lives, 1:00 PM-2:00 PM, MTWT, :30, 04/27/20-04/30/20",
+      "quantity": 4.0,
+      "unit_price": 30.0,
+      "total": 120.0,
+      "sku": null
+     },
+     {
+      "description": "NBC5 News @ 5p, 5:00 PM-5:30 PM, MTWT, :30, 04/27/20-04/30/20",
+      "quantity": 4.0,
+      "unit_price": 60.0,
+      "total": 240.0,
+      "sku": null
+     },
+     {
+      "description": "M-F NBC Nightly News, 5:30 PM-6:00 PM, MTWT, :30, 04/27/20-04/30/20",
+      "quantity": 2.0,
+      "unit_price": 200.0,
+      "total": 400.0,
+      "sku": null
+     },
+     {
+      "description": "M-F NBC5 News @ 6p, 6:00 PM-7:00 PM, MTWT, :30, 04/27/20-04/30/20",
+      "quantity": 4.0,
+      "unit_price": 80.0,
+      "total": 320.0,
+      "sku": null
+     },
+     {
+      "description": "Access, 7:30 PM-8:00 PM, MTWT, :30, 04/27/20-04/30/20",
+      "quantity": 4.0,
+      "unit_price": 60.0,
+      "total": 240.0,
+      "sku": null
+     },
+     {
+      "description": "Kelly Clarkson Show, 4p-5p, MTWT, :30, 04/27/20-04/30/20",
+      "quantity": 4.0,
+      "unit_price": 30.0,
+      "total": 120.0,
+      "sku": null
+     },
+     {
+      "description": "NBC5 News @ 7p, 7-7:30p, MTWT, :30, 04/27/20-04/30/20",
+      "quantity": 4.0,
+      "unit_price": 75.0,
+      "total": 300.0,
+      "sku": null
+     }
+    ],
+    "subtotal": null,
+    "tax_amount": null,
+    "discount_amount": null,
+    "total_amount": null,
+    "currency": "USD",
+    "payment_terms": "Cash",
+    "notes": "Invoice Month: May 2020 | Invoice Period: 04/27/20 - 04/30/20 | Flight Dates: 04/24/20 - 05/03/20 | Order #: 32874 | Alt Order #: 26901015 | Deal #: (none listed) | Estimate #: 2998 | Account Executive: Los Angeles Katz Eagle | Sales Office: Katz-Los Angeles | Sales Region: National | Agency Code: (none listed) | Billing Calendar: Broadcast | Product: CLUB FOR GROWTH ACTI | We warrant that the actual broadcast information shown on this invoice was taken from the program log. In accordance with Federal Communications Commission requirements, California Oregon Broadcasting, Inc. will not discriminate in any contract for advertising on the basis of race or gender."
+   },
+   "seconds": 20.55,
+   "calls": [
+    {
+     "file": "raw/0015.json",
+     "operation": "classify",
+     "model": "claude-haiku-4-5-20251001",
+     "status": 200,
+     "usd": "0.002786",
+     "seconds": 2.01
+    },
+    {
+     "file": "raw/0016.json",
+     "operation": "extract",
+     "model": "claude-sonnet-4-6",
+     "status": 200,
+     "usd": "0.034464",
+     "seconds": 15.99
+    }
+   ],
+   "second_pass": false
+  },
+  {
+   "id": "vrdu-9950ce63-cb01-a079-d9b7-639e92161bb3",
+   "error": null,
+   "document_type": "invoice",
+   "confidence": 0.92,
+   "needs_review": false,
+   "review_reason": null,
+   "extracted_data": {
+    "invoice_number": "2383223-1",
+    "invoice_date": "2020-02-23",
+    "due_date": null,
+    "vendor_name": "WCMH",
+    "vendor_address": "33096 Collection Center Drive, Chicago, IL 60693",
+    "customer_name": "MIKE BLOOMBERG 2020",
+    "customer_address": "711 3rd Avenue, 3rd Floor, New York, NY 10017",
+    "line_items": [
+     {
+      "description": "Local News @ 5a (457a-557a) | WCMH | 02/17/20 5:09 AM | Ad-ID: MRBPSS316EH | Day: M | Ref#: 1",
+      "quantity": 1.0,
+      "unit_price": 125.0,
+      "total": 125.0,
+      "sku": null
+     },
+     {
+      "description": "Local News @ 6a (557a-7a) | WCMH | 02/17/20 5:58 AM | Ad-ID: MRBPBK3036EH | Day: M | Ref#: 1",
+      "quantity": 1.0,
+      "unit_price": 450.0,
+      "total": 450.0,
+      "sku": null
+     },
+     {
+      "description": "Today Show (7-9a) | WCMH | 02/17/20 7:59 AM | Ad-ID: MRBPSS316EH | Day: M | Ref#: 1",
+      "quantity": 1.0,
+      "unit_price": 500.0,
+      "total": 500.0,
+      "sku": null
+     },
+     {
+      "description": "Today Show 3 (10-11a) | WCMH | 02/19/20 10:29 AM | Ad-ID: MRBPBA3037EH | Day: W | Ref#: 1",
+      "quantity": 1.0,
+      "unit_price": 300.0,
+      "total": 300.0,
+      "sku": null
+     },
+     {
+      "description": "Today Show 3 (10-11a) | WCMH | 02/20/20 10:56 AM | Ad-ID: MRBPBA3043EH | Day: Th | Ref#: 2",
+      "quantity": 1.0,
+      "unit_price": 300.0,
+      "total": 300.0,
+      "sku": null
+     },
+     {
+      "description": "M-F 430p-5p | WCMH | 02/18/20 4:47 PM | Ad-ID: MRBPBA3037EH | Day: Tu | Ref#: 1",
+      "quantity": 1.0,
+      "unit_price": 350.0,
+      "total": 350.0,
+      "sku": null
+     },
+     {
+      "description": "Local News @ 5p (459P-557p) | WCMH | 02/17/20 5:55 PM | Ad-ID: MRBPBK3036EH | Day: M | Ref#: 1",
+      "quantity": 1.0,
+      "unit_price": 450.0,
+      "total": 450.0,
+      "sku": null
+     },
+     {
+      "description": "Local News @ 6p (557-630p) | WCMH | 02/18/20 6:24 PM | Ad-ID: MRBPBK3036EH | Day: Tu | Ref#: 1",
+      "quantity": 1.0,
+      "unit_price": 550.0,
+      "total": 550.0,
+      "sku": null
+     },
+     {
+      "description": "M-F Local News @7p | WCMH | 02/18/20 7:29 PM | Ad-ID: MRBPSS325EH | Day: Tu | Ref#: 1",
+      "quantity": 1.0,
+      "unit_price": 550.0,
+      "total": 550.0,
+      "sku": null
+     },
+     {
+      "description": "M-F 730-8p (730-8p) | WCMH | 02/18/20 7:43 PM | Ad-ID: MRBPBA3037EH | Day: Tu | Ref#: 1",
+      "quantity": 1.0,
+      "unit_price": 550.0,
+      "total": 550.0,
+      "sku": null
+     },
+     {
+      "description": "Local News @ 11p (1059-1135p) | WCMH | 02/18/20 11:33 PM | Ad-ID: MRBPBK3036EH | Day: Tu | Ref#: 1",
+      "quantity": 1.0,
+      "unit_price": 650.0,
+      "total": 650.0,
+      "sku": null
+     },
+     {
+      "description": "Tonight Show (1135-1235) | WCMH | 02/19/20 12:34 AM | Ad-ID: MRBPBK3036EH | Day: W | Ref#: 2",
+      "quantity": 1.0,
+      "unit_price": 250.0,
+      "total": 250.0,
+      "sku": null
+     },
+     {
+      "description": "Tonight Show (1135-1235) | WCMH | 02/20/20 11:47 PM | Ad-ID: MRBPBK3036EH | Day: Th | Ref#: 1",
+      "quantity": 1.0,
+      "unit_price": 250.0,
+      "total": 250.0,
+      "sku": null
+     },
+     {
+      "description": "Fri Hour 1 (8-9p) | WCMH | 02/21/20 8:41 PM | Ad-ID: MRBPSS325EH | Day: F | Ref#: 1",
+      "quantity": 1.0,
+      "unit_price": 1500.0,
+      "total": 1500.0,
+      "sku": null
+     }
+    ],
+    "subtotal": 6775.0,
+    "tax_amount": null,
+    "discount_amount": 1016.25,
+    "total_amount": 5758.75,
+    "currency": "USD",
+    "payment_terms": "30 Days",
+    "notes": "Invoice Period: 02/17/20 - 02/21/20. Order #: 2383223. Alt Order #: 26803298. Estimate Number: 0129. Product: MIKE BLOOMBERG 2020 / MBLM. Advertiser: POL/Michael Bloomberg/President/US/Dem. Agency Code: 9915458. Advertiser Code: MBLM. Property: WCMH. Account Executive: Katz Washington. Sales Office: Katz/Washington. Sales Region: National. Billing Calendar: Broadcast. Billing Type: Cash. Order Flight: 02/10/20 - 02/21/20. Aired Spots: 14. Agency Commission: $1,016.25. Gross Total: $6,775.00. Net Amount Due: $5,758.75. We warrant that the actual broadcast information shown on this invoice was taken from the official program log. Powered by WideOrbit."
+   },
+   "seconds": 38.41,
+   "calls": [
+    {
+     "file": "raw/0017.json",
+     "operation": "classify",
+     "model": "claude-haiku-4-5-20251001",
+     "status": 200,
+     "usd": "0.002904",
+     "seconds": 2.12
+    },
+    {
+     "file": "raw/0018.json",
+     "operation": "extract",
+     "model": "claude-sonnet-4-6",
+     "status": 200,
+     "usd": "0.065082",
+     "seconds": 34.19
+    }
+   ],
+   "second_pass": false
+  },
+  {
+   "id": "vrdu-8bdf348a-6c43-746f-6d38-1eb5881e233a",
+   "error": null,
+   "document_type": "invoice",
+   "confidence": 0.92,
+   "needs_review": true,
+   "review_reason": "Only the first 8,000 of 9,146 characters were read, so values after that point may be missing; Auto-queued due to validation/review triggers",
+   "extracted_data": {
+    "invoice_number": "2329904-1",
+    "invoice_date": "2020-01-26",
+    "due_date": null,
+    "vendor_name": "Des Moines WHO",
+    "vendor_address": "32847 Collection Center Drive, Chicago, IL 60693-0328",
+    "customer_name": "BIDEN FOR PRESIDENT",
+    "customer_address": "2020 Howell Mill Rd, NW Suite D-348, Atlanta, GA 30318",
+    "line_items": [
+     {
+      "description": "NFL Divisional Playoff - WHO - Sa 01/12/20 3:25 PM - Ad-ID: BFP3020014H",
+      "quantity": 1.0,
+      "unit_price": 2500.0,
+      "total": 2500.0,
+      "sku": null
+     },
+     {
+      "description": "Today in Iowa Su - Su 8a-10a - WHO - Su 01/12/20 9:50 AM - Ad-ID: BFP3020016H",
+      "quantity": 1.0,
+      "unit_price": 150.0,
+      "total": 150.0,
+      "sku": null
+     },
+     {
+      "description": "Today Show Su - Su 7-8a - WHO - Su 01/12/20 7:56 AM - Ad-ID: BFP3020014H",
+      "quantity": 1.0,
+      "unit_price": 100.0,
+      "total": 100.0,
+      "sku": null
+     },
+     {
+      "description": "Today Show Sa - Sa 6a-8a - WHO - Sa 01/11/20 7:59 AM - Ad-ID: BFP3020014H",
+      "quantity": 1.0,
+      "unit_price": 100.0,
+      "total": 100.0,
+      "sku": null
+     },
+     {
+      "description": "WHO News @ 10p M-F - M-F 10p-10:35p - WHO - M 01/13/20 10:31 PM - Ad-ID: BFP3020016H",
+      "quantity": 1.0,
+      "unit_price": 600.0,
+      "total": 600.0,
+      "sku": null
+     },
+     {
+      "description": "Prime Access M-F - M-F 630p-7p - WHO - F 01/10/20 6:41 PM - Ad-ID: BFP3020014H",
+      "quantity": 1.0,
+      "unit_price": 450.0,
+      "total": 450.0,
+      "sku": null
+     },
+     {
+      "description": "WHO News @ 5p - M-F 4:58p-5:30p - WHO - M 01/13/20 5:11 PM - Ad-ID: BFP3020014H",
+      "quantity": 1.0,
+      "unit_price": 300.0,
+      "total": 300.0,
+      "sku": null
+     },
+     {
+      "description": "Today Show II - M-F 9a-10a - WHO - F 01/10/20 9:57 AM - Ad-ID: BFP3020016H",
+      "quantity": 1.0,
+      "unit_price": 125.0,
+      "total": 125.0,
+      "sku": null
+     },
+     {
+      "description": "Today Show M-F - M-F 7a-9a - WHO - M 01/13/20 8:30 AM - Ad-ID: BFP3020016H",
+      "quantity": 1.0,
+      "unit_price": 200.0,
+      "total": 200.0,
+      "sku": null
+     },
+     {
+      "description": "Today in Iowa 530a-6a - M-F 530a-6a - WHO - M 01/13/20 5:57 AM - Ad-ID: BFP3020014H",
+      "quantity": 1.0,
+      "unit_price": 150.0,
+      "total": 150.0,
+      "sku": null
+     },
+     {
+      "description": "Today in Iowa 5a-530a - M-F 5a-530a - WHO - M 01/13/20 5:27 AM - Ad-ID: BFP3020016H",
+      "quantity": 1.0,
+      "unit_price": 100.0,
+      "total": 100.0,
+      "sku": null
+     },
+     {
+      "description": "Football Night in America Pre Game - WHO - Sa 01/11/20 2:00 PM - Ad-ID: BFP3020016H",
+      "quantity": 1.0,
+      "unit_price": 800.0,
+      "total": 800.0,
+      "sku": null
+     },
+     {
+      "description": "Football Night in America Pre Game - WHO - Sa 01/11/20 2:51 PM - Ad-ID: BFP3020014H",
+      "quantity": 1.0,
+      "unit_price": 800.0,
+      "total": 800.0,
+      "sku": null
+     },
+     {
+      "description": "Late Night - M-F 11:37pm-12:37am - WHO - F 01/10/20 12:15 AM - Ad-ID: BFP3020016H",
+      "quantity": 1.0,
+      "unit_price": 50.0,
+      "total": 50.0,
+      "sku": null
+     },
+     {
+      "description": "Sun Prime Hours 1 & 2 - Su 6p-8p - WHO - Su 01/12/20 6:26 PM - Ad-ID: BFP3020014H",
+      "quantity": 1.0,
+      "unit_price": 300.0,
+      "total": 300.0,
+      "sku": null
+     },
+     {
+      "description": "Sun Prime Hours 1 & 2 - Su 6p-8p - WHO - Su 01/12/20 7:19 PM - Ad-ID: BFP3020014H",
+      "quantity": 1.0,
+      "unit_price": 300.0,
+      "total": 300.0,
+      "sku": null
+     },
+     {
+      "description": "Friday Prime Hour 1 - F 7p-8p - WHO - F 01/10/20 7:24 PM - Ad-ID: BFP3020016H",
+      "quantity": 1.0,
+      "unit_price": 250.0,
+      "total": 250.0,
+      "sku": null
+     },
+     {
+      "description": "Saturday Prime Hour 1 - Sa 7p-8p - WHO - Sa 01/11/20 7:24 PM - Ad-ID: BFP3020016H",
+      "quantity": 1.0,
+      "unit_price": 175.0,
+      "total": 175.0,
+      "sku": null
+     },
+     {
+      "description": "WHO News @ 4p - M-F 4p-5p - WHO - F 01/10/20 4:15 PM - Ad-ID: BFP3020014H",
+      "quantity": 1.0,
+      "unit_price": 75.0,
+      "total": 75.0,
+      "sku": null
+     },
+     {
+      "description": "WHO News @ 4p - M-F 4p-5p - WHO - F 01/10/20 4:42 PM - Ad-ID: BFP3020016H",
+      "quantity": 1.0,
+      "unit_price": 75.0,
+      "total": 75.0,
+      "sku": null
+     },
+     {
+      "description": "M-F 330p-4p - 330p-4p - WHO - F 01/10/20 3:43 PM - Ad-ID: BFP3020014H",
+      "quantity": 1.0,
+      "unit_price": 125.0,
+      "total": 125.0,
+      "sku": null
+     },
+     {
+      "description": "M-F 3p-330p - 3p-330p - WHO - F 01/10/20 3:12 PM - Ad-ID: BFP3020016H",
+      "quantity": 1.0,
+      "unit_price": 50.0,
+      "total": 50.0,
+      "sku": null
+     },
+     {
+      "description": "Days of Our Lives - M-F 1p-2p - WHO - F 01/10/20 1:27 PM - Ad-ID: BFP3020014H",
+      "quantity": 1.0,
+      "unit_price": 50.0,
+      "total": 50.0,
+      "sku": null
+     },
+     {
+      "description": "Today in Iowa Hour 2 - M-F 6a-7a - WHO - F 01/10/20 6:57 AM - Ad-ID: BFP3020014H",
+      "quantity": 1.0,
+      "unit_price": 225.0,
+      "total": 225.0,
+      "sku": null
+     },
+     {
+      "description": "Fri Prime Hours 2 & 3 - F 8p-10p - WHO - F 01/10/20 8:38 PM - Ad-ID: BFP3020014H",
+      "quantity": 1.0,
+      "unit_price": 350.0,
+      "total": 350.0,
+      "sku": null
+     },
+     {
+      "description": "Fri Prime Hours 2 & 3 - F 8p-10p - WHO - F 01/10/20 9:22 PM - Ad-ID: BFP3020014H",
+      "quantity": 1.0,
+      "unit_price": 350.0,
+      "total": 350.0,
+      "sku": null
+     },
+     {
+      "description": "Today Show M-F - M-F 7a-9a - WHO - M 01/13/20 8:58 AM - Ad-ID: BFP3020014H",
+      "quantity": 1.0,
+      "unit_price": 200.0,
+      "total": 200.0,
+      "sku": null
+     }
+    ],
+    "subtotal": 8950.0,
+    "tax_amount": null,
+    "discount_amount": 1342.5,
+    "total_amount": 7607.5,
+    "currency": "USD",
+    "payment_terms": "30 Days",
+    "notes": "Invoice Month: January 2020 | Invoice Period: 12/30/19 - 01/26/20 | Order #: 2329904 | Alt Order #: 09733710 | Order Flight: 01/10/20 - 01/13/20 | Estimate Number: 7004 | Advertiser: POL/Joe Biden/President/US/Dem | Product: BIDEN FOR PRESIDENT | Property: WHO | Account Executive: Telerep Washington | Sales Office: Telerep/Washington | Sales Region: National | Billing Calendar: Broadcast | Billing Type: Cash | Advertiser Code: 1106 | Product 1/2: 1271 | Aired Spots: 27 | Agency Commission: $1,342.50 | Attention: Accounts Payable"
+   },
+   "seconds": 30.89,
+   "calls": [
+    {
+     "file": "raw/0019.json",
+     "operation": "classify",
+     "model": "claude-haiku-4-5-20251001",
+     "status": 200,
+     "usd": "0.002719",
+     "seconds": 2.0
+    },
+    {
+     "file": "raw/0020.json",
+     "operation": "extract",
+     "model": "claude-sonnet-4-6",
+     "status": 200,
+     "usd": "0.050757",
+     "seconds": 27.07
+    }
+   ],
+   "second_pass": false
+  },
+  {
+   "id": "vrdu-f25a6d9e-3070-32e2-5218-aa8e7764389f",
+   "error": null,
+   "document_type": "invoice",
+   "confidence": 0.95,
+   "needs_review": false,
+   "review_reason": null,
+   "extracted_data": {
+    "invoice_number": "1384047-1",
+    "invoice_date": "2020-04-12",
+    "due_date": null,
+    "vendor_name": "WNWO",
+    "vendor_address": "300 Byrne Rd, Toledo, OH 43615-6217",
+    "customer_name": "Jeffrey Sites for Congress-D",
+    "customer_address": "2 Bala Plaza Suite 300, Bala Cynwyd, PA 19004",
+    "line_items": [
+     {
+      "description": "Today Show 7:00 AM-9:00 AM :30 | Air Date: 04/09/20 7:22 AM | Ad-ID: JS-TV20-01 | Day: Thu",
+      "quantity": 1.0,
+      "unit_price": 60.0,
+      "total": 60.0,
+      "sku": null
+     },
+     {
+      "description": "Today Show 7:00 AM-9:00 AM :30 | Air Date: 04/10/20 7:20 AM | Ad-ID: JS-TV20-01 | Day: Fri",
+      "quantity": 1.0,
+      "unit_price": 60.0,
+      "total": 60.0,
+      "sku": null
+     },
+     {
+      "description": "M-F 6p-630p News 6:00 PM-6:30 PM :30 | Air Date: 04/09/20 6:15 PM | Ad-ID: JS-TV20-01 | Day: Thu",
+      "quantity": 1.0,
+      "unit_price": 90.0,
+      "total": 90.0,
+      "sku": null
+     }
+    ],
+    "subtotal": 210.0,
+    "tax_amount": null,
+    "discount_amount": 31.5,
+    "total_amount": 178.5,
+    "currency": "USD",
+    "payment_terms": "Net 30 - Payment is due within 30 days from invoice date.",
+    "notes": "Total Spots: 3. Agency Commission: $31.50. Warranty - We warrant the above broadcasts were made according to the official station log. Powered by WideOrbit. Remit to: Sinclair Broadcast Group Inc c/o WNWO, PO Box 206270, Dallas, TX 75320-6270. Order #: 1384047 | Alt Order #: 09813850 | Estimate #: 119 | Flight Dates: 04/07/20 - 04/13/20 | Invoice Period: 04/06/20 - 04/12/20 | Agency Ref: 4445000 | Advertiser Ref: 8891016 | Billing Type: Cash | Billing Calendar: Broadcast | Sales Region: National | Sales Office: TeleRep Washington DC | Account Executive: Washington DC TeleRep/DC"
+   },
+   "seconds": 27.56,
+   "calls": [
+    {
+     "file": "raw/0021.json",
+     "operation": "classify",
+     "model": "claude-haiku-4-5-20251001",
+     "status": 200,
+     "usd": "0.002734",
+     "seconds": 2.73
+    },
+    {
+     "file": "raw/0022.json",
+     "operation": "extract",
+     "model": "claude-sonnet-4-6",
+     "status": 200,
+     "usd": "0.033435",
+     "seconds": 17.27
+    }
+   ],
+   "second_pass": false
+  },
+  {
+   "id": "vrdu-ca356a4b-5c50-5684-c2ed-da9de3d0b37b",
+   "error": null,
+   "document_type": "invoice",
+   "confidence": 0.82,
+   "needs_review": false,
+   "review_reason": null,
+   "extracted_data": {
+    "invoice_number": "7053/ECR26790705",
+    "invoice_date": "2020-03-08",
+    "due_date": "2020-04-07",
+    "vendor_name": "Sinclair Broadcast Group Inc c/o WXLV",
+    "vendor_address": "PO Box 206270, Dallas, TX 75320-6270",
+    "customer_name": "Canal Partners Media",
+    "customer_address": "900 Circle 75 Parkway, Suite 1650, Atlanta, GA 30339",
+    "line_items": [
+     {
+      "description": "ABC-Good Morning America",
+      "quantity": 1.0,
+      "unit_price": 24.0,
+      "total": 24.0,
+      "sku": "KMC3000H"
+     },
+     {
+      "description": "ABC-Good Morning America",
+      "quantity": 1.0,
+      "unit_price": 24.0,
+      "total": 24.0,
+      "sku": "KMC1000H"
+     },
+     {
+      "description": "ABC-The View",
+      "quantity": 1.0,
+      "unit_price": 36.0,
+      "total": 36.0,
+      "sku": "KMC3000H"
+     },
+     {
+      "description": "PEOPLES COURT",
+      "quantity": 1.0,
+      "unit_price": 60.0,
+      "total": 60.0,
+      "sku": "KMC1000H"
+     },
+     {
+      "description": "Family Feud B",
+      "quantity": 1.0,
+      "unit_price": 320.0,
+      "total": 320.0,
+      "sku": "KMC3000H"
+     },
+     {
+      "description": "ABC-Nightline",
+      "quantity": 1.0,
+      "unit_price": 15.0,
+      "total": 15.0,
+      "sku": "KMC3000H"
+     }
+    ],
+    "subtotal": 479.0,
+    "tax_amount": null,
+    "discount_amount": 71.85,
+    "total_amount": 407.15,
+    "currency": "USD",
+    "payment_terms": "Net 30-Payment is due within 30 days from invoice date.",
+    "notes": "Advertiser: Manning, Kathy NC-13-D (124177); Agency: Canal Partners Media (15500); Contract: 7302426; Est/External #: 4220480; Station: WXLV NC 6; Period: 3/2/2020 - 3/8/2020; Agency: Millennium/DC, Washington DC (1108); ph: (202) 955-5342, fx: (202) 955-5348x; Total Spots: 6; Officially printed on 03/12/20 05:15 PM"
+   },
+   "seconds": 20.68,
+   "calls": [
+    {
+     "file": "raw/0023.json",
+     "operation": "classify",
+     "model": "claude-haiku-4-5-20251001",
+     "status": 200,
+     "usd": "0.002715",
+     "seconds": 2.02
+    },
+    {
+     "file": "raw/0024.json",
+     "operation": "extract",
+     "model": "claude-sonnet-4-6",
+     "status": 200,
+     "usd": "0.030873",
+     "seconds": 14.62
+    }
+   ],
+   "second_pass": false
+  },
+  {
+   "id": "vrdu-a451f1d4-c1c1-4c9c-7f0a-51f3070ce29f",
+   "error": null,
+   "document_type": "invoice",
+   "confidence": 0.72,
+   "needs_review": false,
+   "review_reason": null,
+   "extracted_data": {
+    "invoice_number": "1487463",
+    "invoice_date": "2020-01-14",
+    "due_date": null,
+    "vendor_name": "KXII",
+    "vendor_address": "4201 Texoma Pkwy, Sherman, TX 75091",
+    "customer_name": "Southern OK Ambulance Service",
+    "customer_address": "[address removed], Midwest City, OK 73130",
+    "line_items": [
+     {
+      "description": "CBS This Morning (01/10/20 - 01/14/20), Start/End Time: 7a-9a, :30, NM",
+      "quantity": 4.0,
+      "unit_price": 160.0,
+      "total": 640.0,
+      "sku": null
+     },
+     {
+      "description": "CBS This Morning Saturday (01/11/20 - 01/11/20), Start/End Time: 6a-8a, :30, NM",
+      "quantity": 1.0,
+      "unit_price": 120.0,
+      "total": 120.0,
+      "sku": null
+     },
+     {
+      "description": "CBS Sunday Morning (01/12/20 - 01/12/20), Start/End Time: 8a-930a, :30, NM",
+      "quantity": 1.0,
+      "unit_price": 120.0,
+      "total": 120.0,
+      "sku": null
+     },
+     {
+      "description": "News 12 @ Noon (01/10/20 - 01/14/20), Start/End Time: 12p-1230p, :30, NM",
+      "quantity": 4.0,
+      "unit_price": 140.0,
+      "total": 560.0,
+      "sku": null
+     },
+     {
+      "description": "News 12 @ 6p (01/10/20 - 01/13/20), Start/End Time: 559p-630p, :30, NM",
+      "quantity": 1.0,
+      "unit_price": 300.0,
+      "total": 300.0,
+      "sku": null
+     }
+    ],
+    "subtotal": 1740.0,
+    "tax_amount": null,
+    "discount_amount": null,
+    "total_amount": 1740.0,
+    "currency": "USD",
+    "payment_terms": "30 Days",
+    "notes": "Invoice Month: January 2020. Invoice Period: 12/30/19 - 01/14/20. Flight Dates: 12/30/19 - 01/14/20. Product: Vote Yes For Emergency Med Serv on Jan 14th-Issue. Sales Region: Sherman Local / Local. Salesperson: [name removed]. Advertiser Ref: 176165. Total Spots: 11. Invoice Balance as of 01/15/20 3:37:57 PM CT: $0.00. Send Payment To: KXII, P.O. Box 14200, Tallahassee, FL 32317-4200. We warrant that the actual broadcast information shown on this invoice was taken from the program log. Gray does not discriminate in its advertising contracts. Powered by WideOrbit."
+   },
+   "seconds": 49.94,
+   "calls": [
+    {
+     "file": "raw/0025.json",
+     "operation": "classify",
+     "model": "claude-haiku-4-5-20251001",
+     "status": 200,
+     "usd": "0.002741",
+     "seconds": 4.0
+    },
+    {
+     "file": "raw/0026.json",
+     "operation": "extract",
+     "model": "claude-sonnet-4-6",
+     "status": 200,
+     "usd": "0.023457",
+     "seconds": 11.99
+    },
+    {
+     "file": "raw/0027.json",
+     "operation": "correct",
+     "model": "claude-sonnet-4-6",
+     "status": 200,
+     "usd": "0.033141",
+     "seconds": 20.4
+    }
+   ],
+   "second_pass": true
+  },
+  {
+   "id": "vrdu-1b2e5a3c-abbd-0966-f102-c1b7b1907ec4",
+   "error": null,
+   "document_type": "invoice",
+   "confidence": 0.93,
+   "needs_review": false,
+   "review_reason": null,
+   "extracted_data": {
+    "invoice_number": "2493212-2",
+    "invoice_date": "2020-05-10",
+    "due_date": null,
+    "vendor_name": "KLAS",
+    "vendor_address": "PO Box 748604, Los Angeles, CA 90074-8604",
+    "customer_name": "Strategic Media Services",
+    "customer_address": "1911 North Fort Myer Drive, Suite 400, Arlington, VA 22209",
+    "line_items": [
+     {
+      "description": "8 News NOW @ 6a M-F (M-F 6a-7a) - KLAS - 05/04/20 6:11 AM - :30 - Ad-ID: HSC04242001H",
+      "quantity": 1.0,
+      "unit_price": 120.0,
+      "total": 120.0,
+      "sku": null
+     },
+     {
+      "description": "8 News NOW @ 6a M-F (M-F 6a-7a) - KLAS - 05/05/20 6:38 AM - :30 - Ad-ID: HSC04242001H",
+      "quantity": 1.0,
+      "unit_price": 120.0,
+      "total": 120.0,
+      "sku": null
+     },
+     {
+      "description": "CBS This Morning (M-F 7a-9a) - KLAS - 05/05/20 8:53 AM - :30 - Ad-ID: HSC04242001H",
+      "quantity": 1.0,
+      "unit_price": 105.0,
+      "total": 105.0,
+      "sku": null
+     },
+     {
+      "description": "8 News NOW @ Noon M-F (M-F 12p-1230p) - KLAS - 05/04/20 12:22 PM - :30 - Ad-ID: HSC04242001H",
+      "quantity": 1.0,
+      "unit_price": 105.0,
+      "total": 105.0,
+      "sku": null
+     },
+     {
+      "description": "8 News NOW @ 5p M-F (M-F 5p-530p) - KLAS - 05/04/20 5:27 PM - :30 - Ad-ID: HSC04242001H - MG for 11.1 04/30",
+      "quantity": 1.0,
+      "unit_price": 165.0,
+      "total": 165.0,
+      "sku": null
+     },
+     {
+      "description": "8 News NOW @ 5p M-F (M-F 5p-530p) - KLAS - 05/05/20 5:27 PM - :30 - Ad-ID: HSC04242001H",
+      "quantity": 1.0,
+      "unit_price": 165.0,
+      "total": 165.0,
+      "sku": null
+     },
+     {
+      "description": "8 News NOW @ 6p M-F (M-F 6p-630p) - KLAS - 05/04/20 6:20 PM - :30 - Ad-ID: HSC04242001H",
+      "quantity": 1.0,
+      "unit_price": 195.0,
+      "total": 195.0,
+      "sku": null
+     },
+     {
+      "description": "Wheel of Fortune M-F (M-F 730p-8p) - KLAS - 05/04/20 7:36 PM - :30 - Ad-ID: HSC04242001H",
+      "quantity": 1.0,
+      "unit_price": 285.0,
+      "total": 285.0,
+      "sku": null
+     },
+     {
+      "description": "8 News NOW @ 11p (M-F 11p-1135p) - KLAS - 05/05/20 11:11 PM - :30 - Ad-ID: HSC04242001H",
+      "quantity": 1.0,
+      "unit_price": 165.0,
+      "total": 165.0,
+      "sku": null
+     }
+    ],
+    "subtotal": 1425.0,
+    "tax_amount": null,
+    "discount_amount": 213.75,
+    "total_amount": 1211.25,
+    "currency": "USD",
+    "payment_terms": "30 Days",
+    "notes": "Advertiser: POL/Douglas Herndon/Supreme Court/NV/Rep | Product: Candidate | Estimate Number: 6833 | Order #: 2493212 | Alt Order #: 26910523 | Order Flight: 04/29/20 - 05/05/20 | Invoice Period: 05/04/20 - 05/10/20 | Invoice Month: May 2020 | Property: KLAS | Sales Region: National | Sales Office: Continental/Washington | Account Executive: Continental Washington DC | Billing Calendar: Broadcast | Billing Type: Cash | Agency Code: 9912521 | Advertiser Code: 575 | Product 1/2: 662 | Agency Ref: IN13871/SP2622/AL1146 | Aired Spots: 9 | Agency Commission: $213.75 | We warrant that the actual broadcast information shown on this invoice was taken from the official program log."
+   },
+   "seconds": 23.53,
+   "calls": [
+    {
+     "file": "raw/0028.json",
+     "operation": "classify",
+     "model": "claude-haiku-4-5-20251001",
+     "status": 200,
+     "usd": "0.002799",
+     "seconds": 2.32
+    },
+    {
+     "file": "raw/0029.json",
+     "operation": "extract",
+     "model": "claude-sonnet-4-6",
+     "status": 200,
+     "usd": "0.028428",
+     "seconds": 12.94
+    }
+   ],
+   "second_pass": false
+  },
+  {
+   "id": "vrdu-5f244e75-2cfe-04e6-f851-5d719f236fbb",
+   "error": null,
+   "document_type": "invoice",
+   "confidence": 0.88,
+   "needs_review": false,
+   "review_reason": null,
+   "extracted_data": {
+    "invoice_number": "11637/ECR26803967",
+    "invoice_date": "2020-02-23",
+    "due_date": "2020-03-24",
+    "vendor_name": "Sinclair Broadcast Group Inc c/o WXLV",
+    "vendor_address": "PO Box 206270, Dallas, TX 75320-6270",
+    "customer_name": "Matson Media LLC",
+    "customer_address": "1201 Hampton Street, Ste 3B, Columbia, SC 29201",
+    "line_items": [
+     {
+      "description": "ABC-America This Morning - 02/19/20 5:15AM (We) - 00:30 - SEFTV021820H - Day,W-2,Th-2,F-2",
+      "quantity": 1.0,
+      "unit_price": 20.0,
+      "total": 20.0,
+      "sku": "83209-ABC-America Thi"
+     },
+     {
+      "description": "ABC-America This Morning - 02/19/20 5:59AM (We) - 00:30 - SEFTV021820H - Day,W-2,Th-2,F-2",
+      "quantity": 1.0,
+      "unit_price": 20.0,
+      "total": 20.0,
+      "sku": "83209-ABC-America Thi"
+     },
+     {
+      "description": "ABC-America This Morning - 02/20/20 5:21AM (Th) - 00:30 - SEFTV021820H - Day,W-2,Th-2,F-2",
+      "quantity": 1.0,
+      "unit_price": 20.0,
+      "total": 20.0,
+      "sku": "83209-ABC-America Thi"
+     },
+     {
+      "description": "ABC-America This Morning - 02/20/20 5:55AM (Th) - 00:30 - SEFTV021820H - Day,W-2,Th-2,F-2",
+      "quantity": 1.0,
+      "unit_price": 20.0,
+      "total": 20.0,
+      "sku": "83209-ABC-America Thi"
+     },
+     {
+      "description": "ABC-America This Morning - 02/21/20 5:10AM (Fr) - 00:30 - SEFTV021820H - Day,W-2,Th-2,F-2",
+      "quantity": 1.0,
+      "unit_price": 20.0,
+      "total": 20.0,
+      "sku": "83209-ABC-America Thi"
+     },
+     {
+      "description": "ABC-America This Morning - 02/21/20 5:51AM (Fr) - 00:30 - SEFTV021820H - Day,W-2,Th-2,F-2",
+      "quantity": 1.0,
+      "unit_price": 20.0,
+      "total": 20.0,
+      "sku": "83209-ABC-America Thi"
+     },
+     {
+      "description": "ABC-Good Morning America - 02/19/20 7:55AM (We) - 00:30 - SEFTV021820H - Day,W-2,Th-2,F-2",
+      "quantity": 4.0,
+      "unit_price": 90.0,
+      "total": 90.0,
+      "sku": "20716-ABC-Good Mornin"
+     },
+     {
+      "description": "ABC-Good Morning America - 02/19/20 8:55AM (We) - 00:30 - SEFTV021820H - Day,W-2,Th-2,F-2",
+      "quantity": 4.0,
+      "unit_price": 90.0,
+      "total": 90.0,
+      "sku": "20716-ABC-Good Mornin"
+     },
+     {
+      "description": "ABC-Good Morning America - 02/20/20 7:59AM (Th) - 00:30 - SEFTV021820H - Day,W-2,Th-2,F-2",
+      "quantity": 4.0,
+      "unit_price": 90.0,
+      "total": 90.0,
+      "sku": "20716-ABC-Good Mornin"
+     },
+     {
+      "description": "ABC-Good Morning America - 02/20/20 8:39AM (Th) - 00:30 - SEFTV021820H - Day,W-2,Th-2,F-2",
+      "quantity": 4.0,
+      "unit_price": 90.0,
+      "total": 90.0,
+      "sku": "20716-ABC-Good Mornin"
+     },
+     {
+      "description": "ABC-Good Morning America - 02/21/20 7:25AM (Fr) - 00:30 - SEFTV021820H - Day,W-2,Th-2,F-2",
+      "quantity": 4.0,
+      "unit_price": 90.0,
+      "total": 90.0,
+      "sku": "20716-ABC-Good Mornin"
+     },
+     {
+      "description": "ABC-Good Morning America - 02/21/20 8:38AM (Fr) - 00:30 - SEFTV021820H - Day,W-2,Th-2,F-2",
+      "quantity": 4.0,
+      "unit_price": 90.0,
+      "total": 90.0,
+      "sku": "20716-ABC-Good Mornin"
+     },
+     {
+      "description": "ABC-Good Morning American Saturday - 02/22/20 8:28AM (Sa) - 00:30 - SEFTV021820H - Day,Sa-1",
+      "quantity": 7.0,
+      "unit_price": 30.0,
+      "total": 30.0,
+      "sku": "20374-ABC-Good Mornin"
+     },
+     {
+      "description": "ABC-Good Morning American Saturday - 02/22/20 9:25AM (Sa) - 00:30 - SEFTV021820H - Day,Sa-1",
+      "quantity": 9.0,
+      "unit_price": 30.0,
+      "total": 30.0,
+      "sku": "20374-ABC-Good Mornin"
+     },
+     {
+      "description": "ABC-Good Morning America Sunday - 02/23/20 8:29AM (Su) - 00:30 - SEFTV021820H - Day,Su-1",
+      "quantity": 11.0,
+      "unit_price": 40.0,
+      "total": 40.0,
+      "sku": "143476-ABC-Good Mornin"
+     }
+    ],
+    "subtotal": 760.0,
+    "tax_amount": null,
+    "discount_amount": 114.0,
+    "total_amount": 646.0,
+    "currency": "USD",
+    "payment_terms": "Net 30-Payment is due within 30 days from invoice date.",
+    "notes": "Citizens for Responsible Energy (84874) | Agency: Matson Media LLC (19039) | Contract: 7245066 | Est/External #: 4248847 | Station: WXLV | Product: NCHD29 (1340882) | Bill Type: Weekly/Irregular | Period: 2/17/2020 - 2/23/2020 | CO-OP/Order Type: No/Normal | Package | POLITICAL ISSUE (ns) (1187) | Millennium/DC, Washington DC (1108) ph: (202) 955-5342, fx: (202) 955-5348x | Total Spots: 15 | Officially printed on 02/27/20 11:44 AM"
+   },
+   "seconds": 44.71,
+   "calls": [
+    {
+     "file": "raw/0030.json",
+     "operation": "classify",
+     "model": "claude-haiku-4-5-20251001",
+     "status": 200,
+     "usd": "0.002621",
+     "seconds": 2.48
+    },
+    {
+     "file": "raw/0031.json",
+     "operation": "extract",
+     "model": "claude-sonnet-4-6",
+     "status": 200,
+     "usd": "0.066279",
+     "seconds": 35.45
+    }
+   ],
+   "second_pass": false
+  },
+  {
+   "id": "vrdu-0617c152-6638-cd96-409e-8af194730069",
+   "error": null,
+   "document_type": "invoice",
+   "confidence": 0.72,
+   "needs_review": true,
+   "review_reason": "Only the first 8,000 of 23,865 characters were read, so values after that point may be missing; Auto-queued due to validation/review triggers",
+   "extracted_data": {
+    "invoice_number": "2006411-1",
+    "invoice_date": "2020-04-26",
+    "due_date": null,
+    "vendor_name": "KETV",
+    "vendor_address": "1001 So. 10th Street, Omaha, NE 68108",
+    "customer_name": "Ashford For Congress",
+    "customer_address": "11150 Fairfax Blvd, Suite 505, Fairfax, VA 22030",
+    "line_items": [
+     {
+      "description": "First News at 5a, 5-6a, :30, Class of Time - Immediately Pre-emptible without notice",
+      "quantity": 2.0,
+      "unit_price": 115.0,
+      "total": 230.0,
+      "sku": null
+     },
+     {
+      "description": "First News at 6a, 6-7a, :30, Class of Time - Immediately Pre-emptible without notice",
+      "quantity": 5.0,
+      "unit_price": 280.0,
+      "total": 1400.0,
+      "sku": null
+     },
+     {
+      "description": "Good Morning America, 7-9a, :30, Class of Time - Immediately Pre-emptible without notice",
+      "quantity": 5.0,
+      "unit_price": 190.0,
+      "total": 950.0,
+      "sku": null
+     },
+     {
+      "description": "Sat/Sun News 5-6am, 5-6am, :30, Class of Time - Immediately Pre-emptible without notice",
+      "quantity": 1.0,
+      "unit_price": 30.0,
+      "total": 30.0,
+      "sku": null
+     },
+     {
+      "description": "Rachael Ray, 9-10a, :30, Class of Time - Immediately Pre-emptible without notice",
+      "quantity": 1.0,
+      "unit_price": 60.0,
+      "total": 60.0,
+      "sku": null
+     },
+     {
+      "description": "The View, 10-11a, :30, Class of Time - Immediately Pre-emptible without notice",
+      "quantity": 1.0,
+      "unit_price": 50.0,
+      "total": 50.0,
+      "sku": null
+     },
+     {
+      "description": "PANDEMIC, 11A-12P, :30, Class of Time - Immediately Pre-emptible without notice",
+      "quantity": 1.0,
+      "unit_price": 60.0,
+      "total": 60.0,
+      "sku": null
+     },
+     {
+      "description": "M-F News at Noon, 12-1230p, :30, Class of Time - Pre-emptible with notice",
+      "quantity": 2.0,
+      "unit_price": 115.0,
+      "total": 230.0,
+      "sku": null
+     },
+     {
+      "description": "DR OZ DAY, 2-3PM, :30, Class of Time - Immediately Pre-emptible without notice",
+      "quantity": 1.0,
+      "unit_price": 20.0,
+      "total": 20.0,
+      "sku": null
+     },
+     {
+      "description": "Newswatch 7 at 5p, 5-530p, :30, Class of Time - Immediately Pre-emptible without notice",
+      "quantity": 2.0,
+      "unit_price": 300.0,
+      "total": 600.0,
+      "sku": null
+     }
+    ],
+    "subtotal": null,
+    "tax_amount": null,
+    "discount_amount": null,
+    "total_amount": null,
+    "currency": "USD",
+    "payment_terms": "Broadcast Cash",
+    "notes": "Invoice Period: 03/30/20 - 04/26/20. Invoice Month: April 2020. Flight Dates: 04/20/20 - 04/26/20. Order #: 2006411. Estimate #: 5721. Billing Type: Broadcast Cash. Sales Region: Omaha Local. Account Executive: KETV LOCAL HOUSE. Agency: Screen Strategies Media. Send Payment To: PO Box 90016, Prescott, AZ 86304-9016. Station Main: (402)345-7777, Billing: (704)208-2350. DUPLICATE invoice, Page 1 and 2 of 4. Powered by WideOrbit."
+   },
+   "seconds": 43.82,
+   "calls": [
+    {
+     "file": "raw/0032.json",
+     "operation": "classify",
+     "model": "claude-haiku-4-5-20251001",
+     "status": 200,
+     "usd": "0.002714",
+     "seconds": 2.56
+    },
+    {
+     "file": "raw/0033.json",
+     "operation": "extract",
+     "model": "claude-sonnet-4-6",
+     "status": 200,
+     "usd": "0.028992",
+     "seconds": 15.23
+    },
+    {
+     "file": "raw/0034.json",
+     "operation": "correct",
+     "model": "claude-sonnet-4-6",
+     "status": 200,
+     "usd": "0.029331",
+     "seconds": 17.45
+    }
+   ],
+   "second_pass": true
+  },
+  {
+   "id": "cord-v2-test-070",
+   "error": null,
+   "document_type": "receipt",
+   "confidence": 0.42,
+   "needs_review": true,
+   "review_reason": "The correction left out rows or values that the first extraction had, so the first extraction was kept for: items; The correction had values that do not fit the schema, so the first extraction was kept for: currency; Total 1565938.0 != items 2686000.00 + tax 142358.0 + tip 80580.0 = 2908938.00, nor 2766580.00 with tax already in the prices (tolerance +/-$0.01); Auto-queued due to validation/review triggers",
+   "extracted_data": {
+    "receipt_number": null,
+    "merchant_name": null,
+    "merchant_address": null,
+    "transaction_date": null,
+    "items": [
+     {
+      "description": "UDANG =XLARGE=",
+      "quantity": 2.0,
+      "unit_price": 216000.0,
+      "total": 432000.0,
+      "sku": null
+     },
+     {
+      "description": "JUN GR NJAN BYR =SMEDIUM=",
+      "quantity": null,
+      "unit_price": null,
+      "total": 108000.0,
+      "sku": null
+     },
+     {
+      "description": "SAPO TH SEAFOOD =HLARGE=",
+      "quantity": null,
+      "unit_price": null,
+      "total": 222000.0,
+      "sku": null
+     },
+     {
+      "description": "POCAI =MEDIUM=",
+      "quantity": null,
+      "unit_price": null,
+      "total": 163000.0,
+      "sku": null
+     },
+     {
+      "description": "FILLET GURAME M - ASAM MANIS",
+      "quantity": null,
+      "unit_price": null,
+      "total": 116000.0,
+      "sku": null
+     },
+     {
+      "description": "GORENG BIHUN =8LARGE=",
+      "quantity": null,
+      "unit_price": null,
+      "total": 172000.0,
+      "sku": null
+     },
+     {
+      "description": "ICED TEA",
+      "quantity": null,
+      "unit_price": 10000.0,
+      "total": 60000.0,
+      "sku": null
+     },
+     {
+      "description": "NASI PUTIH",
+      "quantity": null,
+      "unit_price": null,
+      "total": 70000.0,
+      "sku": null
+     },
+     {
+      "description": "FOOD",
+      "quantity": null,
+      "unit_price": null,
+      "total": 1213000.0,
+      "sku": null
+     },
+     {
+      "description": "BEVERAGES",
+      "quantity": null,
+      "unit_price": null,
+      "total": 60000.0,
+      "sku": null
+     },
+     {
+      "description": "OTHERS",
+      "quantity": null,
+      "unit_price": null,
+      "total": 70000.0,
+      "sku": null
+     }
+    ],
+    "subtotal": 1343000.0,
+    "tax_amount": 142358.0,
+    "tip_amount": 80580.0,
+    "total": 1565938.0,
+    "currency": null,
+    "payment_method": null
+   },
+   "seconds": 62.53,
+   "calls": [
+    {
+     "file": "raw/0035.json",
+     "operation": "classify",
+     "model": "claude-haiku-4-5-20251001",
+     "status": 200,
+     "usd": "0.002012",
+     "seconds": 15.87
+    },
+    {
+     "file": "raw/0036.json",
+     "operation": "extract",
+     "model": "claude-sonnet-4-6",
+     "status": 200,
+     "usd": "0.01400475",
+     "seconds": 5.0
+    },
+    {
+     "file": "raw/0037.json",
+     "operation": "extract",
+     "model": "claude-sonnet-4-6",
+     "status": 200,
+     "usd": "0.0094995",
+     "seconds": 9.15
+    },
+    {
+     "file": "raw/0038.json",
+     "operation": "correct",
+     "model": "claude-sonnet-4-6",
+     "status": 200,
+     "usd": "0.029253",
+     "seconds": 27.68
+    }
+   ],
+   "second_pass": true
+  },
+  {
+   "id": "cord-v2-test-078",
+   "error": null,
+   "document_type": "receipt",
+   "confidence": 0.25,
+   "needs_review": true,
+   "review_reason": "Auto-queued due to validation/review triggers",
+   "extracted_data": {
+    "receipt_number": null,
+    "merchant_name": null,
+    "merchant_address": null,
+    "transaction_date": null,
+    "items": [
+     {
+      "description": "Lemon Tea (L)",
+      "quantity": 1.0,
+      "unit_price": 25.0,
+      "total": 25.0,
+      "sku": null
+     },
+     {
+      "description": "Jelly Lychee",
+      "quantity": 1.0,
+      "unit_price": 5.0,
+      "total": 5.0,
+      "sku": null
+     }
+    ],
+    "subtotal": null,
+    "tax_amount": null,
+    "tip_amount": null,
+    "total": 30.0,
+    "currency": null,
+    "payment_method": "CASH"
+   },
+   "seconds": 20.11,
+   "calls": [
+    {
+     "file": "raw/0039.json",
+     "operation": "classify",
+     "model": "claude-haiku-4-5-20251001",
+     "status": 200,
+     "usd": "0.001701",
+     "seconds": 1.57
+    },
+    {
+     "file": "raw/0040.json",
+     "operation": "extract",
+     "model": "claude-sonnet-4-6",
+     "status": 200,
+     "usd": "0.0045915",
+     "seconds": 2.33
+    },
+    {
+     "file": "raw/0041.json",
+     "operation": "correct",
+     "model": "claude-sonnet-4-6",
+     "status": 200,
+     "usd": "0.013317",
+     "seconds": 11.5
+    }
+   ],
+   "second_pass": true
+  },
+  {
+   "id": "cord-v2-test-023",
+   "error": null,
+   "document_type": "receipt",
+   "confidence": 0.42,
+   "needs_review": true,
+   "review_reason": "Total 63009.0 != items 63000.00 + tax 0 + tip 0 = 63000.00, nor 63000.00 with tax already in the prices (tolerance +/-$0.01); Auto-queued due to validation/review triggers",
+   "extracted_data": {
+    "receipt_number": null,
+    "merchant_name": null,
+    "merchant_address": null,
+    "transaction_date": null,
+    "items": [
+     {
+      "description": "TWIST DONUT",
+      "quantity": 6.0,
+      "unit_price": 9000.0,
+      "total": 54000.0,
+      "sku": null
+     },
+     {
+      "description": "BREAD | REDBEAN",
+      "quantity": 1.0,
+      "unit_price": 9000.0,
+      "total": 9000.0,
+      "sku": null
+     }
+    ],
+    "subtotal": null,
+    "tax_amount": null,
+    "tip_amount": null,
+    "total": 63009.0,
+    "currency": null,
+    "payment_method": null
+   },
+   "seconds": 24.47,
+   "calls": [
+    {
+     "file": "raw/0042.json",
+     "operation": "classify",
+     "model": "claude-haiku-4-5-20251001",
+     "status": 200,
+     "usd": "0.001638",
+     "seconds": 1.73
+    },
+    {
+     "file": "raw/0043.json",
+     "operation": "extract",
+     "model": "claude-sonnet-4-6",
+     "status": 200,
+     "usd": "0.0038625",
+     "seconds": 1.78
+    },
+    {
+     "file": "raw/0044.json",
+     "operation": "correct",
+     "model": "claude-sonnet-4-6",
+     "status": 200,
+     "usd": "0.016896",
+     "seconds": 15.45
+    }
+   ],
+   "second_pass": true
+  },
+  {
+   "id": "cord-v2-test-007",
+   "error": null,
+   "document_type": "unknown",
+   "confidence": 0.0,
+   "needs_review": true,
+   "review_reason": "Document type not recognized, so no fields were extracted; Auto-queued due to validation/review triggers",
+   "extracted_data": {},
+   "seconds": 3.87,
+   "calls": [
+    {
+     "file": "raw/0045.json",
+     "operation": "classify",
+     "model": "claude-haiku-4-5-20251001",
+     "status": 200,
+     "usd": "0.00172",
+     "seconds": 1.93
+    }
+   ],
+   "second_pass": false
+  },
+  {
+   "id": "cord-v2-test-083",
+   "error": null,
+   "document_type": "unknown",
+   "confidence": 0.0,
+   "needs_review": true,
+   "review_reason": "Document type not recognized, so no fields were extracted; Auto-queued due to validation/review triggers",
+   "extracted_data": {},
+   "seconds": 3.97,
+   "calls": [
+    {
+     "file": "raw/0046.json",
+     "operation": "classify",
+     "model": "claude-haiku-4-5-20251001",
+     "status": 200,
+     "usd": "0.001574",
+     "seconds": 1.69
+    }
+   ],
+   "second_pass": false
+  },
+  {
+   "id": "cord-v2-test-035",
+   "error": null,
+   "document_type": "receipt",
+   "confidence": 0.45,
+   "needs_review": true,
+   "review_reason": "The correction had values that do not fit the schema, so the first extraction was kept for: currency; Auto-queued due to validation/review triggers",
+   "extracted_data": {
+    "receipt_number": null,
+    "merchant_name": null,
+    "merchant_address": null,
+    "transaction_date": null,
+    "items": [
+     {
+      "description": "TWIST DONUT",
+      "quantity": 2.0,
+      "unit_price": null,
+      "total": 18000.0,
+      "sku": null
+     },
+     {
+      "description": "BANANA DONUT",
+      "quantity": 1.0,
+      "unit_price": null,
+      "total": 11000.0,
+      "sku": null
+     },
+     {
+      "description": "CREAMCHEESE BREAD",
+      "quantity": 1.0,
+      "unit_price": null,
+      "total": 3000.0,
+      "sku": null
+     }
+    ],
+    "subtotal": null,
+    "tax_amount": null,
+    "tip_amount": null,
+    "total": null,
+    "currency": null,
+    "payment_method": "CASH"
+   },
+   "seconds": 24.43,
+   "calls": [
+    {
+     "file": "raw/0047.json",
+     "operation": "classify",
+     "model": "claude-haiku-4-5-20251001",
+     "status": 200,
+     "usd": "0.001651",
+     "seconds": 1.52
+    },
+    {
+     "file": "raw/0048.json",
+     "operation": "extract",
+     "model": "claude-sonnet-4-6",
+     "status": 200,
+     "usd": "0.0045015",
+     "seconds": 1.98
+    },
+    {
+     "file": "raw/0049.json",
+     "operation": "correct",
+     "model": "claude-sonnet-4-6",
+     "status": 200,
+     "usd": "0.018567",
+     "seconds": 18.96
+    }
+   ],
+   "second_pass": true
+  },
+  {
+   "id": "cord-v2-test-046",
+   "error": null,
+   "document_type": "receipt",
+   "confidence": 0.4,
+   "needs_review": true,
+   "review_reason": "Auto-queued due to validation/review triggers",
+   "extracted_data": {
+    "receipt_number": null,
+    "merchant_name": null,
+    "merchant_address": null,
+    "transaction_date": null,
+    "items": [
+     {
+      "description": "S-Bubble Milk Tea",
+      "quantity": 1.0,
+      "unit_price": 20000.0,
+      "total": 20000.0,
+      "sku": null
+     },
+     {
+      "description": "S-Caramel Milk Tea",
+      "quantity": 1.0,
+      "unit_price": 20000.0,
+      "total": 20000.0,
+      "sku": null
+     }
+    ],
+    "subtotal": null,
+    "tax_amount": null,
+    "tip_amount": null,
+    "total": 40000.0,
+    "currency": null,
+    "payment_method": "Cash"
+   },
+   "seconds": 22.63,
+   "calls": [
+    {
+     "file": "raw/0050.json",
+     "operation": "classify",
+     "model": "claude-haiku-4-5-20251001",
+     "status": 200,
+     "usd": "0.00171",
+     "seconds": 1.69
+    },
+    {
+     "file": "raw/0051.json",
+     "operation": "extract",
+     "model": "claude-sonnet-4-6",
+     "status": 200,
+     "usd": "0.0043635",
+     "seconds": 2.07
+    },
+    {
+     "file": "raw/0052.json",
+     "operation": "correct",
+     "model": "claude-sonnet-4-6",
+     "status": 200,
+     "usd": "0.015969",
+     "seconds": 16.89
+    }
+   ],
+   "second_pass": true
+  },
+  {
+   "id": "cord-v2-test-018",
+   "error": null,
+   "document_type": "receipt",
+   "confidence": 0.2,
+   "needs_review": true,
+   "review_reason": "The correction had values that do not fit the schema, so the first extraction was kept for: currency; Total 156000.0 != items 186000.00 + tax 0 + tip 0 = 186000.00, nor 186000.00 with tax already in the prices (tolerance +/-$0.01); Auto-queued due to validation/review triggers",
+   "extracted_data": {
+    "receipt_number": null,
+    "merchant_name": null,
+    "merchant_address": null,
+    "transaction_date": null,
+    "items": [
+     {
+      "description": "Propolis Cair 4",
+      "quantity": null,
+      "unit_price": 166000.0,
+      "total": 186000.0,
+      "sku": null
+     }
+    ],
+    "subtotal": 146000.0,
+    "tax_amount": null,
+    "tip_amount": null,
+    "total": 156000.0,
+    "currency": null,
+    "payment_method": null
+   },
+   "seconds": 26.3,
+   "calls": [
+    {
+     "file": "raw/0053.json",
+     "operation": "classify",
+     "model": "claude-haiku-4-5-20251001",
+     "status": 200,
+     "usd": "0.001762",
+     "seconds": 1.96
+    },
+    {
+     "file": "raw/0054.json",
+     "operation": "extract",
+     "model": "claude-sonnet-4-6",
+     "status": 200,
+     "usd": "0.0039645",
+     "seconds": 1.82
+    },
+    {
+     "file": "raw/0055.json",
+     "operation": "extract",
+     "model": "claude-sonnet-4-6",
+     "status": 200,
+     "usd": "0.0046395",
+     "seconds": 1.41
+    },
+    {
+     "file": "raw/0056.json",
+     "operation": "correct",
+     "model": "claude-sonnet-4-6",
+     "status": 200,
+     "usd": "0.016704",
+     "seconds": 14.98
+    }
+   ],
+   "second_pass": true
+  },
+  {
+   "id": "cord-v2-test-019",
+   "error": null,
+   "document_type": "unknown",
+   "confidence": 0.0,
+   "needs_review": true,
+   "review_reason": "Document type not recognized, so no fields were extracted; Auto-queued due to validation/review triggers",
+   "extracted_data": {},
+   "seconds": 4.0,
+   "calls": [
+    {
+     "file": "raw/0057.json",
+     "operation": "classify",
+     "model": "claude-haiku-4-5-20251001",
+     "status": 200,
+     "usd": "0.001377",
+     "seconds": 1.12
+    }
+   ],
+   "second_pass": false
+  },
+  {
+   "id": "cord-v2-test-017",
+   "error": null,
+   "document_type": "receipt",
+   "confidence": 0.35,
+   "needs_review": true,
+   "review_reason": "The correction had values that do not fit the schema, so the first extraction was kept for: currency; Total 91000.0 != items 0.00 + tax 0 + tip 0 = 0.00, nor 0.00 with tax already in the prices (tolerance +/-$0.01); Auto-queued due to validation/review triggers",
+   "extracted_data": {
+    "receipt_number": "9MHOEOOOOOODXK",
+    "merchant_name": "Croquatte",
+    "merchant_address": null,
+    "transaction_date": null,
+    "items": [
+     {
+      "description": "Amook Plastik",
+      "quantity": null,
+      "unit_price": null,
+      "total": null,
+      "sku": null
+     },
+     {
+      "description": "Putih Plastik",
+      "quantity": null,
+      "unit_price": null,
+      "total": null,
+      "sku": null
+     },
+     {
+      "description": "Take Away",
+      "quantity": null,
+      "unit_price": null,
+      "total": null,
+      "sku": null
+     }
+    ],
+    "subtotal": 91000.0,
+    "tax_amount": null,
+    "tip_amount": null,
+    "total": 91000.0,
+    "currency": "MXN",
+    "payment_method": "Debit"
+   },
+   "seconds": 14.66,
+   "calls": [
+    {
+     "file": "raw/0058.json",
+     "operation": "classify",
+     "model": "claude-haiku-4-5-20251001",
+     "status": 200,
+     "usd": "0.001805",
+     "seconds": 2.55
+    },
+    {
+     "file": "raw/0059.json",
+     "operation": "extract",
+     "model": "claude-sonnet-4-6",
+     "status": 200,
+     "usd": "0.0051135",
+     "seconds": 2.42
+    },
+    {
+     "file": "raw/0060.json",
+     "operation": "correct",
+     "model": "claude-sonnet-4-6",
+     "status": 200,
+     "usd": "0.00906",
+     "seconds": 7.4
+    }
+   ],
+   "second_pass": true
+  },
+  {
+   "id": "cord-v2-test-077",
+   "error": null,
+   "document_type": "receipt",
+   "confidence": 0.45,
+   "needs_review": true,
+   "review_reason": "The correction had values that do not fit the schema, so the first extraction was kept for: currency; Auto-queued due to validation/review triggers",
+   "extracted_data": {
+    "receipt_number": null,
+    "merchant_name": null,
+    "merchant_address": null,
+    "transaction_date": null,
+    "items": [
+     {
+      "description": "TRIPPLE CHEESE",
+      "quantity": 1.0,
+      "unit_price": 17000.0,
+      "total": 17000.0,
+      "sku": null
+     }
+    ],
+    "subtotal": 17000.0,
+    "tax_amount": null,
+    "tip_amount": null,
+    "total": 17000.0,
+    "currency": null,
+    "payment_method": "CASH"
+   },
+   "seconds": 14.69,
+   "calls": [
+    {
+     "file": "raw/0061.json",
+     "operation": "classify",
+     "model": "claude-haiku-4-5-20251001",
+     "status": 200,
+     "usd": "0.001953",
+     "seconds": 1.88
+    },
+    {
+     "file": "raw/0062.json",
+     "operation": "extract",
+     "model": "claude-sonnet-4-6",
+     "status": 200,
+     "usd": "0.0046125",
+     "seconds": 1.92
+    },
+    {
+     "file": "raw/0063.json",
+     "operation": "correct",
+     "model": "claude-sonnet-4-6",
+     "status": 200,
+     "usd": "0.009939",
+     "seconds": 7.56
+    }
+   ],
+   "second_pass": true
+  },
+  {
+   "id": "cord-v2-test-059",
+   "error": null,
+   "document_type": "unknown",
+   "confidence": 0.0,
+   "needs_review": true,
+   "review_reason": "Document type not recognized, so no fields were extracted; Auto-queued due to validation/review triggers",
+   "extracted_data": {},
+   "seconds": 6.15,
+   "calls": [
+    {
+     "file": "raw/0064.json",
+     "operation": "classify",
+     "model": "claude-haiku-4-5-20251001",
+     "status": 200,
+     "usd": "0.00158",
+     "seconds": 1.39
+    }
+   ],
+   "second_pass": false
+  },
+  {
+   "id": "cord-v2-test-047",
+   "error": null,
+   "document_type": "receipt",
+   "confidence": 0.35,
+   "needs_review": true,
+   "review_reason": "Auto-queued due to validation/review triggers",
+   "extracted_data": {
+    "receipt_number": null,
+    "merchant_name": null,
+    "merchant_address": null,
+    "transaction_date": null,
+    "items": [
+     {
+      "description": "COPIA 1 /GB",
+      "quantity": 1.0,
+      "unit_price": 45000.0,
+      "total": 45000.0,
+      "sku": "2100252000358"
+     },
+     {
+      "description": "PLASTIC RED BAG CENTRAL SI",
+      "quantity": 1.0,
+      "unit_price": 0.0,
+      "total": 0.0,
+      "sku": "9100544260074"
+     },
+     {
+      "description": "COPIA 1 /GB",
+      "quantity": 1.0,
+      "unit_price": 18000.0,
+      "total": 18000.0,
+      "sku": "2100252000358"
+     }
+    ],
+    "subtotal": 63000.0,
+    "tax_amount": null,
+    "tip_amount": null,
+    "total": 63000.0,
+    "currency": null,
+    "payment_method": "CARD DEBIT"
+   },
+   "seconds": 23.87,
+   "calls": [
+    {
+     "file": "raw/0065.json",
+     "operation": "classify",
+     "model": "claude-haiku-4-5-20251001",
+     "status": 200,
+     "usd": "0.001891",
+     "seconds": 1.87
+    },
+    {
+     "file": "raw/0066.json",
+     "operation": "extract",
+     "model": "claude-sonnet-4-6",
+     "status": 200,
+     "usd": "0.0067965",
+     "seconds": 3.34
+    },
+    {
+     "file": "raw/0067.json",
+     "operation": "correct",
+     "model": "claude-sonnet-4-6",
+     "status": 200,
+     "usd": "0.016641",
+     "seconds": 15.3
+    }
+   ],
+   "second_pass": true
+  },
+  {
+   "id": "cord-v2-test-003",
+   "error": null,
+   "document_type": "receipt",
+   "confidence": 0.3,
+   "needs_review": true,
+   "review_reason": "Auto-queued due to validation/review triggers",
+   "extracted_data": {
+    "receipt_number": null,
+    "merchant_name": "NatTuRAL",
+    "merchant_address": null,
+    "transaction_date": null,
+    "items": [
+     {
+      "description": "DONAT GULA",
+      "quantity": 1.0,
+      "unit_price": 11000.0,
+      "total": 11000.0,
+      "sku": null
+     }
+    ],
+    "subtotal": 11000.0,
+    "tax_amount": null,
+    "tip_amount": null,
+    "total": 11000.0,
+    "currency": null,
+    "payment_method": "CASH"
+   },
+   "seconds": 23.06,
+   "calls": [
+    {
+     "file": "raw/0068.json",
+     "operation": "classify",
+     "model": "claude-haiku-4-5-20251001",
+     "status": 200,
+     "usd": "0.001719",
+     "seconds": 1.76
+    },
+    {
+     "file": "raw/0069.json",
+     "operation": "extract",
+     "model": "claude-sonnet-4-6",
+     "status": 200,
+     "usd": "0.0044955",
+     "seconds": 1.98
+    },
+    {
+     "file": "raw/0070.json",
+     "operation": "correct",
+     "model": "claude-sonnet-4-6",
+     "status": 200,
+     "usd": "0.015417",
+     "seconds": 16.26
+    }
+   ],
+   "second_pass": true
+  },
+  {
+   "id": "cord-v2-test-025",
+   "error": null,
+   "document_type": "unknown",
+   "confidence": 0.0,
+   "needs_review": true,
+   "review_reason": "Document type not recognized, so no fields were extracted; Auto-queued due to validation/review triggers",
+   "extracted_data": {},
+   "seconds": 5.35,
+   "calls": [
+    {
+     "file": "raw/0071.json",
+     "operation": "classify",
+     "model": "claude-haiku-4-5-20251001",
+     "status": 200,
+     "usd": "0.001382",
+     "seconds": 1.21
+    }
+   ],
+   "second_pass": false
+  }
+ ],
+ "one_pass": [
+  {
+   "id": "vrdu-e35e4852-2bb2-3d9f-5201-52b5cf13ff96",
+   "error": null,
+   "document_type": "invoice",
+   "confidence": 0.93,
+   "needs_review": true,
+   "review_reason": "Only the first 8,000 of 11,193 characters were read, so values after that point may be missing; Auto-queued due to validation/review triggers",
+   "extracted_data": {
+    "invoice_number": "250020137",
+    "invoice_date": "2020-05-10",
+    "due_date": null,
+    "vendor_name": "WJZ-TV",
+    "vendor_address": "P.O. Box 32060, New York, NY 10087-2060",
+    "customer_name": "Friends of Sheila Dixon",
+    "customer_address": "PO Box 19985, Baltimore, MD 21211, US",
+    "line_items": [
+     {
+      "description": "Local News 6a-630a | Level 3 - Immediately Preemptable | 6:00 AM-6:30 AM | WJZ | Tu 04/28/20 6:15 AM | Ad-ID: MM20MDSC01H | :30",
+      "quantity": 1.0,
+      "unit_price": 400.0,
+      "total": 400.0,
+      "sku": null
+     },
+     {
+      "description": "Local News 6a-630a | Level 3 - Immediately Preemptable | 6:00 AM-6:30 AM | WJZ | Th 04/30/20 6:15 AM | Ad-ID: MM20MDSC01H | :30",
+      "quantity": 1.0,
+      "unit_price": 400.0,
+      "total": 400.0,
+      "sku": null
+     },
+     {
+      "description": "Local News 630a-7a | Level 3 - Immediately Preemptable | 6:30 AM-7:00 AM | WJZ | W 04/29/20 6:52 AM | Ad-ID: MM20MDSC01H | :30",
+      "quantity": 1.0,
+      "unit_price": 400.0,
+      "total": 400.0,
+      "sku": null
+     },
+     {
+      "description": "Local News 630a-7a | Level 3 - Immediately Preemptable | 6:30 AM-7:00 AM | WJZ | F 05/01/20 6:58 AM | Ad-ID: MM20MDSC01H | :30",
+      "quantity": 1.0,
+      "unit_price": 400.0,
+      "total": 400.0,
+      "sku": null
+     },
+     {
+      "description": "CBS This Morning | Level 3 - Immediately Preemptable | 7:00 AM-8:00 AM | WJZ | Th 04/30/20 7:41 AM | Ad-ID: MM20MDSC01H | :30",
+      "quantity": 1.0,
+      "unit_price": 450.0,
+      "total": 450.0,
+      "sku": null
+     },
+     {
+      "description": "CBS This Morning | Level 3 - Immediately Preemptable | 7:00 AM-8:00 AM | WJZ | M 05/04/20 7:26 AM | Ad-ID: MM20MDSC01H | :30",
+      "quantity": 1.0,
+      "unit_price": 450.0,
+      "total": 450.0,
+      "sku": null
+     },
+     {
+      "description": "CBS This Morning | Level 3 - Immediately Preemptable | 8:00 AM-9:00 AM | WJZ | Tu 04/28/20 8:48 AM | Ad-ID: MM20MDSC01H | :30",
+      "quantity": 1.0,
+      "unit_price": 350.0,
+      "total": 350.0,
+      "sku": null
+     },
+     {
+      "description": "CBS This Morning | Level 3 - Immediately Preemptable | 8:00 AM-9:00 AM | WJZ | F 05/01/20 8:14 AM | Ad-ID: MM20MDSC01H | :30",
+      "quantity": 1.0,
+      "unit_price": 350.0,
+      "total": 350.0,
+      "sku": null
+     },
+     {
+      "description": "M-F 9a-10a | Level 3 - Immediately Preemptable | 9a-10a | WJZ | W 04/29/20 9:27 AM | Ad-ID: MM20MDSC01H | :30",
+      "quantity": 1.0,
+      "unit_price": 500.0,
+      "total": 500.0,
+      "sku": null
+     },
+     {
+      "description": "M-F 9a-10a | Level 3 - Immediately Preemptable | 9a-10a | WJZ | M 05/04/20 9:32 AM | Ad-ID: MM20MDSC01H | :30",
+      "quantity": 1.0,
+      "unit_price": 500.0,
+      "total": 500.0,
+      "sku": null
+     },
+     {
+      "description": "Local Midday News | Level 3 - Immediately Preemptable | 12p-1230p | WJZ | Tu 04/28/20 12:15 PM | Ad-ID: MM20MDSC01H | :30",
+      "quantity": 1.0,
+      "unit_price": 500.0,
+      "total": 500.0,
+      "sku": null
+     },
+     {
+      "description": "Local Midday News | Level 3 - Immediately Preemptable | 12p-1230p | WJZ | Th 04/30/20 12:24 PM | Ad-ID: MM20MDSC01H | :30",
+      "quantity": 1.0,
+      "unit_price": 500.0,
+      "total": 500.0,
+      "sku": null
+     },
+     {
+      "description": "The Talk | Level 3 - Immediately Preemptable | 2p-3p | WJZ | Tu 04/28/20 2:33 PM | Ad-ID: MM20MDSC01H | :30",
+      "quantity": 1.0,
+      "unit_price": 425.0,
+      "total": 425.0,
+      "sku": null
+     },
+     {
+      "description": "The Talk | Level 3 - Immediately Preemptable | 2p-3p | WJZ | W 04/29/20 2:33 PM | Ad-ID: MM20MDSC01H | :30",
+      "quantity": 1.0,
+      "unit_price": 425.0,
+      "total": 425.0,
+      "sku": null
+     },
+     {
+      "description": "The Talk | Level 3 - Immediately Preemptable | 2p-3p | WJZ | Th 04/30/20 2:33 PM | Ad-ID: MM20MDSC01H | :30",
+      "quantity": 1.0,
+      "unit_price": 425.0,
+      "total": 425.0,
+      "sku": null
+     },
+     {
+      "description": "The Talk | Level 3 - Immediately Preemptable | 2p-3p | WJZ | F 05/01/20 2:33 PM | Ad-ID: MM20MDSC01H | :30",
+      "quantity": 1.0,
+      "unit_price": 425.0,
+      "total": 425.0,
+      "sku": null
+     },
+     {
+      "description": "The Talk | Level 3 - Immediately Preemptable | 2p-3p | WJZ | M 05/04/20 2:33 PM | Ad-ID: MM20MDSC01H | :30",
+      "quantity": 1.0,
+      "unit_price": 425.0,
+      "total": 425.0,
+      "sku": null
+     },
+     {
+      "description": "M-F Local News 4p-430p | Level 3 - Immediately Preemptable | 4:00 PM-4:30 PM | WJZ | F 05/01/20 4:12 PM | Ad-ID: MM20MDSC01H | :30",
+      "quantity": 1.0,
+      "unit_price": 350.0,
+      "total": 350.0,
+      "sku": null
+     },
+     {
+      "description": "M-F Local News 430p-5p | Level 3 - Immediately Preemptable | 430-5p | WJZ | W 04/29/20 4:50 PM | Ad-ID: MM20MDSC01H | :30",
+      "quantity": 1.0,
+      "unit_price": 350.0,
+      "total": 350.0,
+      "sku": null
+     },
+     {
+      "description": "M-F Local News 430p-5p | Level 3 - Immediately Preemptable | 430-5p | WJZ | M 05/04/20 4:49 PM | Ad-ID: MM20MDSC01H | :30",
+      "quantity": 1.0,
+      "unit_price": 350.0,
+      "total": 350.0,
+      "sku": null
+     },
+     {
+      "description": "M-F Local News 5p-530p | Level 3 - Immediately Preemptable | 5:00 PM-5:30 PM | WJZ | Tu 04/28/20 5:28 PM | Ad-ID: MM20MDSC01H | :30",
+      "quantity": 1.0,
+      "unit_price": 500.0,
+      "total": 500.0,
+      "sku": null
+     },
+     {
+      "description": "M-F Local News 5p-530p | Level 3 - Immediately Preemptable | 5:00 PM-5:30 PM | WJZ | Th 04/30/20 5:16 PM | Ad-ID: MM20MDSC01H | :30",
+      "quantity": 1.0,
+      "unit_price": 500.0,
+      "total": 500.0,
+      "sku": null
+     },
+     {
+      "description": "M-F Local News 530p-6p | Level 3 - Immediately Preemptable | 530-6p | WJZ | F 05/01/20 5:52 PM | Ad-ID: MM20MDSC01H | :30",
+      "quantity": 1.0,
+      "unit_price": 500.0,
+      "total": 500.0,
+      "sku": null
+     },
+     {
+      "description": "M-F Local News 6p-630p | Level 3 - Immediately Preemptable | 6p-630p | WJZ | W 04/29/20 6:23 PM | Ad-ID: MM20MDSC01H | :30",
+      "quantity": 1.0,
+      "unit_price": 600.0,
+      "total": 600.0,
+      "sku": null
+     },
+     {
+      "description": "M-F Local News 6p-630p | Level 3 - Immediately Preemptable | 6p-630p | WJZ | M 05/04/20 6:13 PM | Ad-ID: MM20MDSC01H | :30",
+      "quantity": 1.0,
+      "unit_price": 600.0,
+      "total": 600.0,
+      "sku": null
+     },
+     {
+      "description": "M-F Early News 7p-730p | Level 3 - Immediately Preemptable | 7:00 PM-7:30 PM | WJZ | Th 04/30/20 7:13 PM | Ad-ID: MM20MDSC01H | :30",
+      "quantity": 1.0,
+      "unit_price": 700.0,
+      "total": 700.0,
+      "sku": null
+     },
+     {
+      "description": "Prime Access M-F 1b | Level 3 - Immediately Preemptable | 7:30 PM-8:00 PM | WJZ | Tu 04/28/20 7:47 PM | Ad-ID: MM20MDSC01H | :30",
+      "quantity": 1.0,
+      "unit_price": 400.0,
+      "total": 400.0,
+      "sku": null
+     },
+     {
+      "description": "Prime Access M-F 1b | Level 3 - Immediately Preemptable | 7:30 PM-8:00 PM | WJZ | F 05/01/20 7:46 PM | Ad-ID: MM20MDSC01H | :30",
+      "quantity": 1.0,
+      "unit_price": 400.0,
+      "total": 400.0,
+      "sku": null
+     },
+     {
+      "description": "Late News M-F | Level 3 - Immediately Preemptable | 11p-1135p | WJZ | W 04/29/20 11:13 PM | Ad-ID: MM20MDSC01H | :30",
+      "quantity": 1.0,
+      "unit_price": 850.0,
+      "total": 850.0,
+      "sku": null
+     },
+     {
+      "description": "Late News M-F | Level 3 - Immediately Preemptable | 11p-1135p | WJZ | Th 04/30/20 11:23 PM | Ad-ID: MM20MDSC01H | :30",
+      "quantity": 1.0,
+      "unit_price": 850.0,
+      "total": 850.0,
+      "sku": null
+     },
+     {
+      "description": "Late News M-F | Level 3 - Immediately Preemptable | 11p-1135p | WJZ | M 05/04/20 11:12 PM | Ad-ID: MM20MDSC01H | :30",
+      "quantity": 1.0,
+      "unit_price": 850.0,
+      "total": 850.0,
+      "sku": null
+     }
+    ],
+    "subtotal": 15125.0,
+    "tax_amount": null,
+    "discount_amount": 2268.75,
+    "total_amount": 12856.25,
+    "currency": "USD",
+    "payment_terms": "30 Days",
+    "notes": "Billing Address: Screen Strategies Media, 11150 Fairfax Blvd Ste 505, Fairfax, VA 22030-5066, US. Agency Code: 511954, Advertiser Code: 102237. Order #: 297465, Order Flight: 04/28/20 - 05/04/20. Invoice Period: 04/27/20 - 05/04/20. Invoice Month: May 2020. Estimate Number: 5729. Sales Region: Local Baltimore. Sales Office: Local. Account Executive: Jennifer Haigley. Billing Calendar: Broadcast. Billing Type: Cash. Aired Spots: 31. We warrant that the actual broadcast information shown on this invoice was taken from the program log."
+   },
+   "seconds": 37.21,
+   "calls": [
+    {
+     "file": "raw/0001.json",
+     "operation": "classify",
+     "model": "claude-haiku-4-5-20251001",
+     "status": 200,
+     "usd": "0.002779",
+     "seconds": 2.15
+    },
+    {
+     "file": "raw/0002.json",
+     "operation": "extract",
+     "model": "claude-sonnet-4-6",
+     "status": 200,
+     "usd": "0.069609",
+     "seconds": 32.62
+    }
+   ],
+   "second_pass": false
+  },
+  {
+   "id": "vrdu-eff55361-0e39-53a1-da0b-a337a361b66b",
+   "error": null,
+   "document_type": "invoice",
+   "confidence": 0.72,
+   "needs_review": true,
+   "review_reason": "Only the first 8,000 of 22,829 characters were read, so values after that point may be missing; Auto-queued due to validation/review triggers",
+   "extracted_data": {
+    "invoice_number": "2007974-1",
+    "invoice_date": "2020-05-03",
+    "due_date": null,
+    "vendor_name": "WBAL-TV11",
+    "vendor_address": "3800 Hooper Avenue, Baltimore, MD 21211",
+    "customer_name": "TBC Advertising Inc.",
+    "customer_address": "3601 O'Donnell St, Suite 100 The Barrel Bldg, Baltimore, MD 21224",
+    "line_items": [
+     {
+      "description": "11 News Sun Morn 9-10am (9-10am Su, :30, NM)",
+      "quantity": 1.0,
+      "unit_price": 300.0,
+      "total": 300.0,
+      "sku": null
+     },
+     {
+      "description": "NBC MEET THE PRESS (NBC MEET THE PRESS, :30, NM)",
+      "quantity": 1.0,
+      "unit_price": 500.0,
+      "total": 500.0,
+      "sku": null
+     },
+     {
+      "description": "NBC Today Show (7-9am M-F, :30, NM)",
+      "quantity": 2.0,
+      "unit_price": 450.0,
+      "total": 900.0,
+      "sku": null
+     },
+     {
+      "description": "INSIDE EDITION DAY (M-F 12:30 - 1P, :30, NM)",
+      "quantity": 2.0,
+      "unit_price": 75.0,
+      "total": 150.0,
+      "sku": null
+     },
+     {
+      "description": "DR OZ DAY (11A-12P, :30, NM)",
+      "quantity": 2.0,
+      "unit_price": 75.0,
+      "total": 150.0,
+      "sku": null
+     },
+     {
+      "description": "11 News @ Noon (11 News @ Noon, :30, NM)",
+      "quantity": 2.0,
+      "unit_price": 150.0,
+      "total": 300.0,
+      "sku": null
+     },
+     {
+      "description": "Live with Kelly (10-11am M-F, :30, NM)",
+      "quantity": 1.0,
+      "unit_price": 100.0,
+      "total": 100.0,
+      "sku": null
+     },
+     {
+      "description": "Today Show II (9-10am M-F, :30, NM)",
+      "quantity": 2.0,
+      "unit_price": 200.0,
+      "total": 400.0,
+      "sku": null
+     },
+     {
+      "description": "Sun 11 News @ 6pm (6-6:30pm, :30, NM)",
+      "quantity": 1.0,
+      "unit_price": 275.0,
+      "total": 275.0,
+      "sku": null
+     },
+     {
+      "description": "11 News @ 5pm (5-6pm M-F, :30, NM)",
+      "quantity": 2.0,
+      "unit_price": 450.0,
+      "total": 900.0,
+      "sku": null
+     }
+    ],
+    "subtotal": null,
+    "tax_amount": null,
+    "discount_amount": null,
+    "total_amount": null,
+    "currency": "USD",
+    "payment_terms": "Cash",
+    "notes": "Advertiser: Thiru Mayor 4.25 / Mayoral; Product: Vignarajah/D/Mayor; Order #: 2007974; Flight Dates: 04/28/20 - 05/03/20; Invoice Period: 04/27/20 - 05/03/20; Invoice Month: May 2020; Sales Region: Baltimore; Sales Office: Local; Account Executive: Wendy Brennan; Billing Type: Broadcast Cash; Agency Code: 1268; Attention: Valerie Holstein; Tax ID: 88-0326834; Send Payment To: PO Box 90024, Prescott, AZ 86304-9024; Duplicate invoice, Page 1 and 2 of 4. Subject to Standard Terms and Conditions for Purchase of Broadcast Advertising (www.hearst.com/newsroom/hearst-television-advertising-sales). Class of Time: Immediately Pre-emptible without Notice."
+   },
+   "seconds": 32.34,
+   "calls": [
+    {
+     "file": "raw/0003.json",
+     "operation": "classify",
+     "model": "claude-haiku-4-5-20251001",
+     "status": 200,
+     "usd": "0.002546",
+     "seconds": 2.65
+    },
+    {
+     "file": "raw/0004.json",
+     "operation": "extract",
+     "model": "claude-sonnet-4-6",
+     "status": 200,
+     "usd": "0.028584",
+     "seconds": 17.0
+    }
+   ],
+   "second_pass": false
+  },
+  {
+   "id": "vrdu-1d216cea-0c6e-d344-1d03-b39f9184ac43",
+   "error": null,
+   "document_type": "invoice",
+   "confidence": 0.88,
+   "needs_review": false,
+   "review_reason": null,
+   "extracted_data": {
+    "invoice_number": "ECR26805159",
+    "invoice_date": "2020-03-01",
+    "due_date": "2020-03-31",
+    "vendor_name": "Sinclair Broadcast Group Inc c/o WXLV",
+    "vendor_address": "PO Box 206270, Dallas, TX 75320-6270",
+    "customer_name": "Faith and Power PAC",
+    "customer_address": "9401 BROOKMAY CT, ALEXANDRIA, VA 22309-3061",
+    "line_items": [
+     {
+      "description": "ABC-General Hospital",
+      "quantity": 1.0,
+      "unit_price": 150.0,
+      "total": 150.0,
+      "sku": "0203FPNCSENH"
+     },
+     {
+      "description": "ABC-General Hospital",
+      "quantity": 1.0,
+      "unit_price": 150.0,
+      "total": 150.0,
+      "sku": "0204FPNCSENH"
+     },
+     {
+      "description": "The Kelly Clarkson Show",
+      "quantity": 1.0,
+      "unit_price": 140.0,
+      "total": 140.0,
+      "sku": "0203FPNCSENH"
+     },
+     {
+      "description": "The Kelly Clarkson Show",
+      "quantity": 1.0,
+      "unit_price": 140.0,
+      "total": 140.0,
+      "sku": "0203FPNCSENH"
+     },
+     {
+      "description": "ABC-World News Monday-Friday",
+      "quantity": 1.0,
+      "unit_price": 800.0,
+      "total": 800.0,
+      "sku": "0204FPNCSENH"
+     },
+     {
+      "description": "FAMILY FEUD",
+      "quantity": 1.0,
+      "unit_price": 550.0,
+      "total": 550.0,
+      "sku": "0203FPNCSENH"
+     },
+     {
+      "description": "Family Feud B",
+      "quantity": 1.0,
+      "unit_price": 720.0,
+      "total": 720.0,
+      "sku": "0203FPNCSENH"
+     },
+     {
+      "description": "ABC-Jimmy Kimmel Live",
+      "quantity": 1.0,
+      "unit_price": 70.0,
+      "total": 70.0,
+      "sku": "0203FPNCSENH"
+     },
+     {
+      "description": "ABC-Jimmy Kimmel Live",
+      "quantity": 1.0,
+      "unit_price": 70.0,
+      "total": 70.0,
+      "sku": "0203FPNCSENH"
+     },
+     {
+      "description": "ABC-Nightline",
+      "quantity": 1.0,
+      "unit_price": 30.0,
+      "total": 30.0,
+      "sku": "0204FPNCSENH"
+     },
+     {
+      "description": "ABC-Nightline",
+      "quantity": 1.0,
+      "unit_price": 30.0,
+      "total": 30.0,
+      "sku": "0203FPNCSENH"
+     },
+     {
+      "description": "ABC-The Bachelor (Monday)",
+      "quantity": 1.0,
+      "unit_price": 1200.0,
+      "total": 1200.0,
+      "sku": "0203FPNCSENH"
+     },
+     {
+      "description": "ABC-America This Morning",
+      "quantity": 1.0,
+      "unit_price": 20.0,
+      "total": 20.0,
+      "sku": "0203FPNCSENH"
+     },
+     {
+      "description": "ABC-Good Morning America",
+      "quantity": 1.0,
+      "unit_price": 90.0,
+      "total": 90.0,
+      "sku": "0204FPNCSENH"
+     },
+     {
+      "description": "ABC-The View",
+      "quantity": 1.0,
+      "unit_price": 100.0,
+      "total": 100.0,
+      "sku": "0203FPNCSENH"
+     },
+     {
+      "description": "ABC-For Life (Tuesday)",
+      "quantity": 1.0,
+      "unit_price": 350.0,
+      "total": 350.0,
+      "sku": "0203FPNCSENH"
+     },
+     {
+      "description": "ABC-For Life (Tuesday)",
+      "quantity": 1.0,
+      "unit_price": 350.0,
+      "total": 350.0,
+      "sku": "0204FPNCSENH"
+     },
+     {
+      "description": "ABC-America This Morning",
+      "quantity": 1.0,
+      "unit_price": 50.0,
+      "total": 50.0,
+      "sku": "0203FPNCSENH"
+     },
+     {
+      "description": "ABC-America This Morning",
+      "quantity": 1.0,
+      "unit_price": 50.0,
+      "total": 50.0,
+      "sku": "0203FPNCSENH"
+     }
+    ],
+    "subtotal": 5060.0,
+    "tax_amount": null,
+    "discount_amount": 759.0,
+    "total_amount": 4301.0,
+    "currency": "USD",
+    "payment_terms": "Net 30-Payment is due within 30 days from invoice date.",
+    "notes": "Station owned or provided services by the Sinclair Broadcast Group. Gen. Date: 3/2/2020 3:05:24PM. Officially printed on 03/13/20 05:10 PM. Contract: 7296418. Est/External #: 4250824. Period: 2/24/2020 - 3/1/2020. Total Spots: 19. Salesperson: NEYLAN,GAIL. Agency: Neylan and Partners (6890) / Millennium/DC, Washington DC (1108). ph: (202) 955-5342, fx: (202) 955-5348x."
+   },
+   "seconds": 49.33,
+   "calls": [
+    {
+     "file": "raw/0006.json",
+     "operation": "classify",
+     "model": "claude-haiku-4-5-20251001",
+     "status": 200,
+     "usd": "0.002686",
+     "seconds": 2.13
+    },
+    {
+     "file": "raw/0007.json",
+     "operation": "extract",
+     "model": "claude-sonnet-4-6",
+     "status": 200,
+     "usd": "0.066357",
+     "seconds": 38.65
+    }
+   ],
+   "second_pass": false
+  },
+  {
+   "id": "vrdu-d49f6141-1d25-745e-f566-51351944f320",
+   "error": null,
+   "document_type": "invoice",
+   "confidence": 0.72,
+   "needs_review": true,
+   "review_reason": "Total 100.0 != subtotal 100.0 + tax 0 - discount 15.0 = 85.00 (tolerance +/-$0.02); Auto-queued due to validation/review triggers",
+   "extracted_data": {
+    "invoice_number": "7497817",
+    "invoice_date": "2020-06-07",
+    "due_date": "2020-07-07",
+    "vendor_name": "Sinclair Broadcast Group (WCIV)",
+    "vendor_address": "c/o WCIV, PO Box 206270, Dallas, TX 75320-6270",
+    "customer_name": "Jaime Harrison for US Senate-D (135916)",
+    "customer_address": "AL Media, 222 W Ontario St, Ste 200, Chicago, IL 60654",
+    "line_items": [
+     {
+      "description": "The Big Bang Theory / HARRO530H — SPOT, 7:00:00PM-7:30:00PM, 06/04/2020 (Th), Charleston SC (WCIV)",
+      "quantity": 1.0,
+      "unit_price": 100.0,
+      "total": 100.0,
+      "sku": null
+     }
+    ],
+    "subtotal": 100.0,
+    "tax_amount": null,
+    "discount_amount": 15.0,
+    "total_amount": 100.0,
+    "currency": "USD",
+    "payment_terms": "Net 30 - Payment is due within 30 days from invoice",
+    "notes": "Contract: 4988174 | Buyer: Kassal, Ronni | Salesperson: cane (1094) | Period: 6/1/2020 - 6/7/2020 | Product: POLITICAL CANDIDATE(ns) (1186) | Brand: 1428 (1391218) | Demo: A35+ | Est/External #: 4428/ECR26930213 | Gen. Date: 6/9/2020 7:52:25AM | Bill Type: Weekly/Irregular | Acct Types: National/Political Candidate Agency BRD | Officially printed on 06/12/20 08:57 AM | Warranty: broadcasts made according to official station log. | Comments: Jaime Harrison, LAURA HEINRICH/MATTHEW MEVERDEN"
+   },
+   "seconds": 15.94,
+   "calls": [
+    {
+     "file": "raw/0008.json",
+     "operation": "classify",
+     "model": "claude-haiku-4-5-20251001",
+     "status": 200,
+     "usd": "0.002532",
+     "seconds": 2.43
+    },
+    {
+     "file": "raw/0009.json",
+     "operation": "extract",
+     "model": "claude-sonnet-4-6",
+     "status": 200,
+     "usd": "0.013398",
+     "seconds": 7.96
+    }
+   ],
+   "second_pass": false
+  },
+  {
+   "id": "vrdu-937edb5d-c8d2-a3ab-010b-b1482951274b",
+   "error": null,
+   "document_type": "invoice",
+   "confidence": 0.92,
+   "needs_review": true,
+   "review_reason": "Only the first 8,000 of 8,674 characters were read, so values after that point may be missing; Auto-queued due to validation/review triggers",
+   "extracted_data": {
+    "invoice_number": "2494187-1",
+    "invoice_date": "2020-05-10",
+    "due_date": null,
+    "vendor_name": "KLAS",
+    "vendor_address": "PO Box 748604, Los Angeles, CA 90074-8604",
+    "customer_name": "Strategic Media Services",
+    "customer_address": "1911 North Fort Myer Drive, Suite 400, Arlington, VA 22209",
+    "line_items": [
+     {
+      "description": "8 News NOW @ 6a M-F | M-F 6a-7a | KLAS | Wed 05/06/20 6:22 AM | :30 | Ad-ID: PFN04242002H",
+      "quantity": 1.0,
+      "unit_price": 120.0,
+      "total": 120.0,
+      "sku": null
+     },
+     {
+      "description": "8 News NOW @ 6a M-F | M-F 6a-7a | KLAS | Thu 05/07/20 6:28 AM | :30 | Ad-ID: PFN04242002H",
+      "quantity": 1.0,
+      "unit_price": 120.0,
+      "total": 120.0,
+      "sku": null
+     },
+     {
+      "description": "CBS This Morning | M-F 7a-9a | KLAS | Fri 05/08/20 8:15 AM | :30 | Ad-ID: PFN04242002H",
+      "quantity": 1.0,
+      "unit_price": 105.0,
+      "total": 105.0,
+      "sku": null
+     },
+     {
+      "description": "8 News NOW @ Noon M-F | M-F 12p-1230p | KLAS | Wed 05/06/20 12:10 PM | :30 | Ad-ID: PFN04242002H",
+      "quantity": 1.0,
+      "unit_price": 105.0,
+      "total": 105.0,
+      "sku": null
+     },
+     {
+      "description": "8 News NOW @ Noon M-F | M-F 12p-1230p | KLAS | Thu 05/07/20 12:19 PM | :30 | Ad-ID: PFN04242002H",
+      "quantity": 1.0,
+      "unit_price": 105.0,
+      "total": 105.0,
+      "sku": null
+     },
+     {
+      "description": "8 News NOW @ Noon M-F | M-F 12p-1230p | KLAS | Fri 05/08/20 12:15 PM | :30 | Ad-ID: PFN04242002H",
+      "quantity": 1.0,
+      "unit_price": 105.0,
+      "total": 105.0,
+      "sku": null
+     },
+     {
+      "description": "8 News NOW @ 5p M-F | M-F 5p-530p | KLAS | Wed 05/06/20 5:29 PM | :30 | Ad-ID: PFN04242002H",
+      "quantity": 1.0,
+      "unit_price": 165.0,
+      "total": 165.0,
+      "sku": null
+     },
+     {
+      "description": "8 News NOW @ 5p M-F | M-F 5p-530p | KLAS | Thu 05/07/20 5:23 PM | :30 | Ad-ID: PFN04242002H",
+      "quantity": 1.0,
+      "unit_price": 165.0,
+      "total": 165.0,
+      "sku": null
+     },
+     {
+      "description": "8 News NOW @ 6p M-F | M-F 6p-630p | KLAS | Wed 05/06/20 6:28 PM | :30 | Ad-ID: PFN04242002H",
+      "quantity": 1.0,
+      "unit_price": 195.0,
+      "total": 195.0,
+      "sku": null
+     },
+     {
+      "description": "8 News NOW @ 6p M-F | M-F 6p-630p | KLAS | Thu 05/07/20 6:24 PM | :30 | Ad-ID: PFN04242002H",
+      "quantity": 1.0,
+      "unit_price": 195.0,
+      "total": 195.0,
+      "sku": null
+     },
+     {
+      "description": "8 News NOW @ 6p M-F | M-F 6p-630p | KLAS | Fri 05/08/20 6:29 PM | :30 | Ad-ID: PFN04242002H",
+      "quantity": 1.0,
+      "unit_price": 195.0,
+      "total": 195.0,
+      "sku": null
+     },
+     {
+      "description": "Jeopardy M-F | 7p-730p | KLAS | Fri 05/08/20 7:08 PM | :30 | Ad-ID: PFN04242002H",
+      "quantity": 1.0,
+      "unit_price": 420.0,
+      "total": 420.0,
+      "sku": null
+     },
+     {
+      "description": "Wheel of Fortune M-F | M-F 730p-8p | KLAS | Wed 05/06/20 7:40 PM | :30 | Ad-ID: PFN04242002H",
+      "quantity": 1.0,
+      "unit_price": 285.0,
+      "total": 285.0,
+      "sku": null
+     },
+     {
+      "description": "Wheel of Fortune M-F | M-F 730p-8p | KLAS | Thu 05/07/20 7:47 PM | :30 | Ad-ID: PFN04242002H",
+      "quantity": 1.0,
+      "unit_price": 285.0,
+      "total": 285.0,
+      "sku": null
+     },
+     {
+      "description": "8 News NOW @ 11p | M-F 11p-1135p | KLAS | Wed 05/06/20 11:24 PM | :30 | Ad-ID: PFN04242002H",
+      "quantity": 1.0,
+      "unit_price": 165.0,
+      "total": 165.0,
+      "sku": null
+     },
+     {
+      "description": "8 News NOW @ 11p | M-F 11p-1135p | KLAS | Thu 05/07/20 11:24 PM | :30 | Ad-ID: PFN04242002H",
+      "quantity": 1.0,
+      "unit_price": 165.0,
+      "total": 165.0,
+      "sku": null
+     },
+     {
+      "description": "8 News NOW @ 11p | M-F 11p-1135p | KLAS | Fri 05/08/20 11:29 PM | :30 | Ad-ID: PFN04242002H",
+      "quantity": 1.0,
+      "unit_price": 165.0,
+      "total": 165.0,
+      "sku": null
+     },
+     {
+      "description": "Sun Hour 1 | Sun 7p-8p | KLAS | Sun 05/10/20 7:38 PM | :30 | Ad-ID: PFN04242002H",
+      "quantity": 1.0,
+      "unit_price": 900.0,
+      "total": 900.0,
+      "sku": null
+     }
+    ],
+    "subtotal": 3960.0,
+    "tax_amount": null,
+    "discount_amount": 594.0,
+    "total_amount": 3366.0,
+    "currency": "USD",
+    "payment_terms": "30 Days",
+    "notes": "Advertiser: POL/Kristina Pickering/Supreme Court/NV/Rep | Product: Candidate | Estimate Number: 6843 | Order #: 2494187 | Alt Order #: 26911256 | Order Flight: 05/06/20 - 05/12/20 | Invoice Period: 05/04/20 - 05/10/20 | Invoice Month: May 2020 | Property: KLAS | Sales Region: National | Sales Office: Continental/Washington | Account Executive: Continental Washington DC | Billing Calendar: Broadcast | Billing Type: Cash | Agency Code: 9912521 | Advertiser Code: 576 | Product 1/2: 663 | Agency Ref: IN13871/SP2622/AL1146 | Aired Spots: 18 | Agency Commission: $594.00 | We warrant that the actual broadcast information shown on this invoice was taken from the official program log."
+   },
+   "seconds": 28.89,
+   "calls": [
+    {
+     "file": "raw/0011.json",
+     "operation": "classify",
+     "model": "claude-haiku-4-5-20251001",
+     "status": 200,
+     "usd": "0.00273",
+     "seconds": 1.88
+    },
+    {
+     "file": "raw/0012.json",
+     "operation": "extract",
+     "model": "claude-sonnet-4-6",
+     "status": 200,
+     "usd": "0.043638",
+     "seconds": 22.93
+    }
+   ],
+   "second_pass": false
+  },
+  {
+   "id": "vrdu-0719de4c-5538-0fe8-123b-f0aca437b53d",
+   "error": null,
+   "document_type": "invoice",
+   "confidence": 0.93,
+   "needs_review": false,
+   "review_reason": null,
+   "extracted_data": {
+    "invoice_number": "AA20040134",
+    "invoice_date": "2020-04-26",
+    "due_date": "2020-05-05",
+    "vendor_name": "WVII-TV",
+    "vendor_address": "371 - Target Industrial Circle, Bangor, ME 04401",
+    "customer_name": "Sara Gideon-US Senate",
+    "customer_address": "2 Bala Plaza, Suite 300, Bala Cynwyd, PA 19004",
+    "line_items": [
+     {
+      "description": "The Wheel of Fortune 7:00 PM-7:30 PM WVII | Date: 03/30/20 | Air: 03/31/20 7:16 PM | Ad-ID: SGTV2008H | :30",
+      "quantity": 1.0,
+      "unit_price": 1200.0,
+      "total": 1200.0,
+      "sku": null
+     },
+     {
+      "description": "The Wheel of Fortune 7:00 PM-7:30 PM WVII | Date: 03/30/20 | Air: 04/01/20 7:24 PM | Ad-ID: SGTV2008H | :30",
+      "quantity": 1.0,
+      "unit_price": 1200.0,
+      "total": 1200.0,
+      "sku": null
+     },
+     {
+      "description": "The Wheel of Fortune 7:00 PM-7:30 PM WVII | Date: 03/30/20 | Air: 04/02/20 7:17 PM | Ad-ID: SGTV2008H | :30",
+      "quantity": 1.0,
+      "unit_price": 1200.0,
+      "total": 1200.0,
+      "sku": null
+     },
+     {
+      "description": "The Wheel of Fortune 7:00 PM-7:30 PM WVII | Date: 04/06/20 | Air: 04/06/20 7:10 PM | Ad-ID: SGTV2008H | :30",
+      "quantity": 1.0,
+      "unit_price": 1200.0,
+      "total": 1200.0,
+      "sku": null
+     },
+     {
+      "description": "Jeopardy 7:30 PM-8:00 PM WVII | Date: 03/30/20 | Air: 03/31/20 7:42 PM | Ad-ID: SGTV2008H | :30",
+      "quantity": 1.0,
+      "unit_price": 1400.0,
+      "total": 1400.0,
+      "sku": null
+     },
+     {
+      "description": "Jeopardy 7:30 PM-8:00 PM WVII | Date: 03/30/20 | Air: 04/01/20 7:55 PM | Ad-ID: SGTV2008H | :30",
+      "quantity": 1.0,
+      "unit_price": 1400.0,
+      "total": 1400.0,
+      "sku": null
+     },
+     {
+      "description": "Jeopardy 7:30 PM-8:00 PM WVII | Date: 03/30/20 | Air: 04/03/20 7:35 PM | Ad-ID: SGTV2008H | :30",
+      "quantity": 1.0,
+      "unit_price": 1400.0,
+      "total": 1400.0,
+      "sku": null
+     },
+     {
+      "description": "Kimmel 11:35 PM-12:35 XM WVII | Date: 03/30/20 | Air: 03/31/20 12:32 AM | Ad-ID: SGTV2008H | :30",
+      "quantity": 1.0,
+      "unit_price": 30.0,
+      "total": 30.0,
+      "sku": null
+     },
+     {
+      "description": "Kimmel 11:35 PM-12:35 XM WVII | Date: 03/30/20 | Air: 04/01/20 12:19 AM | Ad-ID: SGTV2008H | :30",
+      "quantity": 1.0,
+      "unit_price": 30.0,
+      "total": 30.0,
+      "sku": null
+     },
+     {
+      "description": "Late News M-F 11:00 PM-11:35 PM WVII | Date: 03/30/20 | Air: 03/31/20 11:22 PM | Ad-ID: SGTV2008H | :30",
+      "quantity": 1.0,
+      "unit_price": 150.0,
+      "total": 150.0,
+      "sku": null
+     },
+     {
+      "description": "Late News M-F 11:00 PM-11:35 PM WVII | Date: 03/30/20 | Air: 04/01/20 11:19 PM | Ad-ID: SGTV2008H | :30",
+      "quantity": 1.0,
+      "unit_price": 150.0,
+      "total": 150.0,
+      "sku": null
+     },
+     {
+      "description": "Late News M-F 11:00 PM-11:35 PM WVII | Date: 03/30/20 | Air: 04/03/20 11:12 PM | Ad-ID: SGTV2008H | :30",
+      "quantity": 1.0,
+      "unit_price": 150.0,
+      "total": 150.0,
+      "sku": null
+     }
+    ],
+    "subtotal": 9510.0,
+    "tax_amount": null,
+    "discount_amount": 1426.5,
+    "total_amount": 8083.5,
+    "currency": "USD",
+    "payment_terms": "30 Days",
+    "notes": "Agency Commission: $1,426.50. Invoice Balance as of 05/05/20 11:55:15 AM ET: $0.00. Order #: 8973. Alt Order #: 26889288. Estimate Number: 115. Product: Political. Sales Region: National. Sales Office: Katz-Washington. Account Executive: Katz Washington. Billing Calendar: Broadcast. Billing Type: Cash. Invoice Period: 03/30/20 - 04/06/20. Order Flight: 03/31/20 - 04/06/20. Aired Spots: 12. Attention: Accounts Payable. Powered by WideOrbit."
+   },
+   "seconds": 37.49,
+   "calls": [
+    {
+     "file": "raw/0013.json",
+     "operation": "classify",
+     "model": "claude-haiku-4-5-20251001",
+     "status": 200,
+     "usd": "0.003024",
+     "seconds": 2.42
+    },
+    {
+     "file": "raw/0014.json",
+     "operation": "extract",
+     "model": "claude-sonnet-4-6",
+     "status": 200,
+     "usd": "0.061764",
+     "seconds": 30.75
+    }
+   ],
+   "second_pass": false
+  },
+  {
+   "id": "vrdu-5dad4456-7dae-0e81-8cd6-b782d72639a4",
+   "error": null,
+   "document_type": "invoice",
+   "confidence": 0.82,
+   "needs_review": true,
+   "review_reason": "Only the first 8,000 of 9,935 characters were read, so values after that point may be missing; Auto-queued due to validation/review triggers",
+   "extracted_data": {
+    "invoice_number": "32874-2",
+    "invoice_date": "2020-05-19",
+    "due_date": null,
+    "vendor_name": "KOBI",
+    "vendor_address": "125 South Fir Street, Medford, OR 97501",
+    "customer_name": "Club for Growth Action",
+    "customer_address": "15260 Ventura Blvd Suite 1240, Sherman Oaks, CA 91403",
+    "line_items": [
+     {
+      "description": "NBC5 News @ Sunrise, 6:00 AM-7:00 AM, MTWT, :30, 04/27/20-04/30/20",
+      "quantity": 4.0,
+      "unit_price": 30.0,
+      "total": 120.0,
+      "sku": null
+     },
+     {
+      "description": "Today Show I, 7:00 AM-9:00 AM, MTWT, :30, 04/27/20-04/30/20",
+      "quantity": 8.0,
+      "unit_price": 60.0,
+      "total": 480.0,
+      "sku": null
+     },
+     {
+      "description": "Today Show 3rd Hour, 9:00 AM-10:00 AM, MTWT, :30, 04/27/20-04/30/20",
+      "quantity": 4.0,
+      "unit_price": 30.0,
+      "total": 120.0,
+      "sku": null
+     },
+     {
+      "description": "Days of our Lives, 1:00 PM-2:00 PM, MTWT, :30, 04/27/20-04/30/20",
+      "quantity": 4.0,
+      "unit_price": 30.0,
+      "total": 120.0,
+      "sku": null
+     },
+     {
+      "description": "NBC5 News @ 5p, 5:00 PM-5:30 PM, MTWT, :30, 04/27/20-04/30/20",
+      "quantity": 4.0,
+      "unit_price": 60.0,
+      "total": 240.0,
+      "sku": null
+     },
+     {
+      "description": "M-F NBC Nightly News, 5:30 PM-6:00 PM, MTWT, :30, 04/27/20-04/30/20",
+      "quantity": 2.0,
+      "unit_price": 200.0,
+      "total": 400.0,
+      "sku": null
+     },
+     {
+      "description": "M-F NBC5 News @ 6p, 6:00 PM-7:00 PM, MTWT, :30, 04/27/20-04/30/20",
+      "quantity": 4.0,
+      "unit_price": 80.0,
+      "total": 320.0,
+      "sku": null
+     },
+     {
+      "description": "Access, 7:30 PM-8:00 PM, MTWT, :30, 04/27/20-04/30/20",
+      "quantity": 4.0,
+      "unit_price": 60.0,
+      "total": 240.0,
+      "sku": null
+     },
+     {
+      "description": "Kelly Clarkson Show, 4p-5p, MTWT, :30, 04/27/20-04/30/20",
+      "quantity": 4.0,
+      "unit_price": 30.0,
+      "total": 120.0,
+      "sku": null
+     },
+     {
+      "description": "NBC5 News @ 7p, 7-7:30p, MTWT, :30, 04/27/20-04/30/20",
+      "quantity": 4.0,
+      "unit_price": 75.0,
+      "total": 300.0,
+      "sku": null
+     }
+    ],
+    "subtotal": null,
+    "tax_amount": null,
+    "discount_amount": null,
+    "total_amount": null,
+    "currency": "USD",
+    "payment_terms": "Cash",
+    "notes": "Invoice Month: May 2020 | Invoice Period: 04/27/20 - 04/30/20 | Flight Dates: 04/24/20 - 05/03/20 | Order #: 32874 | Alt Order #: 26901015 | Deal #: (none listed) | Estimate #: 2998 | Account Executive: Los Angeles Katz Eagle | Sales Office: Katz-Los Angeles | Sales Region: National | Agency Code: (none listed) | Billing Calendar: Broadcast | Product: CLUB FOR GROWTH ACTI | We warrant that the actual broadcast information shown on this invoice was taken from the program log. In accordance with Federal Communications Commission requirements, California Oregon Broadcasting, Inc. will not discriminate in any contract for advertising on the basis of race or gender."
+   },
+   "seconds": 20.55,
+   "calls": [
+    {
+     "file": "raw/0015.json",
+     "operation": "classify",
+     "model": "claude-haiku-4-5-20251001",
+     "status": 200,
+     "usd": "0.002786",
+     "seconds": 2.01
+    },
+    {
+     "file": "raw/0016.json",
+     "operation": "extract",
+     "model": "claude-sonnet-4-6",
+     "status": 200,
+     "usd": "0.034464",
+     "seconds": 15.99
+    }
+   ],
+   "second_pass": false
+  },
+  {
+   "id": "vrdu-9950ce63-cb01-a079-d9b7-639e92161bb3",
+   "error": null,
+   "document_type": "invoice",
+   "confidence": 0.92,
+   "needs_review": false,
+   "review_reason": null,
+   "extracted_data": {
+    "invoice_number": "2383223-1",
+    "invoice_date": "2020-02-23",
+    "due_date": null,
+    "vendor_name": "WCMH",
+    "vendor_address": "33096 Collection Center Drive, Chicago, IL 60693",
+    "customer_name": "MIKE BLOOMBERG 2020",
+    "customer_address": "711 3rd Avenue, 3rd Floor, New York, NY 10017",
+    "line_items": [
+     {
+      "description": "Local News @ 5a (457a-557a) | WCMH | 02/17/20 5:09 AM | Ad-ID: MRBPSS316EH | Day: M | Ref#: 1",
+      "quantity": 1.0,
+      "unit_price": 125.0,
+      "total": 125.0,
+      "sku": null
+     },
+     {
+      "description": "Local News @ 6a (557a-7a) | WCMH | 02/17/20 5:58 AM | Ad-ID: MRBPBK3036EH | Day: M | Ref#: 1",
+      "quantity": 1.0,
+      "unit_price": 450.0,
+      "total": 450.0,
+      "sku": null
+     },
+     {
+      "description": "Today Show (7-9a) | WCMH | 02/17/20 7:59 AM | Ad-ID: MRBPSS316EH | Day: M | Ref#: 1",
+      "quantity": 1.0,
+      "unit_price": 500.0,
+      "total": 500.0,
+      "sku": null
+     },
+     {
+      "description": "Today Show 3 (10-11a) | WCMH | 02/19/20 10:29 AM | Ad-ID: MRBPBA3037EH | Day: W | Ref#: 1",
+      "quantity": 1.0,
+      "unit_price": 300.0,
+      "total": 300.0,
+      "sku": null
+     },
+     {
+      "description": "Today Show 3 (10-11a) | WCMH | 02/20/20 10:56 AM | Ad-ID: MRBPBA3043EH | Day: Th | Ref#: 2",
+      "quantity": 1.0,
+      "unit_price": 300.0,
+      "total": 300.0,
+      "sku": null
+     },
+     {
+      "description": "M-F 430p-5p | WCMH | 02/18/20 4:47 PM | Ad-ID: MRBPBA3037EH | Day: Tu | Ref#: 1",
+      "quantity": 1.0,
+      "unit_price": 350.0,
+      "total": 350.0,
+      "sku": null
+     },
+     {
+      "description": "Local News @ 5p (459P-557p) | WCMH | 02/17/20 5:55 PM | Ad-ID: MRBPBK3036EH | Day: M | Ref#: 1",
+      "quantity": 1.0,
+      "unit_price": 450.0,
+      "total": 450.0,
+      "sku": null
+     },
+     {
+      "description": "Local News @ 6p (557-630p) | WCMH | 02/18/20 6:24 PM | Ad-ID: MRBPBK3036EH | Day: Tu | Ref#: 1",
+      "quantity": 1.0,
+      "unit_price": 550.0,
+      "total": 550.0,
+      "sku": null
+     },
+     {
+      "description": "M-F Local News @7p | WCMH | 02/18/20 7:29 PM | Ad-ID: MRBPSS325EH | Day: Tu | Ref#: 1",
+      "quantity": 1.0,
+      "unit_price": 550.0,
+      "total": 550.0,
+      "sku": null
+     },
+     {
+      "description": "M-F 730-8p (730-8p) | WCMH | 02/18/20 7:43 PM | Ad-ID: MRBPBA3037EH | Day: Tu | Ref#: 1",
+      "quantity": 1.0,
+      "unit_price": 550.0,
+      "total": 550.0,
+      "sku": null
+     },
+     {
+      "description": "Local News @ 11p (1059-1135p) | WCMH | 02/18/20 11:33 PM | Ad-ID: MRBPBK3036EH | Day: Tu | Ref#: 1",
+      "quantity": 1.0,
+      "unit_price": 650.0,
+      "total": 650.0,
+      "sku": null
+     },
+     {
+      "description": "Tonight Show (1135-1235) | WCMH | 02/19/20 12:34 AM | Ad-ID: MRBPBK3036EH | Day: W | Ref#: 2",
+      "quantity": 1.0,
+      "unit_price": 250.0,
+      "total": 250.0,
+      "sku": null
+     },
+     {
+      "description": "Tonight Show (1135-1235) | WCMH | 02/20/20 11:47 PM | Ad-ID: MRBPBK3036EH | Day: Th | Ref#: 1",
+      "quantity": 1.0,
+      "unit_price": 250.0,
+      "total": 250.0,
+      "sku": null
+     },
+     {
+      "description": "Fri Hour 1 (8-9p) | WCMH | 02/21/20 8:41 PM | Ad-ID: MRBPSS325EH | Day: F | Ref#: 1",
+      "quantity": 1.0,
+      "unit_price": 1500.0,
+      "total": 1500.0,
+      "sku": null
+     }
+    ],
+    "subtotal": 6775.0,
+    "tax_amount": null,
+    "discount_amount": 1016.25,
+    "total_amount": 5758.75,
+    "currency": "USD",
+    "payment_terms": "30 Days",
+    "notes": "Invoice Period: 02/17/20 - 02/21/20. Order #: 2383223. Alt Order #: 26803298. Estimate Number: 0129. Product: MIKE BLOOMBERG 2020 / MBLM. Advertiser: POL/Michael Bloomberg/President/US/Dem. Agency Code: 9915458. Advertiser Code: MBLM. Property: WCMH. Account Executive: Katz Washington. Sales Office: Katz/Washington. Sales Region: National. Billing Calendar: Broadcast. Billing Type: Cash. Order Flight: 02/10/20 - 02/21/20. Aired Spots: 14. Agency Commission: $1,016.25. Gross Total: $6,775.00. Net Amount Due: $5,758.75. We warrant that the actual broadcast information shown on this invoice was taken from the official program log. Powered by WideOrbit."
+   },
+   "seconds": 38.41,
+   "calls": [
+    {
+     "file": "raw/0017.json",
+     "operation": "classify",
+     "model": "claude-haiku-4-5-20251001",
+     "status": 200,
+     "usd": "0.002904",
+     "seconds": 2.12
+    },
+    {
+     "file": "raw/0018.json",
+     "operation": "extract",
+     "model": "claude-sonnet-4-6",
+     "status": 200,
+     "usd": "0.065082",
+     "seconds": 34.19
+    }
+   ],
+   "second_pass": false
+  },
+  {
+   "id": "vrdu-8bdf348a-6c43-746f-6d38-1eb5881e233a",
+   "error": null,
+   "document_type": "invoice",
+   "confidence": 0.92,
+   "needs_review": true,
+   "review_reason": "Only the first 8,000 of 9,146 characters were read, so values after that point may be missing; Auto-queued due to validation/review triggers",
+   "extracted_data": {
+    "invoice_number": "2329904-1",
+    "invoice_date": "2020-01-26",
+    "due_date": null,
+    "vendor_name": "Des Moines WHO",
+    "vendor_address": "32847 Collection Center Drive, Chicago, IL 60693-0328",
+    "customer_name": "BIDEN FOR PRESIDENT",
+    "customer_address": "2020 Howell Mill Rd, NW Suite D-348, Atlanta, GA 30318",
+    "line_items": [
+     {
+      "description": "NFL Divisional Playoff - WHO - Sa 01/12/20 3:25 PM - Ad-ID: BFP3020014H",
+      "quantity": 1.0,
+      "unit_price": 2500.0,
+      "total": 2500.0,
+      "sku": null
+     },
+     {
+      "description": "Today in Iowa Su - Su 8a-10a - WHO - Su 01/12/20 9:50 AM - Ad-ID: BFP3020016H",
+      "quantity": 1.0,
+      "unit_price": 150.0,
+      "total": 150.0,
+      "sku": null
+     },
+     {
+      "description": "Today Show Su - Su 7-8a - WHO - Su 01/12/20 7:56 AM - Ad-ID: BFP3020014H",
+      "quantity": 1.0,
+      "unit_price": 100.0,
+      "total": 100.0,
+      "sku": null
+     },
+     {
+      "description": "Today Show Sa - Sa 6a-8a - WHO - Sa 01/11/20 7:59 AM - Ad-ID: BFP3020014H",
+      "quantity": 1.0,
+      "unit_price": 100.0,
+      "total": 100.0,
+      "sku": null
+     },
+     {
+      "description": "WHO News @ 10p M-F - M-F 10p-10:35p - WHO - M 01/13/20 10:31 PM - Ad-ID: BFP3020016H",
+      "quantity": 1.0,
+      "unit_price": 600.0,
+      "total": 600.0,
+      "sku": null
+     },
+     {
+      "description": "Prime Access M-F - M-F 630p-7p - WHO - F 01/10/20 6:41 PM - Ad-ID: BFP3020014H",
+      "quantity": 1.0,
+      "unit_price": 450.0,
+      "total": 450.0,
+      "sku": null
+     },
+     {
+      "description": "WHO News @ 5p - M-F 4:58p-5:30p - WHO - M 01/13/20 5:11 PM - Ad-ID: BFP3020014H",
+      "quantity": 1.0,
+      "unit_price": 300.0,
+      "total": 300.0,
+      "sku": null
+     },
+     {
+      "description": "Today Show II - M-F 9a-10a - WHO - F 01/10/20 9:57 AM - Ad-ID: BFP3020016H",
+      "quantity": 1.0,
+      "unit_price": 125.0,
+      "total": 125.0,
+      "sku": null
+     },
+     {
+      "description": "Today Show M-F - M-F 7a-9a - WHO - M 01/13/20 8:30 AM - Ad-ID: BFP3020016H",
+      "quantity": 1.0,
+      "unit_price": 200.0,
+      "total": 200.0,
+      "sku": null
+     },
+     {
+      "description": "Today in Iowa 530a-6a - M-F 530a-6a - WHO - M 01/13/20 5:57 AM - Ad-ID: BFP3020014H",
+      "quantity": 1.0,
+      "unit_price": 150.0,
+      "total": 150.0,
+      "sku": null
+     },
+     {
+      "description": "Today in Iowa 5a-530a - M-F 5a-530a - WHO - M 01/13/20 5:27 AM - Ad-ID: BFP3020016H",
+      "quantity": 1.0,
+      "unit_price": 100.0,
+      "total": 100.0,
+      "sku": null
+     },
+     {
+      "description": "Football Night in America Pre Game - WHO - Sa 01/11/20 2:00 PM - Ad-ID: BFP3020016H",
+      "quantity": 1.0,
+      "unit_price": 800.0,
+      "total": 800.0,
+      "sku": null
+     },
+     {
+      "description": "Football Night in America Pre Game - WHO - Sa 01/11/20 2:51 PM - Ad-ID: BFP3020014H",
+      "quantity": 1.0,
+      "unit_price": 800.0,
+      "total": 800.0,
+      "sku": null
+     },
+     {
+      "description": "Late Night - M-F 11:37pm-12:37am - WHO - F 01/10/20 12:15 AM - Ad-ID: BFP3020016H",
+      "quantity": 1.0,
+      "unit_price": 50.0,
+      "total": 50.0,
+      "sku": null
+     },
+     {
+      "description": "Sun Prime Hours 1 & 2 - Su 6p-8p - WHO - Su 01/12/20 6:26 PM - Ad-ID: BFP3020014H",
+      "quantity": 1.0,
+      "unit_price": 300.0,
+      "total": 300.0,
+      "sku": null
+     },
+     {
+      "description": "Sun Prime Hours 1 & 2 - Su 6p-8p - WHO - Su 01/12/20 7:19 PM - Ad-ID: BFP3020014H",
+      "quantity": 1.0,
+      "unit_price": 300.0,
+      "total": 300.0,
+      "sku": null
+     },
+     {
+      "description": "Friday Prime Hour 1 - F 7p-8p - WHO - F 01/10/20 7:24 PM - Ad-ID: BFP3020016H",
+      "quantity": 1.0,
+      "unit_price": 250.0,
+      "total": 250.0,
+      "sku": null
+     },
+     {
+      "description": "Saturday Prime Hour 1 - Sa 7p-8p - WHO - Sa 01/11/20 7:24 PM - Ad-ID: BFP3020016H",
+      "quantity": 1.0,
+      "unit_price": 175.0,
+      "total": 175.0,
+      "sku": null
+     },
+     {
+      "description": "WHO News @ 4p - M-F 4p-5p - WHO - F 01/10/20 4:15 PM - Ad-ID: BFP3020014H",
+      "quantity": 1.0,
+      "unit_price": 75.0,
+      "total": 75.0,
+      "sku": null
+     },
+     {
+      "description": "WHO News @ 4p - M-F 4p-5p - WHO - F 01/10/20 4:42 PM - Ad-ID: BFP3020016H",
+      "quantity": 1.0,
+      "unit_price": 75.0,
+      "total": 75.0,
+      "sku": null
+     },
+     {
+      "description": "M-F 330p-4p - 330p-4p - WHO - F 01/10/20 3:43 PM - Ad-ID: BFP3020014H",
+      "quantity": 1.0,
+      "unit_price": 125.0,
+      "total": 125.0,
+      "sku": null
+     },
+     {
+      "description": "M-F 3p-330p - 3p-330p - WHO - F 01/10/20 3:12 PM - Ad-ID: BFP3020016H",
+      "quantity": 1.0,
+      "unit_price": 50.0,
+      "total": 50.0,
+      "sku": null
+     },
+     {
+      "description": "Days of Our Lives - M-F 1p-2p - WHO - F 01/10/20 1:27 PM - Ad-ID: BFP3020014H",
+      "quantity": 1.0,
+      "unit_price": 50.0,
+      "total": 50.0,
+      "sku": null
+     },
+     {
+      "description": "Today in Iowa Hour 2 - M-F 6a-7a - WHO - F 01/10/20 6:57 AM - Ad-ID: BFP3020014H",
+      "quantity": 1.0,
+      "unit_price": 225.0,
+      "total": 225.0,
+      "sku": null
+     },
+     {
+      "description": "Fri Prime Hours 2 & 3 - F 8p-10p - WHO - F 01/10/20 8:38 PM - Ad-ID: BFP3020014H",
+      "quantity": 1.0,
+      "unit_price": 350.0,
+      "total": 350.0,
+      "sku": null
+     },
+     {
+      "description": "Fri Prime Hours 2 & 3 - F 8p-10p - WHO - F 01/10/20 9:22 PM - Ad-ID: BFP3020014H",
+      "quantity": 1.0,
+      "unit_price": 350.0,
+      "total": 350.0,
+      "sku": null
+     },
+     {
+      "description": "Today Show M-F - M-F 7a-9a - WHO - M 01/13/20 8:58 AM - Ad-ID: BFP3020014H",
+      "quantity": 1.0,
+      "unit_price": 200.0,
+      "total": 200.0,
+      "sku": null
+     }
+    ],
+    "subtotal": 8950.0,
+    "tax_amount": null,
+    "discount_amount": 1342.5,
+    "total_amount": 7607.5,
+    "currency": "USD",
+    "payment_terms": "30 Days",
+    "notes": "Invoice Month: January 2020 | Invoice Period: 12/30/19 - 01/26/20 | Order #: 2329904 | Alt Order #: 09733710 | Order Flight: 01/10/20 - 01/13/20 | Estimate Number: 7004 | Advertiser: POL/Joe Biden/President/US/Dem | Product: BIDEN FOR PRESIDENT | Property: WHO | Account Executive: Telerep Washington | Sales Office: Telerep/Washington | Sales Region: National | Billing Calendar: Broadcast | Billing Type: Cash | Advertiser Code: 1106 | Product 1/2: 1271 | Aired Spots: 27 | Agency Commission: $1,342.50 | Attention: Accounts Payable"
+   },
+   "seconds": 30.89,
+   "calls": [
+    {
+     "file": "raw/0019.json",
+     "operation": "classify",
+     "model": "claude-haiku-4-5-20251001",
+     "status": 200,
+     "usd": "0.002719",
+     "seconds": 2.0
+    },
+    {
+     "file": "raw/0020.json",
+     "operation": "extract",
+     "model": "claude-sonnet-4-6",
+     "status": 200,
+     "usd": "0.050757",
+     "seconds": 27.07
+    }
+   ],
+   "second_pass": false
+  },
+  {
+   "id": "vrdu-f25a6d9e-3070-32e2-5218-aa8e7764389f",
+   "error": null,
+   "document_type": "invoice",
+   "confidence": 0.95,
+   "needs_review": false,
+   "review_reason": null,
+   "extracted_data": {
+    "invoice_number": "1384047-1",
+    "invoice_date": "2020-04-12",
+    "due_date": null,
+    "vendor_name": "WNWO",
+    "vendor_address": "300 Byrne Rd, Toledo, OH 43615-6217",
+    "customer_name": "Jeffrey Sites for Congress-D",
+    "customer_address": "2 Bala Plaza Suite 300, Bala Cynwyd, PA 19004",
+    "line_items": [
+     {
+      "description": "Today Show 7:00 AM-9:00 AM :30 | Air Date: 04/09/20 7:22 AM | Ad-ID: JS-TV20-01 | Day: Thu",
+      "quantity": 1.0,
+      "unit_price": 60.0,
+      "total": 60.0,
+      "sku": null
+     },
+     {
+      "description": "Today Show 7:00 AM-9:00 AM :30 | Air Date: 04/10/20 7:20 AM | Ad-ID: JS-TV20-01 | Day: Fri",
+      "quantity": 1.0,
+      "unit_price": 60.0,
+      "total": 60.0,
+      "sku": null
+     },
+     {
+      "description": "M-F 6p-630p News 6:00 PM-6:30 PM :30 | Air Date: 04/09/20 6:15 PM | Ad-ID: JS-TV20-01 | Day: Thu",
+      "quantity": 1.0,
+      "unit_price": 90.0,
+      "total": 90.0,
+      "sku": null
+     }
+    ],
+    "subtotal": 210.0,
+    "tax_amount": null,
+    "discount_amount": 31.5,
+    "total_amount": 178.5,
+    "currency": "USD",
+    "payment_terms": "Net 30 - Payment is due within 30 days from invoice date.",
+    "notes": "Total Spots: 3. Agency Commission: $31.50. Warranty - We warrant the above broadcasts were made according to the official station log. Powered by WideOrbit. Remit to: Sinclair Broadcast Group Inc c/o WNWO, PO Box 206270, Dallas, TX 75320-6270. Order #: 1384047 | Alt Order #: 09813850 | Estimate #: 119 | Flight Dates: 04/07/20 - 04/13/20 | Invoice Period: 04/06/20 - 04/12/20 | Agency Ref: 4445000 | Advertiser Ref: 8891016 | Billing Type: Cash | Billing Calendar: Broadcast | Sales Region: National | Sales Office: TeleRep Washington DC | Account Executive: Washington DC TeleRep/DC"
+   },
+   "seconds": 27.56,
+   "calls": [
+    {
+     "file": "raw/0021.json",
+     "operation": "classify",
+     "model": "claude-haiku-4-5-20251001",
+     "status": 200,
+     "usd": "0.002734",
+     "seconds": 2.73
+    },
+    {
+     "file": "raw/0022.json",
+     "operation": "extract",
+     "model": "claude-sonnet-4-6",
+     "status": 200,
+     "usd": "0.033435",
+     "seconds": 17.27
+    }
+   ],
+   "second_pass": false
+  },
+  {
+   "id": "vrdu-ca356a4b-5c50-5684-c2ed-da9de3d0b37b",
+   "error": null,
+   "document_type": "invoice",
+   "confidence": 0.82,
+   "needs_review": false,
+   "review_reason": null,
+   "extracted_data": {
+    "invoice_number": "7053/ECR26790705",
+    "invoice_date": "2020-03-08",
+    "due_date": "2020-04-07",
+    "vendor_name": "Sinclair Broadcast Group Inc c/o WXLV",
+    "vendor_address": "PO Box 206270, Dallas, TX 75320-6270",
+    "customer_name": "Canal Partners Media",
+    "customer_address": "900 Circle 75 Parkway, Suite 1650, Atlanta, GA 30339",
+    "line_items": [
+     {
+      "description": "ABC-Good Morning America",
+      "quantity": 1.0,
+      "unit_price": 24.0,
+      "total": 24.0,
+      "sku": "KMC3000H"
+     },
+     {
+      "description": "ABC-Good Morning America",
+      "quantity": 1.0,
+      "unit_price": 24.0,
+      "total": 24.0,
+      "sku": "KMC1000H"
+     },
+     {
+      "description": "ABC-The View",
+      "quantity": 1.0,
+      "unit_price": 36.0,
+      "total": 36.0,
+      "sku": "KMC3000H"
+     },
+     {
+      "description": "PEOPLES COURT",
+      "quantity": 1.0,
+      "unit_price": 60.0,
+      "total": 60.0,
+      "sku": "KMC1000H"
+     },
+     {
+      "description": "Family Feud B",
+      "quantity": 1.0,
+      "unit_price": 320.0,
+      "total": 320.0,
+      "sku": "KMC3000H"
+     },
+     {
+      "description": "ABC-Nightline",
+      "quantity": 1.0,
+      "unit_price": 15.0,
+      "total": 15.0,
+      "sku": "KMC3000H"
+     }
+    ],
+    "subtotal": 479.0,
+    "tax_amount": null,
+    "discount_amount": 71.85,
+    "total_amount": 407.15,
+    "currency": "USD",
+    "payment_terms": "Net 30-Payment is due within 30 days from invoice date.",
+    "notes": "Advertiser: Manning, Kathy NC-13-D (124177); Agency: Canal Partners Media (15500); Contract: 7302426; Est/External #: 4220480; Station: WXLV NC 6; Period: 3/2/2020 - 3/8/2020; Agency: Millennium/DC, Washington DC (1108); ph: (202) 955-5342, fx: (202) 955-5348x; Total Spots: 6; Officially printed on 03/12/20 05:15 PM"
+   },
+   "seconds": 20.68,
+   "calls": [
+    {
+     "file": "raw/0023.json",
+     "operation": "classify",
+     "model": "claude-haiku-4-5-20251001",
+     "status": 200,
+     "usd": "0.002715",
+     "seconds": 2.02
+    },
+    {
+     "file": "raw/0024.json",
+     "operation": "extract",
+     "model": "claude-sonnet-4-6",
+     "status": 200,
+     "usd": "0.030873",
+     "seconds": 14.62
+    }
+   ],
+   "second_pass": false
+  },
+  {
+   "id": "vrdu-a451f1d4-c1c1-4c9c-7f0a-51f3070ce29f",
+   "error": null,
+   "document_type": "invoice",
+   "confidence": 0.72,
+   "needs_review": false,
+   "review_reason": null,
+   "extracted_data": {
+    "invoice_number": "1487463",
+    "invoice_date": "2020-01-14",
+    "due_date": null,
+    "vendor_name": "KXII",
+    "vendor_address": "4201 Texoma Pkwy, Sherman, TX 75091",
+    "customer_name": "Southern OK Ambulance Service",
+    "customer_address": "[address removed], Midwest City, OK 73130",
+    "line_items": [
+     {
+      "description": "CBS This Morning (01/10/20 - 01/14/20), Start/End Time: 7a-9a, :30, NM",
+      "quantity": 4.0,
+      "unit_price": 160.0,
+      "total": 640.0,
+      "sku": null
+     },
+     {
+      "description": "CBS This Morning Saturday (01/11/20 - 01/11/20), Start/End Time: 6a-8a, :30, NM",
+      "quantity": 1.0,
+      "unit_price": 120.0,
+      "total": 120.0,
+      "sku": null
+     },
+     {
+      "description": "CBS Sunday Morning (01/12/20 - 01/12/20), Start/End Time: 8a-930a, :30, NM",
+      "quantity": 1.0,
+      "unit_price": 120.0,
+      "total": 120.0,
+      "sku": null
+     },
+     {
+      "description": "News 12 @ Noon (01/10/20 - 01/14/20), Start/End Time: 12p-1230p, :30, NM",
+      "quantity": 4.0,
+      "unit_price": 140.0,
+      "total": 560.0,
+      "sku": null
+     },
+     {
+      "description": "News 12 @ 6p (01/10/20 - 01/13/20), Start/End Time: 559p-630p, :30, NM",
+      "quantity": 2.0,
+      "unit_price": 300.0,
+      "total": 300.0,
+      "sku": null
+     }
+    ],
+    "subtotal": 1740.0,
+    "tax_amount": null,
+    "discount_amount": null,
+    "total_amount": 1740.0,
+    "currency": "USD",
+    "payment_terms": "30 Days",
+    "notes": "Invoice Month: January 2020. Invoice Period: 12/30/19 - 01/14/20. Flight Dates: 12/30/19 - 01/14/20. Product: Vote Yes For Emergency Med Serv on Jan 14th-Issue. Sales Region: Sherman Local / Local. Salesperson: [name removed]. Advertiser Ref: 176165. Total Spots: 11. Invoice Balance as of 01/15/20 3:37:57 PM CT: $0.00. Send Payment To: KXII, P.O. Box 14200, Tallahassee, FL 32317-4200. We warrant that the actual broadcast information shown on this invoice was taken from the program log. Gray does not discriminate in its advertising contracts. Powered by WideOrbit."
+   },
+   "seconds": 29.54,
+   "calls": [
+    {
+     "file": "raw/0025.json",
+     "operation": "classify",
+     "model": "claude-haiku-4-5-20251001",
+     "status": 200,
+     "usd": "0.002741",
+     "seconds": 4.0
+    },
+    {
+     "file": "raw/0026.json",
+     "operation": "extract",
+     "model": "claude-sonnet-4-6",
+     "status": 200,
+     "usd": "0.023457",
+     "seconds": 11.99
+    }
+   ],
+   "second_pass": false
+  },
+  {
+   "id": "vrdu-1b2e5a3c-abbd-0966-f102-c1b7b1907ec4",
+   "error": null,
+   "document_type": "invoice",
+   "confidence": 0.93,
+   "needs_review": false,
+   "review_reason": null,
+   "extracted_data": {
+    "invoice_number": "2493212-2",
+    "invoice_date": "2020-05-10",
+    "due_date": null,
+    "vendor_name": "KLAS",
+    "vendor_address": "PO Box 748604, Los Angeles, CA 90074-8604",
+    "customer_name": "Strategic Media Services",
+    "customer_address": "1911 North Fort Myer Drive, Suite 400, Arlington, VA 22209",
+    "line_items": [
+     {
+      "description": "8 News NOW @ 6a M-F (M-F 6a-7a) - KLAS - 05/04/20 6:11 AM - :30 - Ad-ID: HSC04242001H",
+      "quantity": 1.0,
+      "unit_price": 120.0,
+      "total": 120.0,
+      "sku": null
+     },
+     {
+      "description": "8 News NOW @ 6a M-F (M-F 6a-7a) - KLAS - 05/05/20 6:38 AM - :30 - Ad-ID: HSC04242001H",
+      "quantity": 1.0,
+      "unit_price": 120.0,
+      "total": 120.0,
+      "sku": null
+     },
+     {
+      "description": "CBS This Morning (M-F 7a-9a) - KLAS - 05/05/20 8:53 AM - :30 - Ad-ID: HSC04242001H",
+      "quantity": 1.0,
+      "unit_price": 105.0,
+      "total": 105.0,
+      "sku": null
+     },
+     {
+      "description": "8 News NOW @ Noon M-F (M-F 12p-1230p) - KLAS - 05/04/20 12:22 PM - :30 - Ad-ID: HSC04242001H",
+      "quantity": 1.0,
+      "unit_price": 105.0,
+      "total": 105.0,
+      "sku": null
+     },
+     {
+      "description": "8 News NOW @ 5p M-F (M-F 5p-530p) - KLAS - 05/04/20 5:27 PM - :30 - Ad-ID: HSC04242001H - MG for 11.1 04/30",
+      "quantity": 1.0,
+      "unit_price": 165.0,
+      "total": 165.0,
+      "sku": null
+     },
+     {
+      "description": "8 News NOW @ 5p M-F (M-F 5p-530p) - KLAS - 05/05/20 5:27 PM - :30 - Ad-ID: HSC04242001H",
+      "quantity": 1.0,
+      "unit_price": 165.0,
+      "total": 165.0,
+      "sku": null
+     },
+     {
+      "description": "8 News NOW @ 6p M-F (M-F 6p-630p) - KLAS - 05/04/20 6:20 PM - :30 - Ad-ID: HSC04242001H",
+      "quantity": 1.0,
+      "unit_price": 195.0,
+      "total": 195.0,
+      "sku": null
+     },
+     {
+      "description": "Wheel of Fortune M-F (M-F 730p-8p) - KLAS - 05/04/20 7:36 PM - :30 - Ad-ID: HSC04242001H",
+      "quantity": 1.0,
+      "unit_price": 285.0,
+      "total": 285.0,
+      "sku": null
+     },
+     {
+      "description": "8 News NOW @ 11p (M-F 11p-1135p) - KLAS - 05/05/20 11:11 PM - :30 - Ad-ID: HSC04242001H",
+      "quantity": 1.0,
+      "unit_price": 165.0,
+      "total": 165.0,
+      "sku": null
+     }
+    ],
+    "subtotal": 1425.0,
+    "tax_amount": null,
+    "discount_amount": 213.75,
+    "total_amount": 1211.25,
+    "currency": "USD",
+    "payment_terms": "30 Days",
+    "notes": "Advertiser: POL/Douglas Herndon/Supreme Court/NV/Rep | Product: Candidate | Estimate Number: 6833 | Order #: 2493212 | Alt Order #: 26910523 | Order Flight: 04/29/20 - 05/05/20 | Invoice Period: 05/04/20 - 05/10/20 | Invoice Month: May 2020 | Property: KLAS | Sales Region: National | Sales Office: Continental/Washington | Account Executive: Continental Washington DC | Billing Calendar: Broadcast | Billing Type: Cash | Agency Code: 9912521 | Advertiser Code: 575 | Product 1/2: 662 | Agency Ref: IN13871/SP2622/AL1146 | Aired Spots: 9 | Agency Commission: $213.75 | We warrant that the actual broadcast information shown on this invoice was taken from the official program log."
+   },
+   "seconds": 23.53,
+   "calls": [
+    {
+     "file": "raw/0028.json",
+     "operation": "classify",
+     "model": "claude-haiku-4-5-20251001",
+     "status": 200,
+     "usd": "0.002799",
+     "seconds": 2.32
+    },
+    {
+     "file": "raw/0029.json",
+     "operation": "extract",
+     "model": "claude-sonnet-4-6",
+     "status": 200,
+     "usd": "0.028428",
+     "seconds": 12.94
+    }
+   ],
+   "second_pass": false
+  },
+  {
+   "id": "vrdu-5f244e75-2cfe-04e6-f851-5d719f236fbb",
+   "error": null,
+   "document_type": "invoice",
+   "confidence": 0.88,
+   "needs_review": false,
+   "review_reason": null,
+   "extracted_data": {
+    "invoice_number": "11637/ECR26803967",
+    "invoice_date": "2020-02-23",
+    "due_date": "2020-03-24",
+    "vendor_name": "Sinclair Broadcast Group Inc c/o WXLV",
+    "vendor_address": "PO Box 206270, Dallas, TX 75320-6270",
+    "customer_name": "Matson Media LLC",
+    "customer_address": "1201 Hampton Street, Ste 3B, Columbia, SC 29201",
+    "line_items": [
+     {
+      "description": "ABC-America This Morning - 02/19/20 5:15AM (We) - 00:30 - SEFTV021820H - Day,W-2,Th-2,F-2",
+      "quantity": 1.0,
+      "unit_price": 20.0,
+      "total": 20.0,
+      "sku": "83209-ABC-America Thi"
+     },
+     {
+      "description": "ABC-America This Morning - 02/19/20 5:59AM (We) - 00:30 - SEFTV021820H - Day,W-2,Th-2,F-2",
+      "quantity": 1.0,
+      "unit_price": 20.0,
+      "total": 20.0,
+      "sku": "83209-ABC-America Thi"
+     },
+     {
+      "description": "ABC-America This Morning - 02/20/20 5:21AM (Th) - 00:30 - SEFTV021820H - Day,W-2,Th-2,F-2",
+      "quantity": 1.0,
+      "unit_price": 20.0,
+      "total": 20.0,
+      "sku": "83209-ABC-America Thi"
+     },
+     {
+      "description": "ABC-America This Morning - 02/20/20 5:55AM (Th) - 00:30 - SEFTV021820H - Day,W-2,Th-2,F-2",
+      "quantity": 1.0,
+      "unit_price": 20.0,
+      "total": 20.0,
+      "sku": "83209-ABC-America Thi"
+     },
+     {
+      "description": "ABC-America This Morning - 02/21/20 5:10AM (Fr) - 00:30 - SEFTV021820H - Day,W-2,Th-2,F-2",
+      "quantity": 1.0,
+      "unit_price": 20.0,
+      "total": 20.0,
+      "sku": "83209-ABC-America Thi"
+     },
+     {
+      "description": "ABC-America This Morning - 02/21/20 5:51AM (Fr) - 00:30 - SEFTV021820H - Day,W-2,Th-2,F-2",
+      "quantity": 1.0,
+      "unit_price": 20.0,
+      "total": 20.0,
+      "sku": "83209-ABC-America Thi"
+     },
+     {
+      "description": "ABC-Good Morning America - 02/19/20 7:55AM (We) - 00:30 - SEFTV021820H - Day,W-2,Th-2,F-2",
+      "quantity": 4.0,
+      "unit_price": 90.0,
+      "total": 90.0,
+      "sku": "20716-ABC-Good Mornin"
+     },
+     {
+      "description": "ABC-Good Morning America - 02/19/20 8:55AM (We) - 00:30 - SEFTV021820H - Day,W-2,Th-2,F-2",
+      "quantity": 4.0,
+      "unit_price": 90.0,
+      "total": 90.0,
+      "sku": "20716-ABC-Good Mornin"
+     },
+     {
+      "description": "ABC-Good Morning America - 02/20/20 7:59AM (Th) - 00:30 - SEFTV021820H - Day,W-2,Th-2,F-2",
+      "quantity": 4.0,
+      "unit_price": 90.0,
+      "total": 90.0,
+      "sku": "20716-ABC-Good Mornin"
+     },
+     {
+      "description": "ABC-Good Morning America - 02/20/20 8:39AM (Th) - 00:30 - SEFTV021820H - Day,W-2,Th-2,F-2",
+      "quantity": 4.0,
+      "unit_price": 90.0,
+      "total": 90.0,
+      "sku": "20716-ABC-Good Mornin"
+     },
+     {
+      "description": "ABC-Good Morning America - 02/21/20 7:25AM (Fr) - 00:30 - SEFTV021820H - Day,W-2,Th-2,F-2",
+      "quantity": 4.0,
+      "unit_price": 90.0,
+      "total": 90.0,
+      "sku": "20716-ABC-Good Mornin"
+     },
+     {
+      "description": "ABC-Good Morning America - 02/21/20 8:38AM (Fr) - 00:30 - SEFTV021820H - Day,W-2,Th-2,F-2",
+      "quantity": 4.0,
+      "unit_price": 90.0,
+      "total": 90.0,
+      "sku": "20716-ABC-Good Mornin"
+     },
+     {
+      "description": "ABC-Good Morning American Saturday - 02/22/20 8:28AM (Sa) - 00:30 - SEFTV021820H - Day,Sa-1",
+      "quantity": 7.0,
+      "unit_price": 30.0,
+      "total": 30.0,
+      "sku": "20374-ABC-Good Mornin"
+     },
+     {
+      "description": "ABC-Good Morning American Saturday - 02/22/20 9:25AM (Sa) - 00:30 - SEFTV021820H - Day,Sa-1",
+      "quantity": 9.0,
+      "unit_price": 30.0,
+      "total": 30.0,
+      "sku": "20374-ABC-Good Mornin"
+     },
+     {
+      "description": "ABC-Good Morning America Sunday - 02/23/20 8:29AM (Su) - 00:30 - SEFTV021820H - Day,Su-1",
+      "quantity": 11.0,
+      "unit_price": 40.0,
+      "total": 40.0,
+      "sku": "143476-ABC-Good Mornin"
+     }
+    ],
+    "subtotal": 760.0,
+    "tax_amount": null,
+    "discount_amount": 114.0,
+    "total_amount": 646.0,
+    "currency": "USD",
+    "payment_terms": "Net 30-Payment is due within 30 days from invoice date.",
+    "notes": "Citizens for Responsible Energy (84874) | Agency: Matson Media LLC (19039) | Contract: 7245066 | Est/External #: 4248847 | Station: WXLV | Product: NCHD29 (1340882) | Bill Type: Weekly/Irregular | Period: 2/17/2020 - 2/23/2020 | CO-OP/Order Type: No/Normal | Package | POLITICAL ISSUE (ns) (1187) | Millennium/DC, Washington DC (1108) ph: (202) 955-5342, fx: (202) 955-5348x | Total Spots: 15 | Officially printed on 02/27/20 11:44 AM"
+   },
+   "seconds": 44.71,
+   "calls": [
+    {
+     "file": "raw/0030.json",
+     "operation": "classify",
+     "model": "claude-haiku-4-5-20251001",
+     "status": 200,
+     "usd": "0.002621",
+     "seconds": 2.48
+    },
+    {
+     "file": "raw/0031.json",
+     "operation": "extract",
+     "model": "claude-sonnet-4-6",
+     "status": 200,
+     "usd": "0.066279",
+     "seconds": 35.45
+    }
+   ],
+   "second_pass": false
+  },
+  {
+   "id": "vrdu-0617c152-6638-cd96-409e-8af194730069",
+   "error": null,
+   "document_type": "invoice",
+   "confidence": 0.72,
+   "needs_review": true,
+   "review_reason": "Only the first 8,000 of 23,865 characters were read, so values after that point may be missing; Auto-queued due to validation/review triggers",
+   "extracted_data": {
+    "invoice_number": "2006411-1",
+    "invoice_date": "2020-04-26",
+    "due_date": null,
+    "vendor_name": "KETV",
+    "vendor_address": "1001 So. 10th Street, Omaha, NE 68108",
+    "customer_name": "Ashford For Congress",
+    "customer_address": "11150 Fairfax Blvd, Suite 505, Fairfax, VA 22030",
+    "line_items": [
+     {
+      "description": "First News at 5a, 5-6a, :30, Class of Time - Immediately Pre-emptible without notice",
+      "quantity": 2.0,
+      "unit_price": 115.0,
+      "total": 230.0,
+      "sku": null
+     },
+     {
+      "description": "First News at 6a, 6-7a, :30, Class of Time - Immediately Pre-emptible without notice",
+      "quantity": 5.0,
+      "unit_price": 280.0,
+      "total": 1400.0,
+      "sku": null
+     },
+     {
+      "description": "Good Morning America, 7-9a, :30, Class of Time - Immediately Pre-emptible without notice",
+      "quantity": 5.0,
+      "unit_price": 190.0,
+      "total": 950.0,
+      "sku": null
+     },
+     {
+      "description": "Sat/Sun News 5-6am, 5-6am, :30, Class of Time - Immediately Pre-emptible without notice",
+      "quantity": 1.0,
+      "unit_price": 30.0,
+      "total": 30.0,
+      "sku": null
+     },
+     {
+      "description": "Rachael Ray, 9-10a, :30, Class of Time - Immediately Pre-emptible without notice",
+      "quantity": 1.0,
+      "unit_price": 60.0,
+      "total": 60.0,
+      "sku": null
+     },
+     {
+      "description": "The View, 10-11a, :30, Class of Time - Immediately Pre-emptible without notice",
+      "quantity": 1.0,
+      "unit_price": 50.0,
+      "total": 50.0,
+      "sku": null
+     },
+     {
+      "description": "PANDEMIC, 11A-12P, :30, Class of Time - Immediately Pre-emptible without notice",
+      "quantity": 1.0,
+      "unit_price": 60.0,
+      "total": 60.0,
+      "sku": null
+     },
+     {
+      "description": "M-F News at Noon, 12-1230p, :30, Class of Time - Pre-emptible with notice",
+      "quantity": 2.0,
+      "unit_price": 115.0,
+      "total": 230.0,
+      "sku": null
+     },
+     {
+      "description": "DR OZ DAY, 2-3PM, :30, Class of Time - Immediately Pre-emptible without notice",
+      "quantity": 1.0,
+      "unit_price": 20.0,
+      "total": 20.0,
+      "sku": null
+     },
+     {
+      "description": "Newswatch 7 at 5p, 5-530p, :30, Class of Time - Immediately Pre-emptible without notice",
+      "quantity": 2.0,
+      "unit_price": 300.0,
+      "total": 600.0,
+      "sku": null
+     }
+    ],
+    "subtotal": null,
+    "tax_amount": null,
+    "discount_amount": null,
+    "total_amount": null,
+    "currency": "USD",
+    "payment_terms": "Cash",
+    "notes": "Invoice Period: 03/30/20 - 04/26/20. Flight Dates: 04/20/20 - 04/26/20. Order #: 2006411. Estimate #: 5721. Billing Type: Broadcast Cash. Sales Region: Omaha Local. Account Executive: KETV LOCAL HOUSE. Agency: Screen Strategies Media. Send Payment To: PO Box 90016, Prescott, AZ 86304-9016. DUPLICATE invoice, Page 1 and 2 of 4. Powered by WideOrbit."
+   },
+   "seconds": 26.37,
+   "calls": [
+    {
+     "file": "raw/0032.json",
+     "operation": "classify",
+     "model": "claude-haiku-4-5-20251001",
+     "status": 200,
+     "usd": "0.002714",
+     "seconds": 2.56
+    },
+    {
+     "file": "raw/0033.json",
+     "operation": "extract",
+     "model": "claude-sonnet-4-6",
+     "status": 200,
+     "usd": "0.028992",
+     "seconds": 15.23
+    }
+   ],
+   "second_pass": false
+  },
+  {
+   "id": "cord-v2-test-070",
+   "error": null,
+   "document_type": "receipt",
+   "confidence": 0.42,
+   "needs_review": true,
+   "review_reason": "Total 1565938.0 != items 2686000.00 + tax 142358.0 + tip 0 = 2828358.00, nor 2686000.00 with tax already in the prices (tolerance +/-$0.01); Auto-queued due to validation/review triggers",
+   "extracted_data": {
+    "receipt_number": null,
+    "merchant_name": null,
+    "merchant_address": null,
+    "transaction_date": null,
+    "items": [
+     {
+      "description": "UDANG =XLARGE=",
+      "quantity": 2.0,
+      "unit_price": 216000.0,
+      "total": 432000.0,
+      "sku": null
+     },
+     {
+      "description": "JUN GR NJAN BYR =SMEDIUM=",
+      "quantity": null,
+      "unit_price": null,
+      "total": 108000.0,
+      "sku": null
+     },
+     {
+      "description": "SAPO TH SEAFOOD =HLARGE=",
+      "quantity": null,
+      "unit_price": null,
+      "total": 222000.0,
+      "sku": null
+     },
+     {
+      "description": "POCAI =MEDIUM=",
+      "quantity": null,
+      "unit_price": null,
+      "total": 163000.0,
+      "sku": null
+     },
+     {
+      "description": "FILLET GURAME M - ASAM MANIS",
+      "quantity": null,
+      "unit_price": null,
+      "total": 116000.0,
+      "sku": null
+     },
+     {
+      "description": "GORENG BIHUN =8LARGE=",
+      "quantity": null,
+      "unit_price": null,
+      "total": 172000.0,
+      "sku": null
+     },
+     {
+      "description": "ICED TEA",
+      "quantity": null,
+      "unit_price": 10000.0,
+      "total": 60000.0,
+      "sku": null
+     },
+     {
+      "description": "NASI PUTIH",
+      "quantity": null,
+      "unit_price": null,
+      "total": 70000.0,
+      "sku": null
+     },
+     {
+      "description": "FOOD",
+      "quantity": null,
+      "unit_price": null,
+      "total": 1213000.0,
+      "sku": null
+     },
+     {
+      "description": "BEVERAGES",
+      "quantity": null,
+      "unit_price": null,
+      "total": 60000.0,
+      "sku": null
+     },
+     {
+      "description": "OTHERS",
+      "quantity": null,
+      "unit_price": null,
+      "total": 70000.0,
+      "sku": null
+     }
+    ],
+    "subtotal": 1343000.0,
+    "tax_amount": 142358.0,
+    "tip_amount": null,
+    "total": 1565938.0,
+    "currency": null,
+    "payment_method": null
+   },
+   "seconds": 34.85,
+   "calls": [
+    {
+     "file": "raw/0035.json",
+     "operation": "classify",
+     "model": "claude-haiku-4-5-20251001",
+     "status": 200,
+     "usd": "0.002012",
+     "seconds": 15.87
+    },
+    {
+     "file": "raw/0036.json",
+     "operation": "extract",
+     "model": "claude-sonnet-4-6",
+     "status": 200,
+     "usd": "0.01400475",
+     "seconds": 5.0
+    },
+    {
+     "file": "raw/0037.json",
+     "operation": "extract",
+     "model": "claude-sonnet-4-6",
+     "status": 200,
+     "usd": "0.0094995",
+     "seconds": 9.15
+    }
+   ],
+   "second_pass": false
+  },
+  {
+   "id": "cord-v2-test-078",
+   "error": null,
+   "document_type": "receipt",
+   "confidence": 0.25,
+   "needs_review": true,
+   "review_reason": "Auto-queued due to validation/review triggers",
+   "extracted_data": {
+    "receipt_number": null,
+    "merchant_name": null,
+    "merchant_address": null,
+    "transaction_date": null,
+    "items": [
+     {
+      "description": "Lemon Tea (L)",
+      "quantity": 1.0,
+      "unit_price": 25.0,
+      "total": 25.0,
+      "sku": null
+     },
+     {
+      "description": "Jelly Lychee (Extra)",
+      "quantity": 1.0,
+      "unit_price": 5.0,
+      "total": 5.0,
+      "sku": null
+     }
+    ],
+    "subtotal": null,
+    "tax_amount": null,
+    "tip_amount": null,
+    "total": 30.0,
+    "currency": null,
+    "payment_method": "CASH"
+   },
+   "seconds": 8.61,
+   "calls": [
+    {
+     "file": "raw/0039.json",
+     "operation": "classify",
+     "model": "claude-haiku-4-5-20251001",
+     "status": 200,
+     "usd": "0.001701",
+     "seconds": 1.57
+    },
+    {
+     "file": "raw/0040.json",
+     "operation": "extract",
+     "model": "claude-sonnet-4-6",
+     "status": 200,
+     "usd": "0.0045915",
+     "seconds": 2.33
+    }
+   ],
+   "second_pass": false
+  },
+  {
+   "id": "cord-v2-test-023",
+   "error": null,
+   "document_type": "receipt",
+   "confidence": 0.42,
+   "needs_review": true,
+   "review_reason": "Auto-queued due to validation/review triggers",
+   "extracted_data": {
+    "receipt_number": null,
+    "merchant_name": null,
+    "merchant_address": null,
+    "transaction_date": null,
+    "items": [
+     {
+      "description": "TWIST DONUT",
+      "quantity": 6.0,
+      "unit_price": 9000.0,
+      "total": 54000.0,
+      "sku": null
+     },
+     {
+      "description": "BREAD | REDBEAN",
+      "quantity": null,
+      "unit_price": null,
+      "total": 9000.0,
+      "sku": null
+     }
+    ],
+    "subtotal": null,
+    "tax_amount": null,
+    "tip_amount": null,
+    "total": 63000.0,
+    "currency": null,
+    "payment_method": null
+   },
+   "seconds": 9.02,
+   "calls": [
+    {
+     "file": "raw/0042.json",
+     "operation": "classify",
+     "model": "claude-haiku-4-5-20251001",
+     "status": 200,
+     "usd": "0.001638",
+     "seconds": 1.73
+    },
+    {
+     "file": "raw/0043.json",
+     "operation": "extract",
+     "model": "claude-sonnet-4-6",
+     "status": 200,
+     "usd": "0.0038625",
+     "seconds": 1.78
+    }
+   ],
+   "second_pass": false
+  },
+  {
+   "id": "cord-v2-test-007",
+   "error": null,
+   "document_type": "unknown",
+   "confidence": 0.0,
+   "needs_review": true,
+   "review_reason": "Document type not recognized, so no fields were extracted; Auto-queued due to validation/review triggers",
+   "extracted_data": {},
+   "seconds": 3.87,
+   "calls": [
+    {
+     "file": "raw/0045.json",
+     "operation": "classify",
+     "model": "claude-haiku-4-5-20251001",
+     "status": 200,
+     "usd": "0.00172",
+     "seconds": 1.93
+    }
+   ],
+   "second_pass": false
+  },
+  {
+   "id": "cord-v2-test-083",
+   "error": null,
+   "document_type": "unknown",
+   "confidence": 0.0,
+   "needs_review": true,
+   "review_reason": "Document type not recognized, so no fields were extracted; Auto-queued due to validation/review triggers",
+   "extracted_data": {},
+   "seconds": 3.97,
+   "calls": [
+    {
+     "file": "raw/0046.json",
+     "operation": "classify",
+     "model": "claude-haiku-4-5-20251001",
+     "status": 200,
+     "usd": "0.001574",
+     "seconds": 1.69
+    }
+   ],
+   "second_pass": false
+  },
+  {
+   "id": "cord-v2-test-035",
+   "error": null,
+   "document_type": "receipt",
+   "confidence": 0.45,
+   "needs_review": true,
+   "review_reason": "Total 104000.0 != items 32000.00 + tax 0 + tip 0 = 32000.00, nor 32000.00 with tax already in the prices (tolerance +/-$0.01); Auto-queued due to validation/review triggers",
+   "extracted_data": {
+    "receipt_number": null,
+    "merchant_name": null,
+    "merchant_address": null,
+    "transaction_date": null,
+    "items": [
+     {
+      "description": "TWIST DONUT",
+      "quantity": 2.0,
+      "unit_price": null,
+      "total": 18000.0,
+      "sku": null
+     },
+     {
+      "description": "BANANA DONUT",
+      "quantity": 1.0,
+      "unit_price": null,
+      "total": 11000.0,
+      "sku": null
+     },
+     {
+      "description": "CREAMCHEESE BREAD",
+      "quantity": 1.0,
+      "unit_price": null,
+      "total": 3000.0,
+      "sku": null
+     }
+    ],
+    "subtotal": null,
+    "tax_amount": null,
+    "tip_amount": null,
+    "total": 104000.0,
+    "currency": null,
+    "payment_method": "CASH"
+   },
+   "seconds": 5.47,
+   "calls": [
+    {
+     "file": "raw/0047.json",
+     "operation": "classify",
+     "model": "claude-haiku-4-5-20251001",
+     "status": 200,
+     "usd": "0.001651",
+     "seconds": 1.52
+    },
+    {
+     "file": "raw/0048.json",
+     "operation": "extract",
+     "model": "claude-sonnet-4-6",
+     "status": 200,
+     "usd": "0.0045015",
+     "seconds": 1.98
+    }
+   ],
+   "second_pass": false
+  },
+  {
+   "id": "cord-v2-test-046",
+   "error": null,
+   "document_type": "receipt",
+   "confidence": 0.4,
+   "needs_review": true,
+   "review_reason": "Auto-queued due to validation/review triggers",
+   "extracted_data": {
+    "receipt_number": null,
+    "merchant_name": null,
+    "merchant_address": null,
+    "transaction_date": null,
+    "items": [
+     {
+      "description": "S-Bubble Milk Tea",
+      "quantity": 1.0,
+      "unit_price": 20000.0,
+      "total": 20000.0,
+      "sku": null
+     },
+     {
+      "description": "S-Caramel Milk Tea",
+      "quantity": 1.0,
+      "unit_price": 20000.0,
+      "total": 20000.0,
+      "sku": null
+     }
+    ],
+    "subtotal": null,
+    "tax_amount": null,
+    "tip_amount": null,
+    "total": 40000.0,
+    "currency": null,
+    "payment_method": "Cash"
+   },
+   "seconds": 5.74,
+   "calls": [
+    {
+     "file": "raw/0050.json",
+     "operation": "classify",
+     "model": "claude-haiku-4-5-20251001",
+     "status": 200,
+     "usd": "0.00171",
+     "seconds": 1.69
+    },
+    {
+     "file": "raw/0051.json",
+     "operation": "extract",
+     "model": "claude-sonnet-4-6",
+     "status": 200,
+     "usd": "0.0043635",
+     "seconds": 2.07
+    }
+   ],
+   "second_pass": false
+  },
+  {
+   "id": "cord-v2-test-018",
+   "error": null,
+   "document_type": "receipt",
+   "confidence": 0.2,
+   "needs_review": true,
+   "review_reason": "Total 156000.0 != items 166000.00 + tax 0 + tip 0 = 166000.00, nor 166000.00 with tax already in the prices (tolerance +/-$0.01); Auto-queued due to validation/review triggers",
+   "extracted_data": {
+    "receipt_number": null,
+    "merchant_name": null,
+    "merchant_address": null,
+    "transaction_date": null,
+    "items": [
+     {
+      "description": "Propolis Cair 4",
+      "quantity": null,
+      "unit_price": null,
+      "total": 166000.0,
+      "sku": null
+     }
+    ],
+    "subtotal": 146000.0,
+    "tax_amount": null,
+    "tip_amount": null,
+    "total": 156000.0,
+    "currency": null,
+    "payment_method": null
+   },
+   "seconds": 11.32,
+   "calls": [
+    {
+     "file": "raw/0053.json",
+     "operation": "classify",
+     "model": "claude-haiku-4-5-20251001",
+     "status": 200,
+     "usd": "0.001762",
+     "seconds": 1.96
+    },
+    {
+     "file": "raw/0054.json",
+     "operation": "extract",
+     "model": "claude-sonnet-4-6",
+     "status": 200,
+     "usd": "0.0039645",
+     "seconds": 1.82
+    },
+    {
+     "file": "raw/0055.json",
+     "operation": "extract",
+     "model": "claude-sonnet-4-6",
+     "status": 200,
+     "usd": "0.0046395",
+     "seconds": 1.41
+    }
+   ],
+   "second_pass": false
+  },
+  {
+   "id": "cord-v2-test-019",
+   "error": null,
+   "document_type": "unknown",
+   "confidence": 0.0,
+   "needs_review": true,
+   "review_reason": "Document type not recognized, so no fields were extracted; Auto-queued due to validation/review triggers",
+   "extracted_data": {},
+   "seconds": 4.0,
+   "calls": [
+    {
+     "file": "raw/0057.json",
+     "operation": "classify",
+     "model": "claude-haiku-4-5-20251001",
+     "status": 200,
+     "usd": "0.001377",
+     "seconds": 1.12
+    }
+   ],
+   "second_pass": false
+  },
+  {
+   "id": "cord-v2-test-017",
+   "error": null,
+   "document_type": "receipt",
+   "confidence": 0.35,
+   "needs_review": true,
+   "review_reason": "Total 91000.0 != items 0.00 + tax 0 + tip 0 = 0.00, nor 0.00 with tax already in the prices (tolerance +/-$0.01); Auto-queued due to validation/review triggers",
+   "extracted_data": {
+    "receipt_number": "9MHOEOOOOOODXK",
+    "merchant_name": "Croquatte",
+    "merchant_address": null,
+    "transaction_date": null,
+    "items": [
+     {
+      "description": "Amook Plastik",
+      "quantity": null,
+      "unit_price": null,
+      "total": null,
+      "sku": null
+     },
+     {
+      "description": "Putih Plastik",
+      "quantity": null,
+      "unit_price": null,
+      "total": null,
+      "sku": null
+     },
+     {
+      "description": "Take Away",
+      "quantity": null,
+      "unit_price": null,
+      "total": null,
+      "sku": null
+     }
+    ],
+    "subtotal": 91000.0,
+    "tax_amount": null,
+    "tip_amount": null,
+    "total": 91000.0,
+    "currency": "MXN",
+    "payment_method": "Debit"
+   },
+   "seconds": 7.26,
+   "calls": [
+    {
+     "file": "raw/0058.json",
+     "operation": "classify",
+     "model": "claude-haiku-4-5-20251001",
+     "status": 200,
+     "usd": "0.001805",
+     "seconds": 2.55
+    },
+    {
+     "file": "raw/0059.json",
+     "operation": "extract",
+     "model": "claude-sonnet-4-6",
+     "status": 200,
+     "usd": "0.0051135",
+     "seconds": 2.42
+    }
+   ],
+   "second_pass": false
+  },
+  {
+   "id": "cord-v2-test-077",
+   "error": null,
+   "document_type": "receipt",
+   "confidence": 0.45,
+   "needs_review": true,
+   "review_reason": "Auto-queued due to validation/review triggers",
+   "extracted_data": {
+    "receipt_number": null,
+    "merchant_name": null,
+    "merchant_address": null,
+    "transaction_date": null,
+    "items": [
+     {
+      "description": "TRIPPLE CHEESE",
+      "quantity": 1.0,
+      "unit_price": 17000.0,
+      "total": 17000.0,
+      "sku": null
+     }
+    ],
+    "subtotal": 17000.0,
+    "tax_amount": null,
+    "tip_amount": null,
+    "total": 17000.0,
+    "currency": null,
+    "payment_method": "IDR CASH"
+   },
+   "seconds": 7.13,
+   "calls": [
+    {
+     "file": "raw/0061.json",
+     "operation": "classify",
+     "model": "claude-haiku-4-5-20251001",
+     "status": 200,
+     "usd": "0.001953",
+     "seconds": 1.88
+    },
+    {
+     "file": "raw/0062.json",
+     "operation": "extract",
+     "model": "claude-sonnet-4-6",
+     "status": 200,
+     "usd": "0.0046125",
+     "seconds": 1.92
+    }
+   ],
+   "second_pass": false
+  },
+  {
+   "id": "cord-v2-test-059",
+   "error": null,
+   "document_type": "unknown",
+   "confidence": 0.0,
+   "needs_review": true,
+   "review_reason": "Document type not recognized, so no fields were extracted; Auto-queued due to validation/review triggers",
+   "extracted_data": {},
+   "seconds": 6.15,
+   "calls": [
+    {
+     "file": "raw/0064.json",
+     "operation": "classify",
+     "model": "claude-haiku-4-5-20251001",
+     "status": 200,
+     "usd": "0.00158",
+     "seconds": 1.39
+    }
+   ],
+   "second_pass": false
+  },
+  {
+   "id": "cord-v2-test-047",
+   "error": null,
+   "document_type": "receipt",
+   "confidence": 0.35,
+   "needs_review": true,
+   "review_reason": "Auto-queued due to validation/review triggers",
+   "extracted_data": {
+    "receipt_number": null,
+    "merchant_name": null,
+    "merchant_address": null,
+    "transaction_date": null,
+    "items": [
+     {
+      "description": "COPIA 1 /&B",
+      "quantity": 1.0,
+      "unit_price": 45000.0,
+      "total": 45000.0,
+      "sku": "2100252000358"
+     },
+     {
+      "description": "PLASTIC RED BAG / CENTRAL SI",
+      "quantity": 1.0,
+      "unit_price": 0.0,
+      "total": 0.0,
+      "sku": "9100544260074"
+     },
+     {
+      "description": "COPIA 1 /GB",
+      "quantity": 1.0,
+      "unit_price": 18000.0,
+      "total": 18000.0,
+      "sku": "2100252000358"
+     }
+    ],
+    "subtotal": 63000.0,
+    "tax_amount": null,
+    "tip_amount": null,
+    "total": 63000.0,
+    "currency": null,
+    "payment_method": "CARD DEBIT"
+   },
+   "seconds": 8.57,
+   "calls": [
+    {
+     "file": "raw/0065.json",
+     "operation": "classify",
+     "model": "claude-haiku-4-5-20251001",
+     "status": 200,
+     "usd": "0.001891",
+     "seconds": 1.87
+    },
+    {
+     "file": "raw/0066.json",
+     "operation": "extract",
+     "model": "claude-sonnet-4-6",
+     "status": 200,
+     "usd": "0.0067965",
+     "seconds": 3.34
+    }
+   ],
+   "second_pass": false
+  },
+  {
+   "id": "cord-v2-test-003",
+   "error": null,
+   "document_type": "receipt",
+   "confidence": 0.3,
+   "needs_review": true,
+   "review_reason": "Auto-queued due to validation/review triggers",
+   "extracted_data": {
+    "receipt_number": null,
+    "merchant_name": "NatTuRAL",
+    "merchant_address": null,
+    "transaction_date": null,
+    "items": [
+     {
+      "description": "DONAT GULA",
+      "quantity": 1.0,
+      "unit_price": 11000.0,
+      "total": 11000.0,
+      "sku": null
+     }
+    ],
+    "subtotal": 11000.0,
+    "tax_amount": null,
+    "tip_amount": null,
+    "total": 11000.0,
+    "currency": null,
+    "payment_method": "CASH"
+   },
+   "seconds": 6.8,
+   "calls": [
+    {
+     "file": "raw/0068.json",
+     "operation": "classify",
+     "model": "claude-haiku-4-5-20251001",
+     "status": 200,
+     "usd": "0.001719",
+     "seconds": 1.76
+    },
+    {
+     "file": "raw/0069.json",
+     "operation": "extract",
+     "model": "claude-sonnet-4-6",
+     "status": 200,
+     "usd": "0.0044955",
+     "seconds": 1.98
+    }
+   ],
+   "second_pass": false
+  },
+  {
+   "id": "cord-v2-test-025",
+   "error": null,
+   "document_type": "unknown",
+   "confidence": 0.0,
+   "needs_review": true,
+   "review_reason": "Document type not recognized, so no fields were extracted; Auto-queued due to validation/review triggers",
+   "extracted_data": {},
+   "seconds": 5.35,
+   "calls": [
+    {
+     "file": "raw/0071.json",
+     "operation": "classify",
+     "model": "claude-haiku-4-5-20251001",
+     "status": 200,
+     "usd": "0.001382",
+     "seconds": 1.21
+    }
+   ],
+   "second_pass": false
+  }
+ ]
+}

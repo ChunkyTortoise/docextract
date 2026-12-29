@@ -1,0 +1,64 @@
+{
+ "call": 3,
+ "case_id": "vrdu-eff55361-0e39-53a1-da0b-a337a361b66b",
+ "sent_at": "2026-12-29T20:46:16.480414+00:00",
+ "request_body": {
+  "max_tokens": 256,
+  "messages": [
+   {
+    "role": "user",
+    "content": "Analyze this document and classify it into one of these types:\n- invoice: A bill from a vendor requesting payment\n- purchase_order: A buyer's order requesting goods/services\n- receipt: Proof of purchase/payment\n- bank_statement: Bank account transaction history\n- identity_document: Passport, driver's license, national ID\n- medical_record: Patient health record, visit notes, prescriptions\n- unknown: Cannot determine type\n\nDocument text (first 2000 chars):\nDUPLICATE\n\n1\nPage\n\nAdvertiser\nProduct\nEstimate #\nThiru Mayor 4.25\nMayoral\n\nFlight Dates\n\nOrder #\n2007974\n\n04/28/20 - 05/03/20\n\nVignarajah/D/Mayor\n\nTBC Advertising Inc.\n\nProperty\n\nSales Region\nSales Office\nAccount Executive\n\nBaltimore\nLocal\n\nWendy Brennan\n\nBilling Calendar\nBilling Type\n\nBroadcast\nCash\n\n3601 O'Donnell St\nSuite 100  The Barrel Bldg\nBaltimore, MD  21224\n\nBilling Address:\n\nWBAL-TV11\n3800 Hooper Avenue\nBaltimore, MD  21211\nMain:   (410)467-3000\nBilling: (410)338-6432\n\nWBAL\n\nInvoice #\nInvoice Date\nInvoice Month\nMay 2020\n05/03/20\n2007974-1\n\nInvoice Period\n04/27/20 - 05/03/20\n\nPO Box 90024\nPrescott, AZ  86304-9024\nTax ID 88-0326834\n\nSend Payment To:\n\nWBAL-TV11\n\nINVOICE\n\nAlt Order #\n\n4\nof\n\nSpecial Handling\n\nAttention: Valerie Holstein\nAgency Code\nAdvertiser Code\n\n1268\n\nProduct 1\n\nAgency Ref\nAdvertiser Ref\n\nUnless specified on the line levels below, the Class of Time purchased is Immediately Pre-emptible without Notice\n\nDeal #\n\nProduct 2\n\nLine Start Date \nEnd Date \nDescription\nStart/End Time\nMTWTFSS\nWeek\nRate \nType\nLength\n\nSpots/\n\n1 04/28/20\n05/03/20\n11 News Sun Morn 9-10a\nm\n\n9-10am Su\n------S\n:30\n1\n$300.00\nNM\n\nStart Date \nEnd Date\nMTWTFSS\nSpots/Week\nRate\nWeeks: \n\n04/27/20\n05/03/20\n------S\n1\n$300.00\n\nLength\nRate\nAir Date\nAir Time\nDay\nAd-ID\nSpots: #\nCh\nDescription\nStart/End Time\nType\n\n11 News Sun Morn 9-10am\n9-10am Su\n:30\n$300.00\nNM\n05/03/20\n9:29 AM\nTV200230H\nSu\n1\nWBAL\n\n2 04/28/20\n05/03/20\nNBC MEET THE PRESS NBC MEET THE PRESS\n------S\n:30\n1\n$500.00\nNM\n\nStart Date \nEnd Date\nMTWTFSS\nSpots/Week\nRate\nWeeks: \n\n04/27/20\n05/03/20\n------S\n1\n$500.00\n\nLength\nRate\nAir Date\nAir Time\nDay\nAd-ID\nSpots: #\nCh\nDescription\nStart/End Time\nType\n\nNBC MEET THE PRESS\nNBC MEET THE PRESS:30\n$500.00\nNM\n05/03/20\n10:51 AM\nTV200230H\nSu\n1\nWBAL\n\n3 04/28/20\n05/03/20\nNBC Today Show\n7-9am M-F\n-TWTF--\n:30\n2\n$450.00\nNM\n\nStart Date \nEnd Date\nMTWTFSS\nSpots/Week\nRate\nWeeks: \n\n04/27/20\n05/03/20\n-TWTF--\n2\n$450.00\n\nLength\nRate\nAir Date\nAir Time\nDay\nAd-ID\nSpots: #\nCh\nDescription\nStart/End Time\nType\n\nNBC \n\nRespond with JSON matching the schema.\n"
+   }
+  ],
+  "model": "claude-haiku-4-5-20251001",
+  "tool_choice": {
+   "type": "tool",
+   "name": "classify_document"
+  },
+  "tools": [
+   {
+    "name": "classify_document",
+    "description": "Classify a document into one of the supported types",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "document_type": {
+       "type": "string",
+       "enum": [
+        "invoice",
+        "purchase_order",
+        "receipt",
+        "bank_statement",
+        "identity_document",
+        "medical_record",
+        "unknown"
+       ],
+       "description": "The type of document"
+      },
+      "confidence": {
+       "type": "number",
+       "minimum": 0.0,
+       "maximum": 1.0,
+       "description": "Confidence score 0-1"
+      },
+      "reasoning": {
+       "type": "string",
+       "description": "Brief reasoning for the classification"
+      }
+     },
+     "required": [
+      "document_type",
+      "confidence",
+      "reasoning"
+     ]
+    }
+   }
+  ]
+ },
+ "counted_usd": "0.002546",
+ "measured_usd": "0.002546",
+ "status": 200,
+ "request_id": "req_011CiWfunYgubM3CHo66hHYW",
+ "response_body": "{\"model\":\"claude-haiku-4-5-20251001\",\"id\":\"msg_011CiWfunjMKJWSCVoPS7umJ\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01JPvrRPUTq7x3VvFGFLd17j\",\"name\":\"classify_document\",\"input\":{\"document_type\":\"invoice\",\"confidence\":0.95,\"reasoning\":\"This document is clearly labeled as an \\\"INVOICE\\\" and contains typical invoice elements: invoice number (2007974-1), invoice date (05/03/20), billing address, payment instructions (\\\"Send Payment To\\\"), and itemized services (advertising spots on WBAL-TV11) with rates and charges. It's a bill from WBAL-TV11 (a media vendor) requesting payment for advertising services rendered.\"},\"caller\":{\"type\":\"direct\"}}],\"container\":null,\"stop_reason\":\"tool_use\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":1756,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":158,\"service_tier\":\"standard\",\"inference_geo\":\"not_available\",\"speed\":\"standard\"},\"diagnostics\":null}",
+ "received_at": "2026-12-29T20:46:19.127393+00:00"
+}

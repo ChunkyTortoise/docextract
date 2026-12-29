@@ -1,0 +1,64 @@
+{
+ "call": 45,
+ "case_id": "cord-v2-test-007",
+ "sent_at": "2026-12-29T20:56:21.332770+00:00",
+ "request_body": {
+  "max_tokens": 256,
+  "messages": [
+   {
+    "role": "user",
+    "content": "Analyze this document and classify it into one of these types:\n- invoice: A bill from a vendor requesting payment\n- purchase_order: A buyer's order requesting goods/services\n- receipt: Proof of purchase/payment\n- bank_statement: Bank account transaction history\n- identity_document: Passport, driver's license, national ID\n- medical_record: Patient health record, visit notes, prescriptions\n- unknown: Cannot determine type\n\nDocument text (first 2000 chars):\n15 Kupor\nADD GRICKEN: BOX\n400,909 Subtotal\nPRE 0\n\nRespond with JSON matching the schema.\n"
+   }
+  ],
+  "model": "claude-haiku-4-5-20251001",
+  "tool_choice": {
+   "type": "tool",
+   "name": "classify_document"
+  },
+  "tools": [
+   {
+    "name": "classify_document",
+    "description": "Classify a document into one of the supported types",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "document_type": {
+       "type": "string",
+       "enum": [
+        "invoice",
+        "purchase_order",
+        "receipt",
+        "bank_statement",
+        "identity_document",
+        "medical_record",
+        "unknown"
+       ],
+       "description": "The type of document"
+      },
+      "confidence": {
+       "type": "number",
+       "minimum": 0.0,
+       "maximum": 1.0,
+       "description": "Confidence score 0-1"
+      },
+      "reasoning": {
+       "type": "string",
+       "description": "Brief reasoning for the classification"
+      }
+     },
+     "required": [
+      "document_type",
+      "confidence",
+      "reasoning"
+     ]
+    }
+   }
+  ]
+ },
+ "counted_usd": "0.00172",
+ "measured_usd": "0.00172",
+ "status": 200,
+ "request_id": "req_011CiWggK6CkMi2uH8AxUKKG",
+ "response_body": "{\"model\":\"claude-haiku-4-5-20251001\",\"id\":\"msg_011CiWggKFNq3fBD7dHS43hh\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01WJrcwBgTDZQWyr76XvWEqf\",\"name\":\"classify_document\",\"input\":{\"document_type\":\"unknown\",\"confidence\":0.35,\"reasoning\":\"The document contains minimal text with fragmented content including \\\"15 Kupor\\\", \\\"ADD GRICKEN: BOX\\\", a subtotal amount of \\\"400,909\\\", and \\\"PRE 0\\\". The text is too incomplete and unclear to definitively classify into any specific document type. While it shows what could be line items and a subtotal (suggesting possibly an invoice or receipt), the fragmentary nature and unclear formatting make confident classification impossible.\"},\"caller\":{\"type\":\"direct\"}}],\"container\":null,\"stop_reason\":\"tool_use\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":910,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":162,\"service_tier\":\"standard\",\"inference_geo\":\"not_available\",\"speed\":\"standard\"},\"diagnostics\":null}",
+ "received_at": "2026-12-29T20:56:23.264274+00:00"
+}

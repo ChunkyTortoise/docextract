@@ -1,0 +1,64 @@
+{
+ "call": 28,
+ "case_id": "vrdu-1b2e5a3c-abbd-0966-f102-c1b7b1907ec4",
+ "sent_at": "2026-12-29T20:52:48.265455+00:00",
+ "request_body": {
+  "max_tokens": 256,
+  "messages": [
+   {
+    "role": "user",
+    "content": "Analyze this document and classify it into one of these types:\n- invoice: A bill from a vendor requesting payment\n- purchase_order: A buyer's order requesting goods/services\n- receipt: Proof of purchase/payment\n- bank_statement: Bank account transaction history\n- identity_document: Passport, driver's license, national ID\n- medical_record: Patient health record, visit notes, prescriptions\n- unknown: Cannot determine type\n\nDocument text (first 2000 chars):\nAdvertiser\n\nProduct\nEstimate Number\n6833\nCandidate\n\nOrder Flight\n\nOrder #\n2493212\n\n04/29/20 - 05/05/20\n\nPOL/Douglas Herndon/Supreme Court/NV/Rep\n\nStrategic Media Services\n\nProperty\n\nSales Region\nSales Office\nAccount Executive\n\nContinental/Washington\nNational\n\nContinental Washington DC\n\nBilling Calendar\nBilling Type\n\nBroadcast\nCash\n1911 North Fort Myer Drive\nSuite 400\nArlington, VA  22209\n\nBilling Address:\n\nKLAS\n\nInvoice #\nInvoice Date\nInvoice Month\nMay 2020\n05/10/20\n2493212-2\n\nInvoice Period\n05/04/20 - 05/10/20\n\nPO Box 748604\nLos Angeles, CA  90074-8604\nMain:   (702) 792-8888\nBilling: (214) 765-4142\n\nRemit Address:\n\nKLAS\n\nINVOICE\n\nAlt Order #\n26910523\n\nSpecial Handling\n\nAttention: Accounts Payable\n\nAgency Code\nAdvertiser Code\n575\n9912521\n\nProduct 1/2\n662\n\n1\nPage\n2\nof\n\nAgency Ref\nAdvertiser Ref\n\nIN13871/SP2622/AL1146\n\nDeal #\n\nOrder Brand\n\nTime\nDescription\nChannel\nLine \nReconciliation\nRef #\nAd-ID\nRate\nDay\nDate\nAir Time\nLength\n\n4\n8 News NOW @ 6a M-F\nM-F 6a-7a\nKLAS\n\n05/04/20\n05/10/20\nM------\n1x\nto\n\n:30\n$120.00\n05/04/20\n6:11 AM\nHSC04242001H\nM\n1\nKLAS\n\n5\n8 News NOW @ 6a M-F\nM-F 6a-7a\nKLAS\n\n05/04/20\n05/10/20\n-T-----\n1x\nto\n\n:30\n$120.00\n05/05/20\n6:38 AM\nHSC04242001H\nTu\n1\nKLAS\n\n8\nCBS This Morning\nM-F 7a-9a\nKLAS\n\n05/04/20\n05/10/20\n-T-----\n1x\nto\n\n:30\n$105.00\n05/05/20\n8:53 AM\nHSC04242001H\nTu\n1\nKLAS\n\n10\n8 News NOW @ Noon M-F\nM-F 12p-1230p\nKLAS\n\n05/04/20\n05/10/20\nM------\n1x\nto\n\n:30\n$105.00\n05/04/20\n12:22 PM\nHSC04242001H\nM\n1\nKLAS\n\n11\n8 News NOW @ 5p M-F\nM-F 5p-530p\nKLAS\n\n04/27/20\n05/03/20\n---T---\n1x\nto\n\n:30\n$165.00\n05/04/20\n5:27 PM\nHSC04242001H\nM\n2\nMG for 11.1 04/30\nKLAS\n\n12\n8 News NOW @ 5p M-F\nM-F 5p-530p\nKLAS\n\n05/04/20\n05/10/20\n-T-----\n1x\nto\n\n:30\n$165.00\n05/05/20\n5:27 PM\nHSC04242001H\nTu\n1\nKLAS\n\n15\n8 News NOW @ 6p M-F\nM-F 6p-630p\nKLAS\n\n05/04/20\n05/10/20\nM------\n1x\nto\n\n:30\n$195.00\n05/04/20\n6:20 PM\nHSC04242001H\nM\n1\nKLAS\n\n16\nWheel of Fortune M-F\nM-F 730p-8p\nKLAS\n\n05/04/20\n05/10/20\nM------\n1x\nto\n\n:30\n$285.00\n05/04/20\n7:36 PM\nHSC04242001H\nM\n1\nKLAS\n\n19\n8 News NOW @ 11p\nM-F 11p-1135p\nKLAS\n\nRespond with JSON matching the schema.\n"
+   }
+  ],
+  "model": "claude-haiku-4-5-20251001",
+  "tool_choice": {
+   "type": "tool",
+   "name": "classify_document"
+  },
+  "tools": [
+   {
+    "name": "classify_document",
+    "description": "Classify a document into one of the supported types",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "document_type": {
+       "type": "string",
+       "enum": [
+        "invoice",
+        "purchase_order",
+        "receipt",
+        "bank_statement",
+        "identity_document",
+        "medical_record",
+        "unknown"
+       ],
+       "description": "The type of document"
+      },
+      "confidence": {
+       "type": "number",
+       "minimum": 0.0,
+       "maximum": 1.0,
+       "description": "Confidence score 0-1"
+      },
+      "reasoning": {
+       "type": "string",
+       "description": "Brief reasoning for the classification"
+      }
+     },
+     "required": [
+      "document_type",
+      "confidence",
+      "reasoning"
+     ]
+    }
+   }
+  ]
+ },
+ "counted_usd": "0.002799",
+ "measured_usd": "0.002799",
+ "status": 200,
+ "request_id": "req_011CiWgQcxnxiC473v83rCzi",
+ "response_body": "{\"model\":\"claude-haiku-4-5-20251001\",\"id\":\"msg_011CiWgQd9TM9nefsNLam7Rm\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01HPT36mC959r8kKwfoP6uQu\",\"name\":\"classify_document\",\"input\":{\"document_type\":\"invoice\",\"confidence\":0.95,\"reasoning\":\"This document is clearly labeled as an \\\"INVOICE\\\" and contains typical invoice elements including: Invoice Number (2493212-2), Invoice Date (05/10/20), Invoice Period (05/04/20 - 05/10/20), billing address, remit address, itemized services (broadcast advertising time slots), rates, and line items for payment. It's a bill from KLAS (the media property/vendor) to the advertiser requesting payment for broadcast advertising services rendered during the specified invoice period.\"},\"caller\":{\"type\":\"direct\"}}],\"container\":null,\"stop_reason\":\"tool_use\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":1909,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":178,\"service_tier\":\"standard\",\"inference_geo\":\"not_available\",\"speed\":\"standard\"},\"diagnostics\":null}",
+ "received_at": "2026-12-29T20:52:50.589958+00:00"
+}
