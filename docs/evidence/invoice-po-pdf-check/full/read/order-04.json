@@ -1,0 +1,57 @@
+{
+  "name": "order-04",
+  "error": null,
+  "warnings": [],
+  "data": {
+    "po_number": "PO-4168",
+    "order_date": "2026-11-04",
+    "delivery_date": null,
+    "vendor_name": "Sample Supplier",
+    "vendor_address": null,
+    "customer_name": "Example Trading Co",
+    "customer_address": null,
+    "line_items": [
+      {
+        "description": "Olive oil, 5 L tin",
+        "quantity": 40.0,
+        "unit_price": 31.0,
+        "total": 1240.0,
+        "sku": "OO-5"
+      }
+    ],
+    "subtotal": 1240.0,
+    "tax_amount": null,
+    "total_amount": 1240.0,
+    "currency": "USD",
+    "payment_terms": null,
+    "shipping_method": null,
+    "notes": null,
+    "tables": [
+      {
+        "headers": [
+          "Item code",
+          "Description",
+          "Quantity",
+          "Unit price",
+          "Amount"
+        ],
+        "rows": [
+          [
+            "OO-5",
+            "Olive oil, 5 L tin",
+            "40",
+            "31.00",
+            "1,240.00"
+          ]
+        ]
+      }
+    ]
+  },
+  "misses": [],
+  "raw_files": [
+    "raw/0008.json"
+  ],
+  "request_ids": [
+    "req_011CiV2rpDWPh2iNicHDBDm3"
+  ]
+}
