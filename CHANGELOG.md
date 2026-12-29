@@ -58,6 +58,11 @@
 
 ### Fixed
 
+- **Scanned pages are no longer turned on their side before OCR.** The step that straightens a scan
+  turned most upright pages on off-white or dark paper by 90 degrees, and turned pages tilted a few
+  degrees further the wrong way, so OCR returned unreadable text. It now measures the tilt of the
+  rows of text, corrects 0.5 to 10 degrees, and leaves upright, blank and noisy pages alone. Checked
+  on generated pages; not yet measured on real scans. A page scanned sideways is still not corrected.
 - **The eval can now report a wrong total and a wrong confidence.** A number up to 1% off earned full
   credit; it now has to match exactly. The calibration report compared the score with itself, so
   its Brier score was always 0; it now uses the confidence the model gave, or says "not available".
