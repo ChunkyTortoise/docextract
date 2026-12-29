@@ -77,6 +77,11 @@
 - **The embedding model is `gemini-embedding-2`.** Google retired the preview name on 2026-11-06 and
   routes it to this model, so results do not change. Embeddings stored before that date were made by
   the preview, and how they compare with new ones has not been measured.
+- **Scanned pages are no longer turned on their side before OCR.** The step that straightens a scan
+  turned most upright pages on off-white or dark paper by 90 degrees, and turned pages tilted a few
+  degrees further the wrong way, so OCR returned unreadable text. It now measures the tilt of the
+  rows of text, corrects 0.5 to 10 degrees, and leaves upright, blank and noisy pages alone. Checked
+  on generated pages; not yet measured on real scans. A page scanned sideways is still not corrected.
 - **Vector search covers whole documents.** Only the first 2,000 characters of a document were
   embedded, so an answer further down could not be found by meaning. The text is now embedded in
   overlapping pieces, up to 200 per document (about 360,000 characters). Vector, keyword and hybrid
