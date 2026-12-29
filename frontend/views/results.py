@@ -51,7 +51,8 @@ def _render_extraction_panel(full_record: dict) -> None:
         )
     with col2:
         if needs_review:
-            st.warning("This document needs human review")
+            reason = full_record.get("review_reason")
+            st.warning(f"This document needs human review: {reason or 'no reason stored'}")
             st.session_state["current_record_id"] = record_id
             if st.button("Go to Review"):
                 st.session_state["nav_target"] = "Review"

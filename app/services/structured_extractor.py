@@ -17,6 +17,7 @@ from anthropic import AsyncAnthropic
 from pydantic import BaseModel, ValidationError
 
 from app.config import settings
+from app.models.record import RAW_TEXT_CHARS
 from app.schemas.extraction_models import (
     BatchExtractionResult,
     ContractExtraction,
@@ -48,6 +49,9 @@ _SCHEMA_MAP: dict[str, type[BaseModel]] = {
     "receipt": ReceiptExtraction,
     "medical_record": MedicalRecordExtraction,
 }
+
+# How much of the text goes into the prompt. The stored text is shorter (RAW_TEXT_CHARS).
+TEXT_LIMIT = 8000
 
 _SYSTEM_PROMPT = (
     "You are a document data extraction specialist. "
@@ -112,6 +116,7 @@ class StructuredExtractor:
             else:
                 resolved_doc_type = "unknown"
 
+        review_notes = _cut_notes(text)
         schema_cls = _SCHEMA_MAP.get(resolved_doc_type)
         client = AsyncAnthropic(api_key=settings.anthropic_api_key)
 
@@ -132,7 +137,7 @@ class StructuredExtractor:
             retry_prompt = (
                 f"Your previous response had invalid JSON. "
                 f"Return valid JSON matching schema:\n{schema_json}\n\n"
-                f"Document text:\n{text[:8000]}"
+                f"Document text:\n{text[:TEXT_LIMIT]}"
             )
             raw_json2, model_used = await self._call_claude(client, retry_prompt)
             extraction, parse_error = _try_parse(schema_cls, raw_json2)
@@ -146,6 +151,7 @@ class StructuredExtractor:
             latency_ms=latency_ms,
             model_used=model_used,
             retry_count=retry_count,
+            review_notes=review_notes,
         )
 
     async def extract_batch(
@@ -184,7 +190,7 @@ class StructuredExtractor:
         return (
             f"Extract all structured data from this {doc_type} document.\n"
             f"Include a 'field_confidence' dict rating each extracted field 0.0–1.0.{schema_hint}\n\n"
-            f"Document text:\n{text[:8000]}"
+            f"Document text:\n{text[:TEXT_LIMIT]}"
         )
 
     async def _call_claude(
@@ -252,6 +258,21 @@ class StructuredExtractor:
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
+
+
+def _cut_notes(text: str) -> list[str]:
+    """Say that the end of the document may be missing from *text*.
+
+    The record keeps the first RAW_TEXT_CHARS characters and not how many there were, so a
+    text of exactly that length may be a whole document. It is reported anyway.
+    """
+    limit = min(TEXT_LIMIT, RAW_TEXT_CHARS)
+    if len(text) < limit:
+        return []
+    return [
+        f"This endpoint reads the first {limit:,} characters of a document and this one "
+        "reaches that limit, so values after that point may be missing"
+    ]
 
 
 def _parse_json_from_text(text: str) -> dict:

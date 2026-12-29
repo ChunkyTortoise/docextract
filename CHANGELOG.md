@@ -58,11 +58,13 @@
 
 ### Fixed
 
-- **Scanned pages are no longer turned on their side before OCR.** The step that straightens a scan
-  turned most upright pages on off-white or dark paper by 90 degrees, and turned pages tilted a few
-  degrees further the wrong way, so OCR returned unreadable text. It now measures the tilt of the
-  rows of text, corrects 0.5 to 10 degrees, and leaves upright, blank and noisy pages alone. Checked
-  on generated pages; not yet measured on real scans. A page scanned sideways is still not corrected.
+- **A document that was not read to the end goes to review.** Extraction reads the first 8,000
+  characters of the text and 100 pages of a PDF. Before, an invoice whose total came later could be
+  stored as `passed` with no total. The record now goes to review, `review_reason` says how much was
+  read, and `GET /jobs/{id}/record` (also used by the MCP server) returns that reason. The optional
+  reflection pass read 4,000 characters and could replace the whole answer; it now reads what the
+  first pass read. `/extract/structured` reports in `review_notes` when a text fills the 5,000
+  characters it reads. Records stored earlier are not changed.
 - **The eval can now report a wrong total and a wrong confidence.** A number up to 1% off earned full
   credit; it now has to match exactly. The calibration report compared the score with itself, so
   its Brier score was always 0; it now uses the confidence the model gave, or says "not available".
@@ -75,6 +77,11 @@
 - **The embedding model is `gemini-embedding-2`.** Google retired the preview name on 2026-11-06 and
   routes it to this model, so results do not change. Embeddings stored before that date were made by
   the preview, and how they compare with new ones has not been measured.
+- **Scanned pages are no longer turned on their side before OCR.** The step that straightens a scan
+  turned most upright pages on off-white or dark paper by 90 degrees, and turned pages tilted a few
+  degrees further the wrong way, so OCR returned unreadable text. It now measures the tilt of the
+  rows of text, corrects 0.5 to 10 degrees, and leaves upright, blank and noisy pages alone. Checked
+  on generated pages; not yet measured on real scans. A page scanned sideways is still not corrected.
 - **Vector search covers whole documents.** Only the first 2,000 characters of a document were
   embedded, so an answer further down could not be found by meaning. The text is now embedded in
   overlapping pieces, up to 200 per document (about 360,000 characters). Vector, keyword and hybrid
