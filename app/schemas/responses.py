@@ -54,6 +54,7 @@ class RecordItem(BaseModel):
     extracted_data: dict
     confidence_score: float
     needs_review: bool
+    review_reason: str | None = None
     validation_status: str | None = None
     review_status: str | None = None
     pii_detected: bool = False
@@ -88,8 +89,10 @@ def record_item_from_db(r: Any) -> RecordItem:
         )
 
     extracted_data = r.extracted_data
+    review_reason = getattr(r, "review_reason", None)
     if settings.pii_redaction_enabled:
         extracted_data = redact_pii(extracted_data)
+        review_reason = redact_pii(review_reason) if review_reason else None
 
     return RecordItem(
         id=str(r.id),
@@ -99,6 +102,7 @@ def record_item_from_db(r: Any) -> RecordItem:
         extracted_data=extracted_data,
         confidence_score=r.confidence_score,
         needs_review=r.needs_review,
+        review_reason=review_reason,
         validation_status=r.validation_status,
         review_status=None,
         pii_detected=pii_detected,

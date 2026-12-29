@@ -60,7 +60,21 @@ def _client_class(first: dict, corrections: dict | None = None, stop_reason: str
     return build
 
 
-async def _process_upload(client, db_session, monkeypatch, doc_type, client_class):
+def _embedder():
+    """One vector for each piece it is sent: a long document has several."""
+    client = _gemini_client()
+    [vector] = client.aio.models.embed_content.return_value.embeddings
+
+    async def embed_content(*, contents, **_kwargs):
+        return SimpleNamespace(embeddings=[vector] * len(contents))
+
+    client.aio.models.embed_content.side_effect = embed_content
+    return client
+
+
+async def _process_upload(
+    client, db_session, monkeypatch, doc_type, client_class, text=INVOICE_TEXT
+):
     from app.models.job import ExtractionJob
     from app.models.record import ExtractedRecord
     from app.models.validation_error import ValidationError
@@ -69,9 +83,9 @@ async def _process_upload(client, db_session, monkeypatch, doc_type, client_clas
     classify = _anthropic_client(_classify_response(doc_type))
     with (
         patch("app.services.classifier.AsyncAnthropic", return_value=classify),
-        patch("app.services.embedder._get_client", return_value=_gemini_client()),
+        patch("app.services.embedder._get_client", return_value=_embedder()),
     ):
-        job_id = await _upload(client, INVOICE_TEXT)
+        job_id = await _upload(client, text)
     job = (
         await db_session.execute(select(ExtractionJob).where(ExtractionJob.id == job_id))
     ).scalar_one()
