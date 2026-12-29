@@ -47,6 +47,8 @@ class ExtractionResult:
     reflection_applied: bool = False
     # Reasons a person should look at this record even when the data fits the schema.
     review_notes: list[str] = field(default_factory=list)
+    # The ones among them that say part of the document was not read.
+    cut_notes: list[str] = field(default_factory=list)
 
     def require_valid(self) -> ExtractionResult:
         """Return self, or raise when the data does not fit the schema.
@@ -131,6 +133,17 @@ CORRECTION_TOOL = {
 }
 
 
+def _cut_notes(text: str) -> list[str]:
+    """Say how much of *text* pass 1 reads, when that is not all of it."""
+    limit = prompt_config.params.extract_text_limit
+    if not text[limit:].strip():
+        return []
+    return [
+        f"Only the first {limit:,} of {len(text):,} characters were read, "
+        "so values after that point may be missing"
+    ]
+
+
 async def extract(
     text: str,
     doc_type: str,
@@ -173,6 +186,10 @@ async def extract(
         )
 
     from app.services.model_router import get_shared_router
+
+    cut_notes = _cut_notes(text)
+    if cut_notes:
+        logger.warning("Text of a %s was cut: %s", doc_type, cut_notes[0])
 
     # instructor.from_anthropic wraps the client transparently and adds
     # automatic retry on schema validation failure (Pydantic-backed).
@@ -258,6 +275,8 @@ async def extract(
                 confidence=0.0,
                 schema_valid=False,
                 validation_errors=[failure],
+                review_notes=[*cut_notes],
+                cut_notes=cut_notes,
             )
         raise
 
@@ -305,7 +324,7 @@ async def extract(
 
     # Pass 2: Correction if low confidence
     corrections_applied = False
-    review_notes: list[str] = []
+    review_notes: list[str] = [*cut_notes]
     threshold = settings.confidence_thresholds.get(
         doc_type, settings.extraction_confidence_threshold
     )
@@ -365,6 +384,7 @@ async def extract(
         grounding=grounding,
         reflection_applied=reflection_applied,
         review_notes=review_notes,
+        cut_notes=cut_notes,
     )
 
 
@@ -635,7 +655,8 @@ async def _ground_with_citations(
                                 "source": {
                                     "type": "text",
                                     "media_type": "text/plain",
-                                    "data": text[:8000],  # same limit as extraction pass
+                                    # What pass 1 read, so every value has its source here.
+                                    "data": text[: prompt_config.params.extract_text_limit],
                                 },
                                 "title": f"{doc_type} document",
                                 "citations": {"enabled": True},
@@ -732,7 +753,8 @@ async def _reflect_and_revise(
     reflection_prompt = REFLECTION_PROMPT.format(
         doc_type=doc_type,
         confidence=confidence,
-        text=injection_guard.wrap_untrusted(text[:4000]),
+        # The revision replaces the whole answer, so it must read what pass 1 read.
+        text=injection_guard.wrap_untrusted(text[: prompt_config.params.extract_text_limit]),
         extraction_json=json.dumps(extracted, indent=2),
     )
 

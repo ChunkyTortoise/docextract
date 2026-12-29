@@ -19,6 +19,9 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.database import Base
 
+# How much of a document's text a record keeps. The rest is only in the search index.
+RAW_TEXT_CHARS = 5000
+
 
 class ExtractedRecord(Base):
     __tablename__ = "extracted_records"
