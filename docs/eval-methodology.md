@@ -12,11 +12,11 @@ DocExtract separates a deterministic, merge-safe offline replay from optional pa
 | Accepted replay baseline | 86.2% | Weighted field score over the 28 fixture files |
 | [Recorded live run](evidence/recorded-sonnet-5-6/README.md) | 72 cases | One paid run on Claude Sonnet 5.6, weighted field score 0.9112; not held out |
 | [Second recorded run](evidence/recorded-sonnet-5-6-iso-dates/README.md) | 72 cases | Same cases after the ISO date prompt, weighted field score 0.9308; not held out |
-| Held-out live protocol | n/a | Paid live extract on a locked test partition; performance unmeasured |
+| Held-out live protocol | n/a | Paid live extract on a locked test partition; not run yet |
 
 The 200-case authoring corpus (202 JSONL lines including two metadata rows) is separate from the 28-fixture replay. The published 86.2% result uses only the replay fixtures as its denominator and must not be described as F1 or as a 200-case live-model result.
 
-Scoring formulas, missing-field rules, fixture provenance, and the 28-vs-202 denominator boundary: [eval-boundary.md](eval-boundary.md). Held-out live evaluation (protocol only; performance unmeasured): [held-out-live-eval-protocol.md](held-out-live-eval-protocol.md).
+Scoring formulas, missing-field rules, fixture provenance, and the 28-vs-202 denominator boundary: [eval-boundary.md](eval-boundary.md). Held-out live evaluation (protocol only, not run yet): [held-out-live-eval-protocol.md](held-out-live-eval-protocol.md). A separate [live run on 30 public documents](evidence/2026-12-29-held-out/README.md), outside that protocol, got 10 of 30 fully right.
 
 ## Always-on gate
 

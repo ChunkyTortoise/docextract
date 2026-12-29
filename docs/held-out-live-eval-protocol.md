@@ -23,7 +23,7 @@ Astra requirement: more offline replay runs alone do not establish fresh model q
 
 This protocol is also **separate from the 202-case authoring corpus** (`evals/golden_set.jsonl` 151 lines + `evals/adversarial_set.jsonl` 51 lines). Those JSONL files are inventory and Promptfoo/Ragas inputs. Scoring them, or replaying fixtures whose IDs overlap them, is not a held-out live eval.
 
-Until a run is logged, held-out live performance stays **unmeasured**.
+Until a run is logged, performance under this protocol stays **unmeasured**.
 
 ## 2. Relation to existing signals
 
@@ -233,7 +233,7 @@ True until all of the following:
 - METRICS-SOT and `docs/portfolio-metrics.yaml` include that run as `status: measured`
 - Cayman has typed yes to publish the number
 
-There is no held-out live accuracy figure in this repository today. Do not fill one in.
+There is no accuracy figure under this protocol today. Do not fill one in. The [live run on 30 public documents](evidence/2026-12-29-held-out/README.md) used its own exact-match scoring and no partition manifest, so it is not a run of this protocol.
 
 ## 8. Non-goals
 
