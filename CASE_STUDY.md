@@ -105,8 +105,8 @@ Its JSONL inventory is 202 lines including two metadata rows, not the replay pop
 The source files are [golden_set.jsonl](evals/golden_set.jsonl) and [adversarial_set.jsonl](evals/adversarial_set.jsonl).
 
 The always-on CI replay guards the scorer and fixture set.
-It does not catch prompt or extractor regressions; those depend on code review and paid live runs, such as the [recorded run](docs/evidence/recorded-sonnet-5-6/README.md) of 72 synthetic text cases.
-A regression beyond the configured tolerance fails two checks: the standalone Offline replay job, and the required CI `test` check, which runs the same script through [tests/unit/test_eval_offline_replay.py](tests/unit/test_eval_offline_replay.py) on every pull request to `main`.
+It does not catch prompt or extractor regressions. [`scripts/replay_recorded.py`](scripts/replay_recorded.py) replays the [72 recorded cases](docs/evidence/recorded-sonnet-5-6-iso-dates/README.md) through the current code inside the required `test` check: a changed extraction prompt, schema or evaluated model fails until there is a new paid recording.
+A fixture score below the 0.85 floor fails two checks: the standalone Offline replay job, and the required CI `test` check, which runs the same script through [tests/unit/test_eval_offline_replay.py](tests/unit/test_eval_offline_replay.py) on every pull request to `main`.
 `main` has required `test` since 2026-10-03 ([evidence note](docs/retrieval-extraction-evidence.md#ci-and-merge-enforcement)); [PR #32](https://github.com/ChunkyTortoise/docextract/pull/32) is an intentionally failing check demonstration.
 
 The two-pass correction catch rate remains an unmeasured design target: in each of two recorded runs the pass ran on 4 of 72 cases. It changed nothing in the first, and in the [second](docs/evidence/recorded-sonnet-5-6-iso-dates/README.md) it changed one field, which made that answer invalid.
