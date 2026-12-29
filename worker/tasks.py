@@ -19,6 +19,7 @@ from app.config import settings
 from app.models.database import AsyncSessionLocal
 from app.models.record import RAW_TEXT_CHARS
 from app.schemas.events import JOB_STATUS_PROGRESS, JobStatus
+from app.services.job_lock import JobLock
 from app.services.parse_runner import run_parse_subprocess
 
 logger = structlog.get_logger(__name__)
@@ -28,6 +29,20 @@ TRANSIENT_ERRORS = (httpx.TimeoutException, ConnectionError, OSError)
 EXTRACTION_MAX_TRIES = 3
 # Kept free at the end of a job to send the last embedding request and store the record.
 SECONDS_TO_FINISH = 30
+# A worker leaves a job in one of these states alone.
+FINISHED_STATUSES = (
+    JobStatus.COMPLETED.value,
+    JobStatus.NEEDS_REVIEW.value,
+    JobStatus.CANCELLED.value,
+)
+
+
+class _JobStoppedError(Exception):
+    """The job was cancelled, or finished by another delivery, while this one ran."""
+
+    def __init__(self, job: Any) -> None:
+        super().__init__(f"Job {job.id} is already {job.status}")
+        self.job = job
 
 
 def _page_cut_notes(metadata: dict[str, Any]) -> list[str]:
@@ -55,6 +70,9 @@ async def process_document(ctx: dict[str, Any], job_id: str) -> dict[str, Any]:
     11. Update job -> COMPLETED or NEEDS_REVIEW
     12. Schedule webhook delivery as a deferred ARQ job
 
+    Each stage is committed on its own, so no transaction is open during a model call.
+    JobLock, not the job row, keeps a second delivery and a delete out for the whole run.
+
     Returns dict with status and record_id on success.
     """
     redis: aioredis.Redis = ctx["redis"]
@@ -62,9 +80,18 @@ async def process_document(ctx: dict[str, Any], job_id: str) -> dict[str, Any]:
     start = time.monotonic()
 
     async with AsyncSessionLocal() as db:
+        lock = JobLock(db, job_id)
         try:
+            await lock.acquire()
             result = await _process(db, redis, job_id, start)
             _finish_task_span(span, start, status=result.get("status", "completed"), result=result)
+            return result
+        except _JobStoppedError as stopped:
+            logger.info("Stopped processing: %s", stopped)
+            result = await _finished_result(db, stopped.job)
+            if stopped.job.status == JobStatus.CANCELLED.value:
+                result["status"] = JobStatus.CANCELLED.value
+            _finish_task_span(span, start, status=result["status"], result=result)
             return result
         except tuple(TRANSIENT_ERRORS) as e:
             logger.warning("Transient error processing job %s: %s", job_id, e)
@@ -85,6 +112,8 @@ async def process_document(ctx: dict[str, Any], job_id: str) -> dict[str, Any]:
             await _fail_job(db, redis, job_id, str(e))
             _finish_task_span(span, start, status="failed", error=str(e))
             return {"status": "failed", "error": str(e)}
+        finally:
+            await lock.release()
 
 
 def _start_task_span(job_id: str) -> Any:
@@ -158,7 +187,7 @@ async def _process(
     from app.utils.mime import detect_mime_type
     from worker.events import publish_event
 
-    # Lock before checking status so redelivery observes the first worker's commit.
+    # Lock before checking status so that a cancel or a last commit in progress is seen.
     job_result = await db.execute(
         select(ExtractionJob).where(ExtractionJob.id == job_id).with_for_update()
     )
@@ -168,18 +197,8 @@ async def _process(
 
     # Idempotency guard: a re-delivered job that already reached a terminal
     # state is not reprocessed — one logical extraction record per job.
-    if job.status in (
-        JobStatus.COMPLETED.value,
-        JobStatus.NEEDS_REVIEW.value,
-        JobStatus.CANCELLED.value,
-    ):
-        existing = await db.execute(select(ExtractedRecord).where(ExtractedRecord.job_id == job.id))
-        record = existing.scalars().first()
-        return {
-            "status": "duplicate_ignored",
-            "record_id": str(record.id) if record else "",
-            "document_type": job.document_type_detected or "",
-        }
+    if job.status in FINISHED_STATUSES:
+        return await _finished_result(db, job)
 
     # Load document
     doc_result = await db.execute(select(Document).where(Document.id == job.document_id))
@@ -187,6 +206,8 @@ async def _process(
 
     # Update -> PREPROCESSING
     await _update_job_status(db, redis, job, JobStatus.PREPROCESSING)
+    # Kept here because each stage reads the row again, and SQLite returns times without a zone.
+    started_at = job.started_at
 
     # 2. Download file
     storage = await get_storage()
@@ -290,12 +311,13 @@ async def _process(
     if settings.pii_redaction_enabled:
         stored_text = redact_pii(stored_text)
     spans = index_spans(stored_text)
+    index_note = None
     if len(spans) > settings.embedding_max_chunks:
         spans = spans[: settings.embedding_max_chunks]
-        job.stage_detail = (
+        index_note = (
             f"Vector search covers the first {spans[-1][1]:,} of {len(stored_text):,} characters"
         )
-        logger.warning("Job %s: %s", job_id, job.stage_detail)
+        logger.warning("Job %s: %s", job_id, index_note)
     chunks = [stored_text[start:end] for start, end in spans]
     # A job cut off by its timeout is not marked failed: it is run, and paid for, again later.
     # So a wait for the rate limit has to end while there is time left.
@@ -306,7 +328,11 @@ async def _process(
     inputs = [format_piece(title, chunk) for chunk in chunks]
     vectors = await embed_batch(inputs, db=db, deadline=deadline)
 
-    # 9. Store record
+    # 9. Store record. The row stays locked from here to the commit, so a cancel comes either
+    # before the record exists or after the job has finished.
+    await _lock_active_job(db, job)
+    if index_note:
+        job.stage_detail = index_note
     record_id = str(uuid.uuid4())
 
     # Build review reason — may include guardrail findings
@@ -443,8 +469,8 @@ async def _process(
     )
     job.document_type_detected = doc_type
     job.completed_at = now
-    if job.started_at:
-        job.processing_time_ms = int((now - job.started_at).total_seconds() * 1000)
+    if started_at:
+        job.processing_time_ms = int((now - started_at).total_seconds() * 1000)
 
     await db.commit()
 
@@ -515,6 +541,19 @@ async def _process(
     return {"status": job.status, "record_id": record_id, "document_type": doc_type}
 
 
+async def _finished_result(db: AsyncSession, job: Any) -> dict[str, Any]:
+    """What a delivery returns when the job needs no more work."""
+    from app.models.record import ExtractedRecord
+
+    existing = await db.execute(select(ExtractedRecord).where(ExtractedRecord.job_id == job.id))
+    record = existing.scalars().first()
+    return {
+        "status": "duplicate_ignored",
+        "record_id": str(record.id) if record else "",
+        "document_type": job.document_type_detected or "",
+    }
+
+
 def _without_nul(value: Any) -> Any:
     """*value* with NUL characters removed from every string in it, keys included."""
     if isinstance(value, str):
@@ -556,11 +595,20 @@ async def _emit_page_events(
         )
 
 
+async def _lock_active_job(db: AsyncSession, job: Any) -> None:
+    """Read the job row again and lock it until the next commit. Stop if the job is over."""
+    await db.refresh(job, with_for_update=True)
+    if job.status in FINISHED_STATUSES:
+        raise _JobStoppedError(job)
+
+
 async def _update_job_status(
     db: AsyncSession, redis: aioredis.Redis, job: Any, status: JobStatus
 ) -> None:
+    """Commit the start of a stage, then publish it."""
     from worker.events import publish_event
 
+    await _lock_active_job(db, job)
     job.status = status.value
     job.progress_pct = JOB_STATUS_PROGRESS.get(status, 0)
     job.stage_detail = status.value
@@ -568,7 +616,7 @@ async def _update_job_status(
     if status == JobStatus.PREPROCESSING:
         job.started_at = datetime.now(UTC)
 
-    await db.flush()
+    await db.commit()
     await publish_event(
         redis,
         str(job.id),
@@ -593,11 +641,7 @@ async def _fail_job(db: AsyncSession, redis: aioredis.Redis, job_id: str, error:
         )
         job = job_result.scalar_one_or_none()
         if job:
-            if job.status in (
-                JobStatus.COMPLETED.value,
-                JobStatus.NEEDS_REVIEW.value,
-                JobStatus.CANCELLED.value,
-            ):
+            if job.status in FINISHED_STATUSES:
                 return
             job.status = JobStatus.FAILED.value
             job.error_message = error[:500]

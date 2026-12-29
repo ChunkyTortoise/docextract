@@ -21,7 +21,7 @@ from app.schemas.responses import JobResponse, RecordItem, record_item_from_db
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
 
-TERMINAL_STATUSES = {"completed", "failed", "cancelled"}
+TERMINAL_STATUSES = {"completed", "needs_review", "failed", "cancelled"}
 
 
 @router.get("/{job_id}", response_model=JobResponse)
@@ -130,7 +130,11 @@ async def cancel_job(
     if body.get("action") != "cancel":
         raise HTTPException(400, "Only 'cancel' action is supported")
 
-    result = await db.execute(select(ExtractionJob).where(ExtractionJob.id == job_id))
+    # Locked so that the status checked here is still the status when it is overwritten.
+    # The worker holds this lock only for a short write, never during a model call.
+    result = await db.execute(
+        select(ExtractionJob).where(ExtractionJob.id == job_id).with_for_update()
+    )
     job = result.scalar_one_or_none()
     if not job:
         raise HTTPException(404, "Job not found")

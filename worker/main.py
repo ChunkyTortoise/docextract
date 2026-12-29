@@ -79,10 +79,13 @@ async def recover_stale_jobs(redis: aioredis.Redis) -> None:
 
     async with AsyncSessionLocal() as db:
         result = await db.execute(
-            select(ExtractionJob).where(
+            select(ExtractionJob)
+            .where(
                 ExtractionJob.status.in_(IN_FLIGHT_STATUSES),
                 ExtractionJob.started_at < stale_cutoff,
             )
+            # A locked row is being written now, perhaps with the job's final status.
+            .with_for_update(skip_locked=True)
         )
         stale_jobs = list(result.scalars().all())
 

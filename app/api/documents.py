@@ -27,6 +27,7 @@ from app.models.feedback import Feedback
 from app.models.job import ExtractionJob
 from app.models.record import ExtractedRecord
 from app.schemas.responses import UploadResponse
+from app.services.job_lock import job_is_running
 from app.storage.base import StorageBackend
 from app.utils.hashing import hash_file
 from app.utils.mime import detect_mime_type, is_allowed_mime_type
@@ -37,6 +38,7 @@ router = APIRouter(prefix="/documents", tags=["documents"])
 
 # PostgreSQL error code for a row lock that NOWAIT could not take.
 _LOCK_NOT_AVAILABLE = "55P03"
+_BEING_PROCESSED = "Document is being processed. Try again when the job has finished."
 
 # What a caller can put around or between the hex digits of a record id.
 _ID_DECORATIONS = ("urn:uuid:", "-", "{", "}", " ", "\t", "\r", "\n")
@@ -303,8 +305,8 @@ async def _delete_document_rows(db: AsyncSession, document_id: str) -> None:
     corrections and feedback name their record without a foreign key, so they are
     deleted here. eval_log rows lose their job link, and audit_logs are kept.
     """
-    # The worker holds its job row locked from start to commit and shows no
-    # in-progress status until then, so the lock is the only sign that it is running.
+    # The worker locks its job row only while it writes a stage. NOWAIT, so that a delete
+    # that meets such a write answers 409 like one that meets a running model call.
     try:
         jobs = await db.execute(
             select(ExtractionJob.id)
@@ -314,10 +316,13 @@ async def _delete_document_rows(db: AsyncSession, document_id: str) -> None:
     except DBAPIError as exc:
         if getattr(exc.orig, "sqlstate", None) != _LOCK_NOT_AVAILABLE:
             raise
-        raise HTTPException(
-            409, "Document is being processed. Try again when the job has finished."
-        ) from exc
+        raise HTTPException(409, _BEING_PROCESSED) from exc
     job_ids = jobs.scalars().all()
+    # The job lock is what shows that a worker is running. An in-progress status does not:
+    # a worker that died leaves one behind.
+    for job_id in job_ids:
+        if await job_is_running(db, job_id):
+            raise HTTPException(409, _BEING_PROCESSED)
 
     # Locked so that a review in progress finishes before its correction is deleted.
     records = await db.execute(
@@ -370,9 +375,8 @@ async def delete_document(
         raise HTTPException(404, "Document not found") from None
 
     # Locked so that a second delete of the same document waits and then gets 404.
-    # FOR NO KEY UPDATE, because the worker holds FOR KEY SHARE on this row once it
-    # has updated its job twice. FOR UPDATE would wait for that and never reach the
-    # job lock that answers 409.
+    # FOR NO KEY UPDATE, because the worker holds FOR KEY SHARE on this row while it
+    # stores the record. FOR UPDATE would wait for that instead of answering 409.
     result = await db.execute(
         select(Document).where(Document.id == doc_id).with_for_update(key_share=True)
     )

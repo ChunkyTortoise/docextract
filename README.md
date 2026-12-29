@@ -58,7 +58,7 @@ Datasets, dates and methods for each row: [Evidence and limits](docs/evidence-an
 - [`scripts/eval_offline_replay.py`](scripts/eval_offline_replay.py): the no-key replay that CI runs.
 - [`scripts/replay_recorded.py`](scripts/replay_recorded.py): the recorded model answers, replayed through the current code.
 - [`app/services/agentic_rag.py`](app/services/agentic_rag.py): the search agent, with its step limit and optional spend ceiling.
-- [`worker/tasks.py`](worker/tasks.py): the job pipeline, with retries and row locking.
+- [`worker/tasks.py`](worker/tasks.py): the job pipeline, with retries and one lock per job.
 - [`mcp_server.py`](mcp_server.py): two tools for MCP clients, with a guard on which URLs can be fetched.
 
 ## Architecture
