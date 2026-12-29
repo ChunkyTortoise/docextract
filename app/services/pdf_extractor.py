@@ -13,6 +13,12 @@ from app.config import settings
 
 logger = logging.getLogger(__name__)
 
+# A page is a scan with some typed text on it (page number, fax header, stamp)
+# when images cover at least this share of it and it has less typed text than this.
+_SCAN_IMAGE_COVERAGE = 0.5
+_SCAN_MAX_TYPED_CHARS = 300
+_INVISIBLE_TEXT = 3  # PDF text render mode of the hidden layer OCR programs write
+
 
 @dataclass
 class ExtractedContent:
@@ -24,11 +30,28 @@ class ExtractedContent:
     tables: list[dict] = field(default_factory=list)
 
 
+def _is_scan_with_typed_text(page: fitz.Page, typed_text: str) -> bool:
+    """Tell a scan that carries a typed header from a text page that carries an image."""
+    if len("".join(typed_text.split())) >= _SCAN_MAX_TYPED_CHARS:
+        return False
+    boxes = [fitz.Rect(info["bbox"]) for info in page.get_image_info()]
+    if not boxes:
+        return False
+    # Image boxes ignore page rotation, so compare them with the unrotated page.
+    page_box = page.rect * page.derotation_matrix
+    covered = sum((box & page_box).get_area() for box in boxes if box.intersects(page_box))
+    if covered < _SCAN_IMAGE_COVERAGE * page_box.get_area():
+        return False
+    # Hidden text means the scan was already read by an OCR program.
+    return all(span["type"] != _INVISIBLE_TEXT for span in page.get_texttrace())
+
+
 def extract_pdf(data: bytes, deadline: float | None = None) -> ExtractedContent:
     """Extract text and tables from a PDF.
 
     Uses PyMuPDF for text extraction, falls back to pdfplumber for tables.
-    Scanned pages (no text blocks) are rendered to images at 300 DPI for OCR.
+    Scanned pages (no text blocks, or a large image with only a little typed
+    text on it) are rendered to images at 300 DPI for OCR.
 
     Args:
         data: Raw PDF bytes
@@ -63,14 +86,10 @@ def extract_pdf(data: bytes, deadline: float | None = None) -> ExtractedContent:
         page = doc[page_num]
         blocks = page.get_text("blocks")
 
-        if blocks:
-            # Text-native page — extract text from blocks
-            page_text = "\n".join(
-                block[4]
-                for block in blocks
-                if block[6] == 0  # type 0 = text
-            )
-        else:
+        # Text-native page: take the text from the blocks (type 0 = text)
+        page_text = "\n".join(block[4] for block in blocks if block[6] == 0)
+
+        if not blocks or _is_scan_with_typed_text(page, page_text):
             # Scanned page — render to image for OCR. The render budget is
             # checked before allocating the pixmap (lane B B8).
             from app.services.image_extractor import extract_image
@@ -97,7 +116,8 @@ def extract_pdf(data: bytes, deadline: float | None = None) -> ExtractedContent:
             )
             preprocessed = preprocess_image(img_array)
             result = extract_image(preprocessed, engine=settings.ocr_engine)
-            page_text = result.text
+            # Typed text stays in full, so a header can appear twice.
+            page_text = "\n".join(part for part in (page_text, result.text) if part)
 
         page_texts.append(page_text)
 

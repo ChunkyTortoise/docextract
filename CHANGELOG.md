@@ -52,6 +52,11 @@
 
 ### Fixed
 
+- **A scan with a little typed text on it is read.** A typed page number, fax header or stamp on a
+  scanned PDF page made the whole page count as text, so OCR was skipped and the scan was lost. Such
+  a page now goes to OCR and keeps its typed text. A text page with a logo does not go to OCR, and a
+  scan that already has a hidden text layer is not read twice. Documents stored earlier are not
+  changed.
 - **The eval can now report a wrong total and a wrong confidence.** A number up to 1% off earned full
   credit; it now has to match exactly. The calibration report compared the score with itself, so
   its Brier score was always 0; it now uses the confidence the model gave, or says "not available".
