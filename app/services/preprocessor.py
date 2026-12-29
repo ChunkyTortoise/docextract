@@ -102,39 +102,89 @@ def preprocess_image(image: np.ndarray) -> np.ndarray:
 
 
 def _deskew(gray: np.ndarray) -> np.ndarray:
-    """Compute skew angle and rotate to deskew."""
-    if gray.shape[0] < 10 or gray.shape[1] < 10:
-        return gray
+    """Straighten a page that was scanned a few degrees off level.
 
-    # Invert for better line detection (text = white on black)
-    inverted = cv2.bitwise_not(gray)
-
-    # Find non-zero pixels
-    coords: np.ndarray = np.column_stack(np.where(inverted > 0))
-    if len(coords) < 10:
-        return gray
-
-    angle = cv2.minAreaRect(coords)[-1]
-
-    # Normalize angle
-    if angle < -45:
-        angle = 90 + angle
-
-    # Only deskew if angle is significant (>0.5 degrees)
-    if abs(angle) < 0.5:
+    A page is turned only when its rows of text show a clear tilt of 0.5 to 10
+    degrees. Upright, blank and noisy pages come back unchanged. A page lying on its
+    side is not corrected: the tilt of the rows does not say which way is up.
+    """
+    angle = _text_tilt(gray)
+    if abs(angle) < _MIN_TILT:
         return gray
 
     h, w = gray.shape
-    center = (w // 2, h // 2)
-    rotation_matrix = cv2.getRotationMatrix2D(center, angle, 1.0)
-    rotated = cv2.warpAffine(
+    rotation_matrix = cv2.getRotationMatrix2D((w // 2, h // 2), angle, 1.0)
+    return cv2.warpAffine(
         gray,
         rotation_matrix,
         (w, h),
         flags=cv2.INTER_CUBIC,
         borderMode=cv2.BORDER_REPLICATE,
     )
-    return rotated
+
+
+# Tilts are in degrees. _MIN_PEAK was set on generated pages: pages of text peaked at
+# 3.7 times the median score or more, noise and specks at 1.4 times or less.
+_MIN_TILT = 0.5
+_MAX_TILT = 10
+_MIN_LETTERS = 20
+_MIN_PEAK = 2.0
+
+
+def _text_tilt(gray: np.ndarray) -> float:
+    """Angle that levels the rows of text, for getRotationMatrix2D. 0.0 if unclear.
+
+    Tries small angles and keeps the one where rows of letters and the gaps between
+    them stand out most. The smallest box around the ink (cv2.minAreaRect) is not used:
+    it follows the layout of the page, so one page number in a corner can tilt it by
+    28 degrees, and it covers the whole sheet when the paper is not pure white.
+    """
+    h, w = gray.shape
+    if h < 10 or w < 10:
+        return 0.0
+
+    # About one megapixel is enough to see rows, and keeps the cost the same for all.
+    scale = min(1.0, (1_000_000 / (h * w)) ** 0.5)
+    w, h = round(w * scale), round(h * scale)
+    if h < 10 or w < 10:
+        return 0.0
+    small = cv2.resize(gray, (w, h), interpolation=cv2.INTER_AREA)
+
+    # Ink is what differs from the paper around it, so dark paper and shading are fine.
+    difference = cv2.absdiff(small, cv2.medianBlur(small, 31))
+    ink = cv2.threshold(difference, 20, 1, cv2.THRESH_BINARY)[1]
+
+    # Keep shapes the size of a letter or word; drop specks, ruled lines and page edges.
+    _, labels, stats, _ = cv2.connectedComponentsWithStats(ink, connectivity=8)
+    widths, heights, areas = (
+        stats[:, i] for i in (cv2.CC_STAT_WIDTH, cv2.CC_STAT_HEIGHT, cv2.CC_STAT_AREA)
+    )
+    largest = (h * w) ** 0.5 / 8
+    is_letter: np.ndarray = (
+        (widths <= largest) & (heights <= largest) & (heights >= 3) & (areas >= 5)
+    )
+    is_letter[0] = False  # the background
+    if np.count_nonzero(is_letter) < _MIN_LETTERS:
+        return 0.0
+    letters = is_letter[labels].astype(np.uint8)
+
+    # Score upright strips, so that columns with uneven rows do not blur each other.
+    strips = list(range(0, w, 250))
+
+    def row_contrast(angle: float) -> float:
+        matrix = cv2.getRotationMatrix2D((w / 2, h / 2), angle, 1.0)
+        turned = cv2.warpAffine(letters, matrix, (w, h), flags=cv2.INTER_NEAREST)
+        rows = np.add.reduceat(turned, strips, axis=1, dtype=np.float64)
+        return float((np.diff(rows, axis=0) ** 2).sum())
+
+    coarse = [half / 2 for half in range(-2 * _MAX_TILT, 2 * _MAX_TILT + 1)]
+    scores = [row_contrast(angle) for angle in coarse]
+    best = int(np.argmax(scores))
+    if scores[best] < _MIN_PEAK * float(np.median(scores)):
+        return 0.0
+    if best in (0, len(coarse) - 1):
+        return 0.0  # still rising at the limit: the real tilt is larger, or not a tilt
+    return max((coarse[best] + tenth / 10 for tenth in range(-4, 5)), key=row_contrast)
 
 
 def preprocess_bytes(image_bytes: bytes, max_pixels: int | None = None) -> np.ndarray:
