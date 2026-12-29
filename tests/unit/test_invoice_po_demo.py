@@ -161,5 +161,17 @@ def test_page_claims_stay_inside_what_is_known():
     assert "\u2013" not in page and "\u2014" not in page
 
 
+def test_pdf_sentence_follows_the_recorded_run(tmp_path, monkeypatch):
+    report = json.loads(demo.PDF_REPORT.read_text(encoding="utf-8"))
+    expected = f"read {report['correct']} of {report['of']} simple made-up"
+    assert expected in visible(demo.render_page())
+
+    worse = tmp_path / "report.json"
+    worse.write_text(json.dumps({**report, "correct": 2}), encoding="utf-8")
+    monkeypatch.setattr(demo, "PDF_REPORT", worse)
+
+    assert "read 2 of 5 simple made-up" in visible(demo.render_page())
+
+
 def test_page_length_outside_tables_fits_three_minutes():
     assert len(visible(demo.render_page(), tables=False).split()) <= 300

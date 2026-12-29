@@ -13,6 +13,9 @@
   as warnings.
 - **One-page example of the comparison** in `examples/invoice_po/demo.html`, built from the made-up
   documents by `scripts/render_invoice_po_demo.py`.
+- **First live run of the comparison from PDF.** Five made-up pairs in one simple layout all gave
+  the expected result ([results and limits](docs/evidence/invoice-po-pdf-check/README.md)).
+  Accuracy on real invoices is still not measured.
 - **Search measured with Gemini embeddings.** The same 60 questions, asked once with the production
   embedder. Hybrid search found the right document in the first 3 results for 48 of 60, against 45
   with the old index, and returned the text of 6 of 20 late answers, against none

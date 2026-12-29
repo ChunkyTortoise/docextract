@@ -11,6 +11,7 @@ from __future__ import annotations
 import base64
 import json
 import sys
+from datetime import datetime
 from decimal import Decimal
 from html import escape
 from pathlib import Path
@@ -32,6 +33,8 @@ from app.services.invoice_matcher import (  # noqa: E402
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples" / "invoice_po"
 OUTPUT = EXAMPLES / "demo.html"
+PDF_CHECK = EXAMPLES.parents[1] / "docs" / "evidence" / "invoice-po-pdf-check"
+PDF_REPORT = PDF_CHECK / "full" / "report.json"
 
 CENT = Decimal("0.01")
 LABELS = {
@@ -211,6 +214,16 @@ def _unsure() -> str:
     )
 
 
+def _pdf_check() -> str:
+    """The result of the recorded PDF run, whatever it was."""
+    report = json.loads(PDF_REPORT.read_text(encoding="utf-8"))
+    day = datetime.fromisoformat(report["date"])
+    return (
+        f"On {day:%B} {day.day}, {day.year}, a separate test read {report['correct']} of "
+        f"{report['of']} simple made-up invoice and order pairs from PDF correctly."
+    )
+
+
 def render_page() -> str:
     """The whole page. Reads only the committed samples; same input, same bytes."""
     invoice = InvoiceSchema.model_validate_json((EXAMPLES / "invoice.json").read_bytes())
@@ -283,7 +296,8 @@ def render_page() -> str:
             "<li>It never pays or approves anything.</li>",
             "<li>It does not convert units, such as cases into single pieces.</li>",
             "<li>Its accuracy has not been measured on real invoices or PDFs.</li>",
-            "<li>This page starts from typed-in data. It does not show a PDF being read.</li>",
+            "<li>This page starts from typed-in data. It does not show a PDF being read. "
+            f"{escape(_pdf_check())}</li>",
             "</ul>",
             "<h2>Try it on your own paperwork</h2>",
             "<p>Send five past invoices and their orders. I will show you what it read "
