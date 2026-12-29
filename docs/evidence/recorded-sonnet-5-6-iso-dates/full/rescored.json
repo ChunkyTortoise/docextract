@@ -1,0 +1,34 @@
+{
+  "model": "claude-sonnet-5-6",
+  "case_count": 72,
+  "field_score_when_run": 0.9308,
+  "field_score_all_attempts": 0.9308,
+  "changed_cases": [],
+  "critical_fields_exact": 145,
+  "critical_fields": 155,
+  "cases_with_reported_confidence": 72,
+  "brier_score": 0.0377,
+  "calibration": [
+    {
+      "bin_lower": 0.0,
+      "bin_upper": 0.2,
+      "avg_confidence": 0.0,
+      "avg_accuracy": 1.0,
+      "count": 2
+    },
+    {
+      "bin_lower": 0.2,
+      "bin_upper": 0.4,
+      "avg_confidence": 0.325,
+      "avg_accuracy": 0.4375,
+      "count": 2
+    },
+    {
+      "bin_lower": 0.8,
+      "bin_upper": 1.0,
+      "avg_confidence": 0.9582,
+      "avg_accuracy": 0.9387,
+      "count": 68
+    }
+  ]
+}

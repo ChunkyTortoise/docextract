@@ -37,7 +37,7 @@ REPO = Path(__file__).resolve().parents[1]
 if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 
-from autoresearch.eval import score_extraction, score_fields  # noqa: E402
+from autoresearch.eval import critical_exact, score_extraction, score_fields  # noqa: E402
 
 DATASET = REPO / "autoresearch" / "eval_dataset_72.json"
 FIXTURE_DIR = REPO / "autoresearch" / "golden_responses"
@@ -90,6 +90,9 @@ def score_fixtures() -> tuple[list[dict], list[str], int]:
                 "weight": case["weight"],
                 "score": score_extraction(parsed, case["expected"], case["critical_fields"]),
                 "fields": _field_rows(parsed, case["expected"], case["critical_fields"]),
+                "critical_exact": critical_exact(
+                    score_fields(parsed, case["expected"], case["critical_fields"])
+                ),
             }
         )
     return rows, pending, len(dataset)
@@ -112,6 +115,8 @@ def build_summary(rows: list[dict], pending: list[str], corpus_cases: int, floor
         "field_acc_combined": round(_weighted(rows), 4),
         "field_acc_golden": round(_weighted(golden), 4),
         "field_acc_adversarial": round(_weighted(adv), 4),
+        "critical_fields_exact": sum(r["critical_exact"][0] for r in rows),
+        "critical_fields": sum(r["critical_exact"][1] for r in rows),
         "baseline_score": baseline_score,
         "floor": floor,
         "per_doc_type": {
@@ -178,7 +183,7 @@ def render_doc(rows: list[dict], summary: dict) -> str:
         "Scope: a regression test for the scorer, on the files in `autoresearch/golden_responses/`, scored",
         "against the expected values in `autoresearch/eval_dataset_72.json` with",
         "`autoresearch.eval.score_extraction` (critical fields count 2x, partial credit for near",
-        "matches). No model is called, so this is not a live-model grade and not a",
+        "text matches, none for a wrong number). No model is called, so this is not a live-model grade and not a",
         "held-out estimate. What is and is not known about where the fixture files came from is in",
         "[eval-boundary.md](eval-boundary.md#fixture-provenance).",
         "",
@@ -190,6 +195,8 @@ def render_doc(rows: list[dict], summary: dict) -> str:
         f"| Combined weighted score | {summary['field_acc_combined']:.4f} |",
         f"| Golden split | {summary['field_acc_golden']:.4f} |",
         f"| Adversarial split | {summary['field_acc_adversarial']:.4f} |",
+        f"| Critical fields exactly right, no partial credit "
+        f"| {summary['critical_fields_exact']} of {summary['critical_fields']} |",
         f"| `autoresearch/baseline.json` overall_score | {summary['baseline_score']} |",
         f"| Floor (default `--floor`) | {summary['floor']} |",
         "",
@@ -197,7 +204,8 @@ def render_doc(rows: list[dict], summary: dict) -> str:
         "scorer did: a missing or extra list row, an unexpected field, and a value where null was",
         "expected now earn nothing. The score was 0.9551 until 2026-12-24, when the answer key was",
         "corrected ([changes](evidence/2026-12-24-answer-key/README.md)): the files leave out or alter",
-        "values that the documents print.",
+        "values that the documents print. It was 0.8652 until 2026-12-28, when a number that is up to",
+        "1% off stopped earning credit: `receipt_01` has a subtotal one cent off.",
         "",
         "## Per document type",
         "",

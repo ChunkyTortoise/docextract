@@ -79,8 +79,8 @@ class TestScoreScalar:
     def test_exact_numeric_match(self):
         assert _score_scalar(1080.0, 1080.0) == 1.0
 
-    def test_numeric_within_1_percent(self):
-        assert _score_scalar(1079.5, 1080.0) == 1.0
+    def test_numeric_within_1_percent_is_still_wrong(self):
+        assert _score_scalar(1079.5, 1080.0) == 0.0
 
     def test_numeric_beyond_1_percent(self):
         assert _score_scalar(900.0, 1080.0) == 0.0

@@ -126,19 +126,19 @@ class TestBrierScore:
         ]
         assert brier_score(results) == pytest.approx(0.04, abs=1e-10)
 
-    def test_no_confidence_returns_zero(self) -> None:
-        """Cases without confidence should return 0.0."""
+    def test_no_confidence_is_not_a_score(self) -> None:
+        """Zero means perfect, so cases without a confidence give None."""
         from autoresearch.eval import CaseResult, brier_score
 
         results = [
-            CaseResult("a", "invoice", 0.9, 1.0, 1.0, 0, True, confidence=0.0),
+            CaseResult("a", "invoice", 0.9, 1.0, 1.0, 0, True),
         ]
-        assert brier_score(results) == 0.0
+        assert brier_score(results) is None
 
     def test_empty_results(self) -> None:
         from autoresearch.eval import brier_score
 
-        assert brier_score([]) == 0.0
+        assert brier_score([]) is None
 
 
 # ---------------------------------------------------------------------------
@@ -169,7 +169,7 @@ class TestCalibrationCurve:
     def test_no_confidence(self) -> None:
         from autoresearch.eval import CaseResult, calibration_curve
 
-        results = [CaseResult("a", "invoice", 0.9, 1.0, 1.0, 0, True, confidence=0.0)]
+        results = [CaseResult("a", "invoice", 0.9, 1.0, 1.0, 0, True)]
         assert calibration_curve(results) == []
 
 

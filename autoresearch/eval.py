@@ -72,6 +72,14 @@ def _is_blank(value: Any) -> bool:
     return False
 
 
+def _same_number(extracted: Any, expected: float) -> bool:
+    """True when the two numbers are equal, apart from what float arithmetic adds."""
+    try:
+        return abs(float(extracted) - expected) < 1e-6
+    except (TypeError, ValueError, OverflowError):
+        return False
+
+
 def _score_scalar(extracted: Any, expected: Any) -> float:
     """Score a single non-list field."""
     if expected is None:
@@ -80,15 +88,9 @@ def _score_scalar(extracted: Any, expected: Any) -> float:
     if extracted is None:
         return 0.0  # null when expected
 
-    # Numeric comparison
+    # A number is right or wrong: a total that is 1% off is a wrong total.
     if isinstance(expected, int | float):
-        try:
-            ext_val = float(extracted)
-            if expected == 0:
-                return 1.0 if ext_val == 0 else 0.0
-            return 1.0 if abs(ext_val - expected) / abs(expected) <= 0.01 else 0.0
-        except (TypeError, ValueError):
-            return 0.0
+        return 1.0 if _same_number(extracted, expected) else 0.0
 
     # String comparison
     return _string_similarity(str(extracted).strip(), str(expected).strip())
@@ -200,6 +202,12 @@ def score_fields(
     return fields
 
 
+def critical_exact(fields: list[FieldScore]) -> tuple[int, int]:
+    """(critical fields that are exactly right, critical fields). No partial credit."""
+    critical = [f for f in fields if f.weight > 1.0]
+    return sum(f.score == 1.0 for f in critical), len(critical)
+
+
 def score_extraction(
     extracted: dict[str, Any], expected: dict[str, Any], critical_fields: list[str]
 ) -> float:
@@ -238,10 +246,12 @@ class CaseResult:
     completeness: float
     hallucination_count: int
     format_valid: bool
-    confidence: float = 0.0  # model-reported confidence (0.0-1.0)
+    confidence: float | None = None  # reported by the model (0.0-1.0); None when it gave none
     model: str = ""  # model used for extraction
     input_tokens: int = 0
     output_tokens: int = 0
+    critical_exact: int = 0  # critical fields exactly right
+    critical_total: int = 0
 
 
 # ---------------------------------------------------------------------------
@@ -312,16 +322,21 @@ def validate_response_format(extracted: dict[str, Any], doc_type: str) -> bool:
 # ---------------------------------------------------------------------------
 
 
-def brier_score(case_results: list[CaseResult]) -> float:
+def reported_confidence(value: Any) -> float | None:
+    """The value as a confidence, or None when it is not a number from 0 to 1."""
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        return None
+    return float(value) if 0.0 <= value <= 1.0 else None
+
+
+def brier_score(case_results: list[CaseResult]) -> float | None:
     """Compute Brier score: mean((confidence - actual_accuracy)^2).
 
     Lower is better. 0.0 = perfect calibration. Max = 1.0.
-    If no confidence values are set, returns 0.0.
+    Cases with no reported confidence are left out. None when no case has one.
     """
-    scored = [r for r in case_results if r.confidence > 0.0]
-    if not scored:
-        return 0.0
-    return sum((r.confidence - r.score) ** 2 for r in scored) / len(scored)
+    gaps = [r.confidence - r.score for r in case_results if r.confidence is not None]
+    return sum(gap**2 for gap in gaps) / len(gaps) if gaps else None
 
 
 def calibration_curve(
@@ -332,7 +347,7 @@ def calibration_curve(
 
     Returns list of dicts with keys: bin_lower, bin_upper, avg_confidence, avg_accuracy, count.
     """
-    scored = [r for r in case_results if r.confidence > 0.0]
+    scored = [(r.confidence, r.score) for r in case_results if r.confidence is not None]
     if not scored:
         return []
 
@@ -343,17 +358,17 @@ def calibration_curve(
         lower = i * bin_width
         upper = (i + 1) * bin_width
         in_bin = [
-            r
-            for r in scored
-            if lower <= r.confidence < upper or (i == n_bins - 1 and r.confidence == 1.0)
+            (confidence, score)
+            for confidence, score in scored
+            if lower <= confidence < upper or (i == n_bins - 1 and confidence == 1.0)
         ]
         if in_bin:
             bins.append(
                 {
                     "bin_lower": round(lower, 2),
                     "bin_upper": round(upper, 2),
-                    "avg_confidence": round(sum(r.confidence for r in in_bin) / len(in_bin), 4),
-                    "avg_accuracy": round(sum(r.score for r in in_bin) / len(in_bin), 4),
+                    "avg_confidence": round(sum(c for c, _ in in_bin) / len(in_bin), 4),
+                    "avg_accuracy": round(sum(s for _, s in in_bin) / len(in_bin), 4),
                     "count": len(in_bin),
                 }
             )
@@ -383,7 +398,7 @@ def model_comparison_table(case_results: list[CaseResult]) -> list[dict[str, Any
     for (model, doc_type), results in sorted(buckets.items()):
         n = len(results)
         avg_score = sum(r.score for r in results) / n
-        avg_conf = sum(r.confidence for r in results) / n
+        confidences = [r.confidence for r in results if r.confidence is not None]
         avg_in = sum(r.input_tokens for r in results) / n
         avg_out = sum(r.output_tokens for r in results) / n
 
@@ -399,7 +414,9 @@ def model_comparison_table(case_results: list[CaseResult]) -> list[dict[str, Any
                 "doc_type": doc_type,
                 "count": n,
                 "accuracy": round(avg_score, 4),
-                "avg_confidence": round(avg_conf, 4),
+                "avg_confidence": round(sum(confidences) / len(confidences), 4)
+                if confidences
+                else None,
                 "avg_input_tokens": round(avg_in),
                 "avg_output_tokens": round(avg_out),
                 "est_cost_usd": est_cost,
@@ -479,6 +496,9 @@ async def run_eval(
                 extracted = result.data
 
         score = score_extraction(extracted, case["expected"], case["critical_fields"])
+        exact, critical = critical_exact(
+            score_fields(extracted, case["expected"], case["critical_fields"])
+        )
         completeness = score_completeness(extracted, case["expected"])
         hallucinations = detect_hallucinations(extracted, case["expected"], case["input_text"])
         format_valid = validate_response_format(extracted, case["doc_type"])
@@ -487,14 +507,18 @@ async def run_eval(
         model_name = ""
         input_tokens = 0
         output_tokens = 0
-        confidence = score  # default: use accuracy as confidence proxy
+        confidence = None
 
         if golden:
-            model_name = fixture.get("model", "") if fixture else ""
+            model_name = fixture.get("model", "")
+            confidence = reported_confidence(fixture.get("confidence"))
         elif not dry_run:
             model_name = getattr(result, "model", "")
             input_tokens = getattr(result, "input_tokens", 0)
             output_tokens = getattr(result, "output_tokens", 0)
+            # A failed extraction has no response, and its confidence is a placeholder.
+            if result.raw_response:
+                confidence = reported_confidence(result.confidence)
 
         cr = CaseResult(
             case_id=case["id"],
@@ -508,6 +532,8 @@ async def run_eval(
             model=model_name,
             input_tokens=input_tokens,
             output_tokens=output_tokens,
+            critical_exact=exact,
+            critical_total=critical,
         )
         return score, case.get("weight", 1.0), cr
 
