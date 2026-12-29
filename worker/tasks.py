@@ -45,6 +45,10 @@ class _JobStoppedError(Exception):
         self.job = job
 
 
+class _NoJobLockError(Exception):
+    """This delivery could not get the job's lock, so it did not touch the job."""
+
+
 def _page_cut_notes(metadata: dict[str, Any]) -> list[str]:
     """Say how many pages the parser read, when that is not all of them."""
     if not metadata.get("truncated"):
@@ -82,7 +86,10 @@ async def process_document(ctx: dict[str, Any], job_id: str) -> dict[str, Any]:
     async with AsyncSessionLocal() as db:
         lock = JobLock(db, job_id)
         try:
-            await lock.acquire()
+            try:
+                await lock.acquire()
+            except Exception as e:
+                raise _NoJobLockError from e
             result = await _process(db, redis, job_id, start)
             _finish_task_span(span, start, status=result.get("status", "completed"), result=result)
             return result
@@ -93,6 +100,17 @@ async def process_document(ctx: dict[str, Any], job_id: str) -> dict[str, Any]:
                 result["status"] = JobStatus.CANCELLED.value
             _finish_task_span(span, start, status=result["status"], result=result)
             return result
+        except _NoJobLockError as e:
+            # Another worker may be running this job, so its status is not ours to change. If none
+            # is, the job stays as it was and recover_stale_jobs finds it.
+            cause = e.__cause__ or e
+            attempt = ctx.get("job_try", 1)
+            logger.warning("No lock for job %s on try %s: %r", job_id, attempt, cause)
+            if attempt < EXTRACTION_MAX_TRIES:
+                _finish_task_span(span, start, status="retrying", error=str(cause))
+                raise Retry(defer=attempt) from cause
+            _finish_task_span(span, start, status="no_lock", error=str(cause))
+            raise cause from None
         except tuple(TRANSIENT_ERRORS) as e:
             logger.warning("Transient error processing job %s: %s", job_id, e)
             attempt = ctx.get("job_try", 1)

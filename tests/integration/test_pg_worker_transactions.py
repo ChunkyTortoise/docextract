@@ -12,7 +12,9 @@ import uuid
 from unittest.mock import AsyncMock
 
 import pytest
+from arq import Retry
 from sqlalchemy import text
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
 from app.schemas.events import JobStatus
@@ -29,6 +31,8 @@ from tests.integration.test_pg_document_delete import (  # noqa: F401  (fixtures
     pytestmark,
     storage,
 )
+
+EXTRACTION_MAX_TRIES = 3
 
 # Longer than any route needs, far shorter than a wait for a model call to end.
 PROMPT = 5
@@ -56,8 +60,9 @@ def pipeline(engine, storage, test_redis, monkeypatch):  # noqa: F811
     monkeypatch.setattr("app.services.claude_extractor.extract", extract)
     process_document = importlib.import_module("worker.tasks").process_document
 
-    def deliver(ids: dict) -> asyncio.Task:
-        return asyncio.create_task(process_document({"redis": test_redis}, str(ids["job"])))
+    def deliver(ids: dict, job_try: int = 1) -> asyncio.Task:
+        ctx = {"redis": test_redis, "job_try": job_try}
+        return asyncio.create_task(process_document(ctx, str(ids["job"])))
 
     return extract, deliver
 
@@ -256,6 +261,44 @@ async def test_a_delivery_stopped_while_it_waits_leaves_no_lock(engine, storage,
     third = await asyncio.wait_for(deliver(ids), timeout=10)
     assert third["status"] == "duplicate_ignored"
     assert extract.calls == 1
+
+
+@pytest.mark.parametrize("ending", ["pg_cancel_backend", "pg_terminate_backend"])
+@pytest.mark.parametrize(("job_try", "outcome"), [(1, Retry), (EXTRACTION_MAX_TRIES, DBAPIError)])
+async def test_a_delivery_that_never_got_the_lock_leaves_the_job_alone(
+    engine, storage, pipeline, monkeypatch, job_try, outcome, ending  # noqa: F811
+):
+    """The server ends the wait: a statement or lock timeout, or a dropped connection."""
+    published = []
+
+    async def record_event(redis, job_id, event):
+        published.append(event["status"])
+
+    monkeypatch.setattr(importlib.import_module("worker.events"), "publish_event", record_event)
+    extract, deliver = pipeline
+    ids = await _upload(engine, storage)
+    row = "SELECT status, error_message FROM extraction_jobs WHERE id = :job"
+    first = deliver(ids)
+    await _reach(extract)
+    second = deliver(ids, job_try)
+    try:
+        await _until_waiting_on_a_lock(engine)
+        ended = await _sql(
+            engine, f"SELECT {ending}(pid) FROM pg_locks WHERE locktype = 'advisory' AND NOT granted"
+        )
+        assert ended == [(True,)]
+        await asyncio.wait({second}, timeout=10)
+        during = await _sql(engine, row, job=ids["job"])
+    finally:
+        (result, late) = await _finish(extract, first, second)
+
+    assert during == [("extracting_data", None)]
+    assert isinstance(late, outcome), late
+    assert result["status"] == "needs_review", result
+    assert await _sql(engine, row, job=ids["job"]) == [("needs_review", None)]
+    assert "failed" not in published
+    assert extract.calls == 1
+    assert await _records(engine, ids) == 1
 
 
 async def test_lost_connection_then_redelivery_gives_one_record(engine, storage, pipeline):  # noqa: F811

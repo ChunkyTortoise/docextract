@@ -105,8 +105,9 @@ class TestProcessDocumentTopLevel:
                     fail.assert_not_awaited()
 
     @pytest.mark.asyncio
-    async def test_job_does_not_run_without_its_lock(self, job_id, mock_redis):
-        """A lock that cannot be taken is a reason to retry, not to go on unprotected."""
+    @pytest.mark.parametrize(("job_try", "outcome"), [(1, Retry), (3, ConnectionError)])
+    async def test_job_does_not_run_without_its_lock(self, job_id, mock_redis, job_try, outcome):
+        """Another worker may hold the lock, so its job is neither run nor marked failed here."""
         from worker.tasks import process_document
 
         db = AsyncMock()
@@ -116,10 +117,14 @@ class TestProcessDocumentTopLevel:
         with patch("worker.tasks.AsyncSessionLocal") as session:
             session.return_value.__aenter__ = AsyncMock(return_value=db)
             session.return_value.__aexit__ = AsyncMock(return_value=False)
-            with patch("worker.tasks._process", new_callable=AsyncMock) as process:
-                with pytest.raises(Retry):
-                    await process_document({"redis": mock_redis, "job_try": 1}, job_id)
+            with (
+                patch("worker.tasks._process", new_callable=AsyncMock) as process,
+                patch("worker.tasks._fail_job", new_callable=AsyncMock) as fail,
+                pytest.raises(outcome),
+            ):
+                await process_document({"redis": mock_redis, "job_try": job_try}, job_id)
         process.assert_not_awaited()
+        fail.assert_not_awaited()
 
     @pytest.mark.asyncio
     async def test_permanent_error_returns_failed(self, job_id, mock_redis):
