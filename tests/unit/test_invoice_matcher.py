@@ -766,3 +766,38 @@ def test_extra_is_capped_at_a_printed_total_with_a_rounded_price():
 
     assert statuses(result) == [Status.PRICE_AND_QUANTITY]
     assert result.extra_billed == Decimal("15.00")
+
+
+HAT = {"sku": "MISC", "desc": "Red hat", "qty": 5}
+PIPE = {"sku": "MISC", "desc": "Copper pipe", "qty": 5}
+
+
+@pytest.mark.parametrize(
+    ("invoiced", "ordered"),
+    [
+        ([HAT, PIPE], [HAT]),
+        ([HAT], [HAT, PIPE]),
+        # Each invoice line adds detail to the other, but only one of them fits the order.
+        (
+            [{**HAT, "desc": "Hat"}, {**HAT, "desc": "Hat, wool"}],
+            [{**HAT, "desc": "Hat, cotton"}],
+        ),
+        # Codes 1.5 and 15 share a key, but may be different items.
+        ([{**HAT, "sku": "A1.5"}, {**HAT, "sku": "A15"}], [{**HAT, "sku": "A1.5"}]),
+    ],
+    ids=["two items billed", "two items ordered", "one description fits", "codes differ"],
+)
+def test_one_code_for_two_items_is_checked_in_any_line_order(invoiced, ordered):
+    for invoice_lines in (invoiced, invoiced[::-1]):
+        for order_lines in (ordered, ordered[::-1]):
+            result = run([item(**i) for i in invoice_lines], [item(**o) for o in order_lines])
+
+            assert statuses(result) == [Status.CHECK]
+            assert result.extra_billed == Decimal("0.00")
+
+
+def test_more_detail_on_a_repeated_line_keeps_the_extra_amount():
+    result = run([item(**HAT), item(**{**HAT, "desc": "Red hat, wool"})], [item(**HAT)])
+
+    assert statuses(result) == [Status.QUANTITY]
+    assert result.extra_billed == Decimal("50.00")

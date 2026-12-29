@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import csv
 import io
+import itertools
 import re
 from collections import Counter
 from collections.abc import Iterable
@@ -49,6 +50,15 @@ class _Line:
     unit_price: Decimal | None
     amount: Decimal | None = None
     problems: list[str] = field(default_factory=list)
+    skus: list[str] = field(default_factory=list)  # every code and description added together
+    descriptions: list[str] = field(default_factory=list)
+
+    @property
+    def one_item(self) -> bool:
+        """False when the lines added together may be different items."""
+        return len({_written_code(sku) for sku in self.skus}) <= 1 and not any(
+            _descriptions_conflict(a, b) for a, b in itertools.combinations(self.descriptions, 2)
+        )
 
     @property
     def sku_key(self) -> str:
@@ -228,6 +238,8 @@ def _group(items: Iterable[LineItem]) -> list[_Line]:
                     sum(known_amounts, Decimal(0)) if len(known_amounts) == len(members) else None
                 ),
                 problems=problems,
+                skus=list(dict.fromkeys(m.sku for m in members if m.sku)),
+                descriptions=list(dict.fromkeys(m.description for m in members if m.description)),
             )
         )
     return lines
@@ -288,16 +300,25 @@ def _amount_text(line: _Line, *, on_order: bool) -> str:
 
 def _compare_pair(inv: _Line, po: _Line, matched_by: str, tolerance: Decimal) -> LineComparison:
     notes = [f"invoice {p}" for p in inv.problems] + [f"order {p}" for p in po.problems]
-    undecided = False
+    # One code for several items: which of them a difference belongs to is not known.
+    undecided = not (inv.one_item and po.one_item)
     if matched_by == "sku":
         if _written_code(inv.sku) != _written_code(po.sku):
             undecided = True
             notes.append(f"item codes are written differently: {inv.sku!r} and {po.sku!r}")
-        if _descriptions_conflict(inv.description, po.description):
+        conflict = next(
+            (
+                (ours, theirs)
+                for ours, theirs in itertools.product(inv.descriptions, po.descriptions)
+                if _descriptions_conflict(ours, theirs)
+            ),
+            None,
+        )
+        if conflict:
             undecided = True
             notes.append(
                 "same item code, but the descriptions may name different items: "
-                f"{inv.description!r} and {po.description!r}"
+                f"{conflict[0]!r} and {conflict[1]!r}"
             )
 
     price_differs = quantity_differs = False
