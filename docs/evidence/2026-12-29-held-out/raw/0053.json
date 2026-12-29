@@ -1,0 +1,64 @@
+{
+ "call": 53,
+ "case_id": "cord-v2-test-018",
+ "sent_at": "2026-12-29T20:57:20.277344+00:00",
+ "request_body": {
+  "max_tokens": 256,
+  "messages": [
+   {
+    "role": "user",
+    "content": "Analyze this document and classify it into one of these types:\n- invoice: A bill from a vendor requesting payment\n- purchase_order: A buyer's order requesting goods/services\n- receipt: Proof of purchase/payment\n- bank_statement: Bank account transaction history\n- identity_document: Passport, driver's license, national ID\n- medical_record: Patient health record, visit notes, prescriptions\n- unknown: Cannot determine type\n\nDocument text (first 2000 chars):\nPropolis Cair 4\n166000\n186000\nTofal Sub\n146000\n156000\nRp.0 Kembalian\na\n\nRespond with JSON matching the schema.\n"
+   }
+  ],
+  "model": "claude-haiku-4-5-20251001",
+  "tool_choice": {
+   "type": "tool",
+   "name": "classify_document"
+  },
+  "tools": [
+   {
+    "name": "classify_document",
+    "description": "Classify a document into one of the supported types",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "document_type": {
+       "type": "string",
+       "enum": [
+        "invoice",
+        "purchase_order",
+        "receipt",
+        "bank_statement",
+        "identity_document",
+        "medical_record",
+        "unknown"
+       ],
+       "description": "The type of document"
+      },
+      "confidence": {
+       "type": "number",
+       "minimum": 0.0,
+       "maximum": 1.0,
+       "description": "Confidence score 0-1"
+      },
+      "reasoning": {
+       "type": "string",
+       "description": "Brief reasoning for the classification"
+      }
+     },
+     "required": [
+      "document_type",
+      "confidence",
+      "reasoning"
+     ]
+    }
+   }
+  ]
+ },
+ "counted_usd": "0.001762",
+ "measured_usd": "0.001762",
+ "status": 200,
+ "request_id": "req_011CiWgkfLDpACSaryXGTpHS",
+ "response_body": "{\"model\":\"claude-haiku-4-5-20251001\",\"id\":\"msg_011CiWgkfWPZLf6si3YLnozt\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_013vaGrBUEwNp7WjJQVv1uXq\",\"name\":\"classify_document\",\"input\":{\"document_type\":\"receipt\",\"confidence\":0.72,\"reasoning\":\"The document appears to be a receipt or point-of-sale transaction record. It contains item names (Propolis Cair 4, Tofal Sub), prices in Indonesian Rupiah (Rp.), and shows a \\\"Kembalian\\\" (change/balance) amount of Rp.0, which is typical of a retail receipt indicating payment was exact. The format and content suggest this is proof of purchase rather than an invoice or purchase order.\"},\"caller\":{\"type\":\"direct\"}}],\"container\":null,\"stop_reason\":\"tool_use\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":922,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":168,\"service_tier\":\"standard\",\"inference_geo\":\"not_available\",\"speed\":\"standard\"},\"diagnostics\":null}",
+ "received_at": "2026-12-29T20:57:22.237112+00:00"
+}

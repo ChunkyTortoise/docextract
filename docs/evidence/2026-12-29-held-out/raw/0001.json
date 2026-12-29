@@ -1,0 +1,64 @@
+{
+ "call": 1,
+ "case_id": "vrdu-e35e4852-2bb2-3d9f-5201-52b5cf13ff96",
+ "sent_at": "2026-12-29T20:44:47.318613+00:00",
+ "request_body": {
+  "max_tokens": 256,
+  "messages": [
+   {
+    "role": "user",
+    "content": "Analyze this document and classify it into one of these types:\n- invoice: A bill from a vendor requesting payment\n- purchase_order: A buyer's order requesting goods/services\n- receipt: Proof of purchase/payment\n- bank_statement: Bank account transaction history\n- identity_document: Passport, driver's license, national ID\n- medical_record: Patient health record, visit notes, prescriptions\n- unknown: Cannot determine type\n\nDocument text (first 2000 chars):\nAdvertiser\n\nProduct\nEstimate Number\n5729\n4.28-5.4\n\nOrder Flight\n\nOrder #\n297465\n\n04/28/20 - 05/04/20\n\nFriends of Sheila Dixon\n\nScreen Strategies Media\n\nProperty\n\nSales Region\nSales Office\nAccount Executive\n\nLocal Baltimore\nLocal\n\nJennifer Haigley\n\nBilling Calendar\nBilling Type\n\nBroadcast\nCash\n\n11150 Fairfax Blvd Ste 505\nFairfax, VA  22030-5066\nUS\n\nBilling Address:\nWJZ-TV\n\nInvoice #\nInvoice Date\nInvoice Month\nMay 2020\n05/10/20\n250020137\n\nInvoice Period\n04/27/20 - 05/04/20\n\nP.O. Box 32060\nNew York, NY  10087-2060\nMain:   (410) 578-7570\nBilling: (410) 578-7530\n\nRemit Address:\n\nWJZ-TV\n\nINVOICE\n\nAlt Order #\n\nSpecial Handling\n\nAttention: Accounts Payable\n\nAgency Code\nAdvertiser Code\nProduct 1/2\n\n1\nPage\n4\nof\n\nAgency Ref\nAdvertiser Ref\n511954\n102237\n\nDeal #\n\nPO Box 19985\n\nBaltimore, MD  21211\nUS\n\nTime\nDescription\nChannel\nLine \nReconciliation\nRef #\nAd-ID\nRate\nDay\nDate\nAir Time\nLength\n\n1\nLocal News 6a-630a\n\nLevel 3 - Immediately Preemptable\n\n6:00 AM-6:30 AM\nWJZ\n\n04/27/20\n05/03/20\n-1-1---\n2x\nto\n\n:30\n$400.00\n04/28/20\n6:15 AM\nMM20MDSC01H\nTu\n1\nWJZ\n\n:30\n$400.00\n04/30/20\n6:15 AM\nMM20MDSC01H\nTh\n2\nWJZ\n\n2\nLocal News 630a-7a\n\nLevel 3 - Immediately Preemptable\n\n6:30 AM-7:00 AM\nWJZ\n\n04/27/20\n05/03/20\n--1-1--\n2x\nto\n\n:30\n$400.00\n04/29/20\n6:52 AM\nMM20MDSC01H\nW\n1\nWJZ\n\n:30\n$400.00\n05/01/20\n6:58 AM\nMM20MDSC01H\nF\n2\nWJZ\n\n3\nCBS This Morning\n\nLevel 3 - Immediately Preemptable\n\n7:00 AM-8:00 AM\nWJZ\n\n04/27/20\n05/03/20\n---1---\n1x\nto\n\n:30\n$450.00\n04/30/20\n7:41 AM\nMM20MDSC01H\nTh\n1\nWJZ\n\n05/04/20\n05/10/20\n1------\n1x\nto\n\n:30\n$450.00\n05/04/20\n7:26 AM\nMM20MDSC01H\nM\n2\nWJZ\n\n4\nCBS This Morning\n\nLevel 3 - Immediately Preemptable\n\n8:00 AM-9:00 AM\nWJZ\n\n04/27/20\n05/03/20\n-1--1--\n2x\nto\n\n:30\n$350.00\n04/28/20\n8:48 AM\nMM20MDSC01H\nTu\n1\nWJZ\n\n:30\n$350.00\n05/01/20\n8:14 AM\nMM20MDSC01H\nF\n2\nWJZ\n\n5\nM-F 9a-10a\n\nLevel 3 - Immediately Preemptable\n\n9a-10a\nWJZ\n\n04/27/20\n05/03/20\n--1----\n1x\nto\n\n:30\n$500.00\n04/29/20\n9:27 AM\nMM20MDSC01H\nW\n1\nWJZ\n\n05/04/20\n05/10/20\n1------\n1x\nto\n\n:30\n$500.00\n05/04/20\n9:32 AM\nMM20MDSC01H\nM\n2\nWJZ\n\n6\nLocal\n\nRespond with JSON matching the schema.\n"
+   }
+  ],
+  "model": "claude-haiku-4-5-20251001",
+  "tool_choice": {
+   "type": "tool",
+   "name": "classify_document"
+  },
+  "tools": [
+   {
+    "name": "classify_document",
+    "description": "Classify a document into one of the supported types",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "document_type": {
+       "type": "string",
+       "enum": [
+        "invoice",
+        "purchase_order",
+        "receipt",
+        "bank_statement",
+        "identity_document",
+        "medical_record",
+        "unknown"
+       ],
+       "description": "The type of document"
+      },
+      "confidence": {
+       "type": "number",
+       "minimum": 0.0,
+       "maximum": 1.0,
+       "description": "Confidence score 0-1"
+      },
+      "reasoning": {
+       "type": "string",
+       "description": "Brief reasoning for the classification"
+      }
+     },
+     "required": [
+      "document_type",
+      "confidence",
+      "reasoning"
+     ]
+    }
+   }
+  ]
+ },
+ "counted_usd": "0.002779",
+ "measured_usd": "0.002779",
+ "status": 200,
+ "request_id": "req_011CiWfoAAFz6ykzmUxTJSU4",
+ "response_body": "{\"model\":\"claude-haiku-4-5-20251001\",\"id\":\"msg_011CiWfoAQ9Hkym5a6LDdAg9\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01Nq3mvh4UDP4d95kGvMS5PQ\",\"name\":\"classify_document\",\"input\":{\"document_type\":\"invoice\",\"confidence\":0.95,\"reasoning\":\"This document is clearly labeled as an \\\"INVOICE\\\" with Invoice #250020137 dated 05/10/20. It contains typical invoice elements including: invoice number, invoice date, billing period, advertiser (Friends of Sheila Dixon), vendor (WJZ-TV), detailed line items for broadcast advertising services with dates, times, air lengths, rates, and charges. It includes remit address and accounts payable instructions, which are standard invoice components requesting payment for services rendered.\"},\"caller\":{\"type\":\"direct\"}}],\"container\":null,\"stop_reason\":\"tool_use\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":1924,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":171,\"service_tier\":\"standard\",\"inference_geo\":\"not_available\",\"speed\":\"standard\"},\"diagnostics\":null}",
+ "received_at": "2026-12-29T20:44:49.468334+00:00"
+}

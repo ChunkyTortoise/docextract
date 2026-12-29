@@ -1,0 +1,64 @@
+{
+ "call": 6,
+ "case_id": "vrdu-1d216cea-0c6e-d344-1d03-b39f9184ac43",
+ "sent_at": "2026-12-29T20:47:11.566676+00:00",
+ "request_body": {
+  "max_tokens": 256,
+  "messages": [
+   {
+    "role": "user",
+    "content": "Analyze this document and classify it into one of these types:\n- invoice: A bill from a vendor requesting payment\n- purchase_order: A buyer's order requesting goods/services\n- receipt: Proof of purchase/payment\n- bank_statement: Bank account transaction history\n- identity_document: Passport, driver's license, national ID\n- medical_record: Patient health record, visit notes, prescriptions\n- unknown: Cannot determine type\n\nDocument text (first 2000 chars):\nREMIT TO Sinclair Broadcast Group Inc\nc/o WXLV\nPO Box 206270\nDallas, TX 75320-6270\n\nFaith and Power PAC\n9401 BROOKMAY CT\nALEXANDRIA, VA 22309-3061\n\nOFFICIAL BILLING INVOICE\n\nBuyer\nSalesperson\n\nProduct\nBrand\nAcct Types\nNational/Political Issue Agency BRD\n\nComments\n\n/ECR26805159\n\nInvoice\nInv Date\n\nTerms\n\nContract\n\nBill Type\nPeriod\n\n3/1/2020\nCIA\n\nWeekly/Irregular\n\nNo/Normal\n\nPackage\n\nGen. Date\n3/2/2020   3:05:24PM\n\nPOLITICAL ISSUE (ns) (1187)\n\nNEYLAN,GAIL\n\nFaith & Power PAC (1334615)\n\nAdB\n\nLength\n\nGreensboro (WXLV)\n\nA35+R\nDemo\nRevision\n\nAir Time\nSchedule Days to Run\nScheduled\nType\nLine\nCopy/ISCI\nAmount\nRemarks\nProgram\n\n2/24/2020 - 3/1/2020\n\nCO-OP/Order Type\n\nAdvertiser\nAgency\n\nFaith and Power PAC (134874)\nNeylan and Partners (6890)\n7296418\n\n4250824\n\nWXLV\nFaith & Power PAC   \n\nEst/External #\n\nMillennium/DC, Washington DC (1108)\nph: (202) 955-5342 ,  fx: (202) 955-5348x\n\nSpecial Handling\nNone\n\n12.0\nContract Line Remarks:\n\n$150.00\nABC-General Hospital\n00:30\n02/24/20  2:59PM (Mo)\nDay,M-1,Tu-1\n20149-ABC-General Hos\nSPOT\n12.0\n0203FPNCSENH\n\n$150.00\nABC-General Hospital\n00:30\n02/25/20  2:59PM (Tu)\nDay,M-1,Tu-1\n20149-ABC-General Hos\nSPOT\n12.0\n0204FPNCSENH\n\n$140.00\nThe Kelly Clarkson Show\n00:30\n02/24/20  4:53PM (Mo)\nDay,M-1,Tu-1\n3385049-The Kelly Clark\nSPOT\n13.0\n0203FPNCSENH\n\n$140.00\nThe Kelly Clarkson Show\n00:30\n02/25/20  4:31PM (Tu)\nDay,M-1,Tu-1\n3385049-The Kelly Clark\nSPOT\n13.0\n0203FPNCSENH\n\n$800.00\nABC-World News Monday-Friday\n00:30\n02/24/20  6:29PM (Mo)\nDay,M-1\n20156-ABC-World News\nNews\n14.0\n0204FPNCSENH\n\n$550.00\nFAMILY FEUD\n00:30\n02/25/20  7:20PM (Tu)\nDay,Tu-1\n20100-Family Feud\nSPOT\n15.0\n0203FPNCSENH\n\n$720.00\nFamily Feud B\n00:30\n02/24/20  7:30PM (Mo)\nDay,M-1\n75758-Family Feud B\nSPOT\n16.0\n0203FPNCSENH\n\n$70.00\nABC-Jimmy Kimmel Live\n00:30\n02/24/20 12:04AM (Mo)\nDay,M-1,Tu-1\n43508-ABC-Jimmy Kimme\nSPOT\n17.0\n0203FPNCSENH\n\n$70.00\nABC-Jimmy Kimmel Live\n00:30\n02/25/20 11:52PM (Tu)\nDay,M-1,Tu-1\n43508-ABC-Jimmy Kimme\nSPOT\n17.0\n0203FPNCSENH\n\n$30.00\nABC-Nightline\n00:30\n02/24/20  1:04AM \n\nRespond with JSON matching the schema.\n"
+   }
+  ],
+  "model": "claude-haiku-4-5-20251001",
+  "tool_choice": {
+   "type": "tool",
+   "name": "classify_document"
+  },
+  "tools": [
+   {
+    "name": "classify_document",
+    "description": "Classify a document into one of the supported types",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "document_type": {
+       "type": "string",
+       "enum": [
+        "invoice",
+        "purchase_order",
+        "receipt",
+        "bank_statement",
+        "identity_document",
+        "medical_record",
+        "unknown"
+       ],
+       "description": "The type of document"
+      },
+      "confidence": {
+       "type": "number",
+       "minimum": 0.0,
+       "maximum": 1.0,
+       "description": "Confidence score 0-1"
+      },
+      "reasoning": {
+       "type": "string",
+       "description": "Brief reasoning for the classification"
+      }
+     },
+     "required": [
+      "document_type",
+      "confidence",
+      "reasoning"
+     ]
+    }
+   }
+  ]
+ },
+ "counted_usd": "0.002686",
+ "measured_usd": "0.002686",
+ "status": 200,
+ "request_id": "req_011CiWfynxc8eHrS9Ux4YdFa",
+ "response_body": "{\"model\":\"claude-haiku-4-5-20251001\",\"id\":\"msg_011CiWfyo7n9jTB8oDJfxzWG\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_013VCeM1YYAtxzKGVTTvGVBZ\",\"name\":\"classify_document\",\"input\":{\"document_type\":\"invoice\",\"confidence\":0.95,\"reasoning\":\"This is clearly marked as \\\"OFFICIAL BILLING INVOICE\\\" with invoice number, invoice date (3/1/2020), and itemized line items showing broadcast advertising charges. It contains payment details (amounts ranging from $30-$800), advertiser information (Faith and Power PAC), and media placement details (TV spots on ABC programs). This is a bill from a media vendor (Sinclair Broadcast Group/WXLV) requesting payment for advertising services rendered.\"},\"caller\":{\"type\":\"direct\"}}],\"container\":null,\"stop_reason\":\"tool_use\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":1841,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":169,\"service_tier\":\"standard\",\"inference_geo\":\"not_available\",\"speed\":\"standard\"},\"diagnostics\":null}",
+ "received_at": "2026-12-29T20:47:13.698256+00:00"
+}

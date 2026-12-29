@@ -1,0 +1,64 @@
+{
+ "call": 23,
+ "case_id": "vrdu-ca356a4b-5c50-5684-c2ed-da9de3d0b37b",
+ "sent_at": "2026-12-29T20:51:33.435231+00:00",
+ "request_body": {
+  "max_tokens": 256,
+  "messages": [
+   {
+    "role": "user",
+    "content": "Analyze this document and classify it into one of these types:\n- invoice: A bill from a vendor requesting payment\n- purchase_order: A buyer's order requesting goods/services\n- receipt: Proof of purchase/payment\n- bank_statement: Bank account transaction history\n- identity_document: Passport, driver's license, national ID\n- medical_record: Patient health record, visit notes, prescriptions\n- unknown: Cannot determine type\n\nDocument text (first 2000 chars):\nREMIT TO Sinclair Broadcast Group Inc\nc/o WXLV\nPO Box 206270\nDallas, TX 75320-6270\n\nCanal Partners Media\n900 Circle 75 Parkway\nSuite 1650\nAtlanta, GA 30339\n\nOFFICIAL BILLING INVOICE\n\nBuyer\nSalesperson\n\nProduct\nBrand\nAcct Types\nNational/Political Candidate Agency BRD\n\nComments\n\n7053/ECR26790705\n\nInvoice\nInv Date\n\nTerms\n\nContract\n\nBill Type\nPeriod\n\n3/8/2020\nCIA\n\nWeekly/Irregular\n\nNo/Normal\n\nPackage\n\nGen. Date\n3/10/2020   8:28:51AM\n\nPOLITICAL CANDIDATE (ns) (1186)\n\nChris,Brimer,\n\nNC-6 (1329098)\n\nAgM\n\nLength\n\nGreensboro (WXLV)\n\nDemo\nRevision\n\nAir Time\nSchedule Days to Run\nScheduled\nType\nLine\nCopy/ISCI\nAmount\nRemarks\nProgram\n\n3/2/2020 - 3/8/2020\n\nCO-OP/Order Type\n\nAdvertiser\nAgency\n\nManning, Kathy NC-13-D (124177)\nCanal Partners Media (15500)\n7302426\n\n4220480\n\nWXLV\nNC 6                \n\nEst/External #\n\nMillennium/DC, Washington DC (1108)\nph: (202) 955-5342 ,  fx: (202) 955-5348x\n\nSpecial Handling\nNone\n\n2.0\nContract Line Remarks:\n\n$24.00\nABC-Good Morning America\n00:30\n03/02/20  7:28AM (Mo)\nDay,M-1,Tu-1\n20716-ABC-Good Mornin\nSPOT\n2.0\nKMC3000H\n\n$24.00\nABC-Good Morning America\n00:30\n03/03/20  7:59AM (Tu)\nDay,M-1,Tu-1\n20716-ABC-Good Mornin\nSPOT\n2.0\nKMC1000H\n\n$36.00\nABC-The View\n00:30\n03/02/20 11:37AM (Mo)\nDay,M-1\n20098-ABC-The View\nSPOT\n5.0\nKMC3000H\n\n$60.00\nPEOPLES COURT\n00:30\n03/02/20  5:27PM (Mo)\nDay,M-1\n143933-Peoples Court\nSPOT\n9.0\nKMC1000H\n\n$320.00\nFamily Feud B\n00:30\n03/02/20  7:29PM (Mo)\nDay,M-1\n75758-Family Feud B\nSPOT\n12.1\nKMC3000H\n\n16.0\nContract Line Remarks:\n rebated money from est  7052  &  7051\n\n$15.00\nABC-Nightline\n00:30\n03/02/20 12:38AM (Mo)\nDay,M-1\n20180-ABC-Nightline\nSPOT\nKMC3000H\n\n$479.00\n\n$71.85)\n($71.85\n\n$407.15\n\nGross Total\n\nCommission\n\nNet Total\n\n6\n\nNet 30-Payment is due within 30 days from invoice \ndate.  \nStation owned or provided services by the Sinclair \nBroadcast Group.\n\nTotal Spots\n\nPage:  1\nOfficially printed on 03/12/20 05:15 PM\n\n\n--- TABLES ---\n\n|  | Line Type Scheduled | Schedule Days to Run | Air Time | Length | Program | Copy/ISCI |  | Amount\n\nRespond with JSON matching the schema.\n"
+   }
+  ],
+  "model": "claude-haiku-4-5-20251001",
+  "tool_choice": {
+   "type": "tool",
+   "name": "classify_document"
+  },
+  "tools": [
+   {
+    "name": "classify_document",
+    "description": "Classify a document into one of the supported types",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "document_type": {
+       "type": "string",
+       "enum": [
+        "invoice",
+        "purchase_order",
+        "receipt",
+        "bank_statement",
+        "identity_document",
+        "medical_record",
+        "unknown"
+       ],
+       "description": "The type of document"
+      },
+      "confidence": {
+       "type": "number",
+       "minimum": 0.0,
+       "maximum": 1.0,
+       "description": "Confidence score 0-1"
+      },
+      "reasoning": {
+       "type": "string",
+       "description": "Brief reasoning for the classification"
+      }
+     },
+     "required": [
+      "document_type",
+      "confidence",
+      "reasoning"
+     ]
+    }
+   }
+  ]
+ },
+ "counted_usd": "0.002715",
+ "measured_usd": "0.002715",
+ "status": 200,
+ "request_id": "req_011CiWgK5yL21GaAnupGbkdU",
+ "response_body": "{\"model\":\"claude-haiku-4-5-20251001\",\"id\":\"msg_011CiWgK6BEPqa47vGxhzJ4e\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_013nZsxqj1mYDTTCHj25wH8v\",\"name\":\"classify_document\",\"input\":{\"document_type\":\"invoice\",\"confidence\":0.95,\"reasoning\":\"This is clearly an \\\"OFFICIAL BILLING INVOICE\\\" as stated in the header. It shows a detailed bill from Sinclair Broadcast Group (WXLV station) to Canal Partners Media for political candidate advertising spots. The document includes invoice number 7053/ECR26790705, invoice date 3/8/2020, itemized line items with amounts, gross total of $479.00, commission deduction, and net total of $407.15 due within Net 30 payment terms. This is a vendor's request for payment for broadcast advertising services rendered.\"},\"caller\":{\"type\":\"direct\"}}],\"container\":null,\"stop_reason\":\"tool_use\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":1755,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":192,\"service_tier\":\"standard\",\"inference_geo\":\"not_available\",\"speed\":\"standard\"},\"diagnostics\":null}",
+ "received_at": "2026-12-29T20:51:35.460145+00:00"
+}
