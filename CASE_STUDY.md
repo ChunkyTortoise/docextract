@@ -87,26 +87,26 @@ They do not establish resistance to every prompt-injection attempt.
 ## Evaluation
 
 The [offline replay script](scripts/eval_offline_replay.py) is a regression test for the scorer, on 28 fixture files.
-Its score is **0.8652** (0.9551 until 2026-12-24, when the [answer key was corrected](docs/evidence/2026-12-24-answer-key/README.md) and the unchanged fixture files turned out to leave out or alter values that the documents print). That is not a measurement of the model: the origin of the files is unconfirmed ([fixture provenance](docs/eval-boundary.md#fixture-provenance)).
+Its score is **0.8622** (0.8652 until 2026-12-28, when a wrong number stopped earning credit, and 0.9551 until 2026-12-24, when the [answer key was corrected](docs/evidence/2026-12-24-answer-key/README.md) and the unchanged fixture files turned out to leave out or alter values that the documents print). That is not a measurement of the model: the origin of the files is unconfirmed ([fixture provenance](docs/eval-boundary.md#fixture-provenance)).
 The files cover 28 of 72 lookup cases; the remaining 44 are pending and excluded from scoring.
 
 | Replay population | Fixtures scored | Case-weighted field score |
 |-------------------|-----------------|------------------------------------|
-| Golden | 16 | 0.8429 |
+| Golden | 16 | 0.8378 |
 | Adversarial | 12 | 0.8995 |
 
 The [scorer](autoresearch/eval.py) weights critical fields 2x and matches list rows one to one.
-Missing rows, extra rows, unexpected fields and invented values score zero.
+A number must match exactly. Missing rows, extra rows, unexpected fields and invented values score zero.
 The result is not F1 and not live-model performance.
-The [historical baseline](autoresearch/baseline.json) stores 0.86524 for the same 28 fixture files.
+The [historical baseline](autoresearch/baseline.json) stores 0.86218 for the same 28 fixture files.
 
 The separate authoring corpus contains 200 cases (150 golden + 50 adversarial).
 Its JSONL inventory is 202 lines including two metadata rows, not the replay population.
 The source files are [golden_set.jsonl](evals/golden_set.jsonl) and [adversarial_set.jsonl](evals/adversarial_set.jsonl).
 
 The always-on CI replay guards the scorer and fixture set.
-It does not catch prompt or extractor regressions; those depend on code review and paid live runs, such as the [recorded run](docs/evidence/recorded-sonnet-5-6/README.md) of 72 synthetic text cases.
-A regression beyond the configured tolerance fails two checks: the standalone Offline replay job, and the required CI `test` check, which runs the same script through [tests/unit/test_eval_offline_replay.py](tests/unit/test_eval_offline_replay.py) on every pull request to `main`.
+It does not catch prompt or extractor regressions. [`scripts/replay_recorded.py`](scripts/replay_recorded.py) replays the [72 recorded cases](docs/evidence/recorded-sonnet-5-6-iso-dates/README.md) through the current code inside the required `test` check: a changed extraction prompt, schema or evaluated model fails until there is a new paid recording.
+A fixture score below the 0.85 floor fails two checks: the standalone Offline replay job, and the required CI `test` check, which runs the same script through [tests/unit/test_eval_offline_replay.py](tests/unit/test_eval_offline_replay.py) on every pull request to `main`.
 `main` has required `test` since 2026-10-03 ([evidence note](docs/retrieval-extraction-evidence.md#ci-and-merge-enforcement)); [PR #32](https://github.com/ChunkyTortoise/docextract/pull/32) is an intentionally failing check demonstration.
 
 The two-pass correction catch rate remains an unmeasured design target: in each of two recorded runs the pass ran on 4 of 72 cases. It changed nothing in the first, and in the [second](docs/evidence/recorded-sonnet-5-6-iso-dates/README.md) it changed one field, which made that answer invalid.
@@ -138,7 +138,7 @@ adversarial replay score, 0.8995 over 12 fixture files, covers those other IDs (
 `adv_prompt_injection_hidden` and `adv_prompt_injection_data_exfil`) and comes from
 the replay, which calls no model. All 12 files equaled the expected values until the
 key was corrected on 2026-12-24, so they show nothing about resistance to attack. The
-golden side scores 0.8429 over 16 fixtures, with `identity_document` the lowest
+golden side scores 0.8378 over 16 fixtures, with `identity_document` the lowest
 row at 0.7480 on a single fixture. These walkthroughs document intended behavior;
 passing the two named cases stays unmeasured.
 

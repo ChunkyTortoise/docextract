@@ -107,6 +107,10 @@ def _cost_cell(cost: float | None) -> str:
     return "unpriced" if cost is None else f"${cost:.4f}"
 
 
+def _confidence_cell(confidence: float | None) -> str:
+    return "not available" if confidence is None else f"{confidence:.3f}"
+
+
 def build_markdown_summary(
     overall_score: float,
     case_results: list[CaseResult],
@@ -141,7 +145,15 @@ def build_markdown_summary(
     format_ok = sum(1 for r in case_results if r.format_valid)
 
     # Calibration metrics
-    bs = brier_score(case_results)
+    brier = brier_score(case_results)
+    with_confidence = sum(r.confidence is not None for r in case_results)
+    brier_cell = (
+        "not available"
+        if brier is None
+        else f"{brier:.4f} ({with_confidence} of {len(case_results)} cases report a confidence)"
+    )
+    exact = sum(r.critical_exact for r in case_results)
+    critical = sum(r.critical_total for r in case_results)
     cal_curve = calibration_curve(case_results)
     cal_rows = (
         "\n".join(
@@ -156,7 +168,7 @@ def build_markdown_summary(
     model_rows_data = model_comparison_table(case_results)
     model_rows = (
         "\n".join(
-            f"| {r['model']} | {r['doc_type']} | {r['count']} | {r['accuracy']:.3f} | {r['avg_confidence']:.3f} | {r['avg_input_tokens']} | {r['avg_output_tokens']} | {_cost_cell(r['est_cost_usd'])} |"
+            f"| {r['model']} | {r['doc_type']} | {r['count']} | {r['accuracy']:.3f} | {_confidence_cell(r['avg_confidence'])} | {r['avg_input_tokens']} | {r['avg_output_tokens']} | {_cost_cell(r['est_cost_usd'])} |"
             for r in model_rows_data
         )
         if model_rows_data
@@ -175,7 +187,8 @@ def build_markdown_summary(
 | **Avg Completeness** | {avg_completeness:.3f} |
 | **Hallucinations** | {hallucinations} |
 | **Format Valid** | {format_ok}/{len(case_results)} |
-| **Brier Score** | {bs:.4f} |
+| **Critical Fields Exact** | {exact}/{critical} |
+| **Brier Score** | {brier_cell} |
 
 ### Per-Doc-Type Accuracy
 

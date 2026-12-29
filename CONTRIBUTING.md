@@ -83,7 +83,7 @@ Prompts live in `prompts/<family>/vX.Y.Z.txt` (families: classification, extract
 
 ## CI requirements
 
-Branch protection on `main` requires one check, the `test` job in `.github/workflows/ci.yml`: pytest with the 83 coverage floor over `app/` and `worker/` (the `make test` command), then the `pg`-marked tests against a pgvector service. That suite includes `tests/unit/test_eval_offline_replay.py`, so the offline replay (floor 0.85, max drop 0.03 under `autoresearch/baseline.json`) runs inside the required check.
+Branch protection on `main` requires one check, the `test` job in `.github/workflows/ci.yml`: pytest with the 83 coverage floor over `app/` and `worker/` (the `make test` command), then the `pg`-marked tests against a pgvector service. That suite includes `tests/unit/test_eval_offline_replay.py`, so the offline replay (floor 0.85) runs inside the required check. It also includes `tests/unit/test_replay_recorded.py`: a change to the extraction prompt, a document schema or the evaluated model fails until there is a new [recorded run](docs/runbooks/recorded-run.md), which is paid and needs the owner's approval.
 
 These jobs in the same workflow also run on every PR: `ruff check`, `ruff format --check` and mypy (lint), bandit (security), gitleaks (secrets), the golden eval with no API calls (eval-golden), Terraform and kustomize manifest validation (deploy-validate) and three Docker image builds (docker-build).
 

@@ -9,12 +9,12 @@ DocExtract separates a deterministic, merge-safe offline replay from optional pa
 | Golden authoring corpus | 150 cases (151 lines incl. `_meta`) | Authored extraction inputs and expected outputs; an AI agent checked the 51 cases in the lookup set and changed 46 on [2026-12-24](evidence/2026-12-24-answer-key/README.md) |
 | Adversarial authoring corpus | 50 cases (51 lines incl. `_meta`) | Failure-mode and prompt-injection coverage |
 | Offline replay fixtures | 28 cases | Deterministic zero-cost CI signal |
-| Accepted replay baseline | 86.5% | Weighted field score over the 28 fixture files |
+| Accepted replay baseline | 86.2% | Weighted field score over the 28 fixture files |
 | [Recorded live run](evidence/recorded-sonnet-5-6/README.md) | 72 cases | One paid run on Claude Sonnet 5.6, weighted field score 0.9112; not held out |
 | [Second recorded run](evidence/recorded-sonnet-5-6-iso-dates/README.md) | 72 cases | Same cases after the ISO date prompt, weighted field score 0.9308; not held out |
 | Held-out live protocol | n/a | Paid live extract on a locked test partition; performance unmeasured |
 
-The 200-case authoring corpus (202 JSONL lines including two metadata rows) is separate from the 28-fixture replay. The published 86.5% result uses only the replay fixtures as its denominator and must not be described as F1 or as a 200-case live-model result.
+The 200-case authoring corpus (202 JSONL lines including two metadata rows) is separate from the 28-fixture replay. The published 86.2% result uses only the replay fixtures as its denominator and must not be described as F1 or as a 200-case live-model result.
 
 Scoring formulas, missing-field rules, fixture provenance, and the 28-vs-202 denominator boundary: [eval-boundary.md](eval-boundary.md). Held-out live evaluation (protocol only; performance unmeasured): [held-out-live-eval-protocol.md](held-out-live-eval-protocol.md).
 
@@ -26,13 +26,15 @@ The `offline` job in `.github/workflows/eval-gate.yml` runs:
 python scripts/eval_offline_replay.py --floor 0.85
 ```
 
-It loads the fixture files in `autoresearch/golden_responses/`, scores them against expected outputs, and compares the result with `autoresearch/baseline.json`. It requires no model API key and is the merge-safe signal behind the Eval Gate badge.
+It loads the fixture files in `autoresearch/golden_responses/`, scores them against expected outputs, and fails below the floor. It requires no model API key and is the merge-safe signal behind the Eval Gate badge.
 
 ```text
-eval-gated change -> 28 committed fixtures -> offline replay -> baseline comparison -> pass or block
+eval-gated change -> 28 committed fixtures -> offline replay -> 0.85 floor -> pass or block
 ```
 
-The committed baseline holds the weighted field score. Critical fields receive twice the weight of noncritical fields. A replay below the configured floor or outside the accepted regression tolerance fails the job.
+The committed baseline holds the weighted field score. Critical fields receive twice the weight of noncritical fields. A replay below the configured floor fails the job.
+
+A changed extraction prompt, schema or evaluated model is caught by a second check, `python scripts/replay_recorded.py`, inside the required `test` job: it replays the 72 recorded cases and fails when a request has no recorded answer ([what it covers](eval-boundary.md#recorded-answer-replay)).
 
 Public proof that this job fails on intentionally wrong fixtures (and what was replayed vs skipped) is in [eval-gate-proof.md](eval-gate-proof.md), using [PR #32](https://github.com/ChunkyTortoise/docextract/pull/32).
 
@@ -71,4 +73,4 @@ Before publishing a new metric:
 python scripts/eval_offline_replay.py --floor 0.85
 ```
 
-Expected public interpretation: a regression test for the scorer, on 28 fixture files, with a replay score of 0.8652 at zero API cost. The 200-case corpus describes authored evaluation coverage, not the measured denominator.
+Expected public interpretation: a regression test for the scorer, on 28 fixture files, with a replay score of 0.8622 at zero API cost. The 200-case corpus describes authored evaluation coverage, not the measured denominator.

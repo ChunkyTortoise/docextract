@@ -4,6 +4,19 @@
 
 ### Added
 
+- **Invoice and purchase order comparison.** `scripts/compare_invoice_po.py` lists price, quantity
+  and missing-line differences as CSV, from extracted JSON or from PDFs. It never approves an
+  invoice, and undecided invoice lines are marked for a person, including one item code with
+  conflicting sizes or descriptions. A PDF that cannot be read into the schema is an error (exit 2).
+  Lines that look like cases on one document and pieces on the other (equal line amounts, or a whole
+  pack size, billing at most 10% above the order) are marked for a person with both amounts shown.
+  The extra billed on a line is never more than its printed total, or than quantity times price when
+  the two conflict and that is higher. Notes left by the reader of a PDF are listed as warnings.
+- **One-page example of the comparison** in `examples/invoice_po/demo.html`, built from the made-up
+  documents by `scripts/render_invoice_po_demo.py`.
+- **First live run of the comparison from PDF.** Five made-up pairs in one simple layout all gave
+  the expected result ([results and limits](docs/evidence/invoice-po-pdf-check/README.md)).
+  Accuracy on real invoices is still not measured.
 - **Search measured with Gemini embeddings.** The same 60 questions, asked once with the production
   embedder. Hybrid search found the right document in the first 3 results for 48 of 60, against 45
   with the old index, and returned the text of 6 of 20 late answers, against none
@@ -18,9 +31,17 @@
 - **First recorded live run.** Claude Sonnet 5.6 scored 0.9112 on the 72 lookup cases, with every
   request and response saved in
   [docs/evidence/recorded-sonnet-5-6](docs/evidence/recorded-sonnet-5-6/README.md).
+- **Request settings for models that always think** (Sonnet 5.5 and 5.6, Opus 5.5 and 5.6): no
+  forced tool call, room for thinking in `max_tokens`, and an explicit effort level.
 
 ### Changed
 
+- **A changed extraction prompt, schema or model needs a new recording.** The required `test` check
+  replays the 72 recorded cases through the current code and matches each answer to a hash of its
+  request. The recorded answers score 0.9357 this way, against 0.9308 in the run itself, because the
+  code now refuses the currency that broke one case. That is a replay, not a new model result.
+- **The 0.03 drop rule of the fixture replay is gone.** With a baseline of 0.86218 it could only fire
+  below 0.8322, and the 0.85 floor fails first.
 - **Text is embedded in the format Google recommends for `gemini-embedding-2`.** Each piece is embedded
   with the opening of its document as a title, and each question with its task. On 60 synthetic
   questions the agent's hybrid search returned the answer text for 44, up from 34. Vector search
@@ -44,6 +65,12 @@
   reflection pass read 4,000 characters and could replace the whole answer; it now reads what the
   first pass read. `/extract/structured` reports in `review_notes` when a text fills the 5,000
   characters it reads. Records stored earlier are not changed.
+- **The eval can now report a wrong total and a wrong confidence.** A number up to 1% off earned full
+  credit; it now has to match exactly. The calibration report compared the score with itself, so
+  its Brier score was always 0; it now uses the confidence the model gave, or says "not available".
+  The 28-file replay score is 0.8622, down from 0.8652, and its baseline is reset to match. The two
+  recorded live runs keep 0.9308 and 0.9112
+  ([results](docs/evidence/recorded-sonnet-5-6-iso-dates/README.md)).
 - **A job waits when Gemini's per-minute limit refuses an embedding request.** Before, the job failed
   after its extraction had been paid for. It now waits as long as Gemini asks, up to 90 seconds per
   document and never past its own time limit. A daily limit and a search still fail at once.
@@ -127,11 +154,6 @@
   Instructor does not use, so the job failed. API errors still fail the job.
 - **The recorded run checks its answer key first.** It refuses to start while a perfect answer
   could score below 1.0.
-
-### Added
-
-- **Request settings for models that always think** (Sonnet 5.5 and 5.6, Opus 5.5 and 5.6): no
-  forced tool call, room for thinking in `max_tokens`, and an explicit effort level.
 
 ### Changed
 

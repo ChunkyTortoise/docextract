@@ -94,6 +94,7 @@ async def _run_case(case: dict) -> dict:
         extracted = result.data or {}
         model = getattr(result, "model_used", "") or ""
         raw = getattr(result, "raw_response", "") or ""
+        confidence = result.confidence if raw else None
         corrections = bool(getattr(result, "corrections_applied", False))
         reflection = bool(getattr(result, "reflection_applied", False))
         held_for_review = bool(getattr(result, "review_notes", None))
@@ -135,6 +136,7 @@ async def _run_case(case: dict) -> dict:
                     "recorded_at": datetime.now(UTC).isoformat(),
                     "raw_response": raw,
                     "parsed_extraction": extracted,
+                    "confidence": confidence,
                 },
                 indent=2,
             )

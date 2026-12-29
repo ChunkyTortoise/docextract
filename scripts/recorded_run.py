@@ -37,7 +37,7 @@ from app.services import claude_extractor  # noqa: E402
 from app.services.cost_tracker import COST_PER_1K_TOKENS  # noqa: E402
 from app.services.model_router import reset_shared_routers  # noqa: E402
 from app.services.prompt_config import prompt_fingerprint  # noqa: E402
-from autoresearch.eval import score_extraction  # noqa: E402
+from autoresearch.eval import critical_exact, score_extraction, score_fields  # noqa: E402
 from scripts.spend_guard import SpendGuard  # noqa: E402
 
 DATASET = REPO / "autoresearch" / "eval_dataset_72.json"
@@ -104,6 +104,9 @@ async def _run_case(case: dict[str, Any], guard: SpendGuard) -> tuple[dict[str, 
     if guard.stopped:
         error = "RunStopped"
     calls = guard.calls[first_call:]
+    exact, critical = critical_exact(
+        score_fields({} if error else data, case["expected"], case["critical_fields"])
+    )
     row = {
         "id": case["id"],
         "split": case["split"],
@@ -113,6 +116,8 @@ async def _run_case(case: dict[str, Any], guard: SpendGuard) -> tuple[dict[str, 
         "score": 0.0
         if error
         else score_extraction(data, case["expected"], case["critical_fields"]),
+        "critical_exact": 0 if error else exact,
+        "critical_total": critical,
         "latency_ms": round((time.perf_counter() - started) * 1000, 1),
         "corrections_applied": bool(result and result.corrections_applied),
         "calls": len(calls),
@@ -150,6 +155,8 @@ def summarize(rows: list[dict[str, Any]], cases: list[dict], guard: SpendGuard) 
         "field_score_all_attempts": round(sum(r["score"] * r["weight"] for r in rows) / weight, 4)
         if weight
         else None,
+        "critical_fields_exact": sum(r["critical_exact"] for r in rows),
+        "critical_fields": sum(r["critical_total"] for r in rows),
         "latency_ms_p50": percentile(0.50),
         "latency_ms_p95": percentile(0.95),
         "calls": len(guard.calls),

@@ -14,14 +14,14 @@ The command exited with status 0. It replayed 28 of 72 lookup cases and reported
 
 | Result | Value |
 |---|---:|
-| Combined weighted field score | 0.8652 |
-| Golden fixture score | 0.8429 |
+| Combined weighted field score | 0.8622 |
+| Golden fixture score | 0.8378 |
 | Adversarial fixture score | 0.8995 |
-| Baseline score | 0.86524 |
+| Baseline score | 0.86218 |
 | Floor | 0.85 |
 | Pending fixtures | 44 |
 
-The JSON output goes to `eval_artifacts/offline_replay.json` (gitignored; rerun the command to regenerate it). The committed comparison artifact is [autoresearch/baseline.json](../autoresearch/baseline.json), with `case_count` 28 and `overall_score` 0.86524.
+The JSON output goes to `eval_artifacts/offline_replay.json` (gitignored; rerun the command to regenerate it). The committed comparison artifact is [autoresearch/baseline.json](../autoresearch/baseline.json), with `case_count` 28 and `overall_score` 0.86218.
 
 The replay score is a weighted field score over 28 fixture files. It is a regression test for the scorer ([fixture provenance](eval-boundary.md#fixture-provenance)). Output recorded before 2026-09 used `f1` key names and current output uses `field_acc`; neither is F1. It is also not a live model result.
 
@@ -45,7 +45,7 @@ Support, called faithfulness in the evaluator, is the fraction of answer claims 
 
 Abstention is whether the system declines to answer when the available evidence is insufficient. Its population must include labeled answerable and unanswerable queries, recorded system decisions, and an explicit abstention metric such as recall on unanswerable queries plus false-abstention rate on answerable queries. Abstention is unmeasured in the committed tree because no such labeled retrieval population and result artifact are committed.
 
-The 0.8652 extraction replay score establishes none of retrieval recall, support, or abstention. It compares the fixture files' fields with expected document fields. It does not execute retrieval, inspect retrieved contexts, score answer claims, or test abstention decisions.
+The 0.8622 extraction replay score establishes none of retrieval recall, support, or abstention. It compares the fixture files' fields with expected document fields. It does not execute retrieval, inspect retrieved contexts, score answer claims, or test abstention decisions.
 
 ## Optional LLM judge implementation
 
@@ -63,6 +63,6 @@ Those values are demo fixture data, not a measurement. They do not establish ret
 
 Update, 2026-10-03: `main` is now branch-protected and requires the CI `test` check. The eval-gate Offline replay job is not a required check. It runs on PRs that touch eval-relevant paths, on pushes to `main` and on a daily 13:23 UTC schedule, so it still must not be described as an enforced merge gate.
 
-Update, 2026-12-05: the sentence above holds for the standalone job only. The required CI `test` check runs the `tests/` tree with the `e2e` and `pg` markers deselected on every pull request to `main`, with no path filter ([ci.yml](../.github/workflows/ci.yml)). That tree includes [tests/unit/test_eval_offline_replay.py](../tests/unit/test_eval_offline_replay.py), which runs `scripts/eval_offline_replay.py` with its default thresholds (floor 0.85, max drop 0.03, at least 28 fixtures) and asserts exit status 0. A replay regression therefore fails a required check on every pull request. On PR #32 both the Offline replay job and the `test` job failed ([Eval Gate Proof](eval-gate-proof.md)). The standalone Offline replay job is path-filtered on pull requests (prompts, the extractor and classifier, evals, the replay fixtures and eval scripts), also runs on pushes to `main` and daily, and is not itself a required check. Limits, as read from the branch-protection API (`gh api repos/ChunkyTortoise/docextract/branches/main/protection`) on 2026-12-05: `test` is the only required check, branches need not be up to date with `main` before merging, and administrators are not bound by the rule.
+Update, 2026-12-05: the sentence above holds for the standalone job only. The required CI `test` check runs the `tests/` tree with the `e2e` and `pg` markers deselected on every pull request to `main`, with no path filter ([ci.yml](../.github/workflows/ci.yml)). That tree includes [tests/unit/test_eval_offline_replay.py](../tests/unit/test_eval_offline_replay.py), which runs `scripts/eval_offline_replay.py` with its default thresholds (floor 0.85, at least 28 fixtures; a 0.03 drop rule that could not fire before the floor was removed on 2026-12-28) and asserts exit status 0. A replay regression therefore fails a required check on every pull request. On PR #32 both the Offline replay job and the `test` job failed ([Eval Gate Proof](eval-gate-proof.md)). The standalone Offline replay job is path-filtered on pull requests (prompts, the extractor and classifier, evals, the replay fixtures and eval scripts), also runs on pushes to `main` and daily, and is not itself a required check. Limits, as read from the branch-protection API (`gh api repos/ChunkyTortoise/docextract/branches/main/protection`) on 2026-12-05: `test` is the only required check, branches need not be up to date with `main` before merging, and administrators are not bound by the rule.
 
 The README's gate and corpus wording was corrected on 2026-10-03 (#65 and #66) to match this note.

@@ -1,0 +1,38 @@
+{
+  "name": "order-03",
+  "error": null,
+  "warnings": [],
+  "data": {
+    "po_number": "PO-4151",
+    "order_date": "2026-11-03",
+    "delivery_date": null,
+    "vendor_name": "Sample Supplier",
+    "vendor_address": null,
+    "customer_name": "Example Trading Co",
+    "customer_address": null,
+    "line_items": [
+      {
+        "description": "Lambskin, black",
+        "quantity": 120.0,
+        "unit_price": 18.0,
+        "total": 2160.0,
+        "sku": "LS-2"
+      }
+    ],
+    "subtotal": 2160.0,
+    "tax_amount": null,
+    "total_amount": 2160.0,
+    "currency": "USD",
+    "payment_terms": null,
+    "shipping_method": null,
+    "notes": null,
+    "tables": null
+  },
+  "misses": [],
+  "raw_files": [
+    "raw/0006.json"
+  ],
+  "request_ids": [
+    "req_011CiV2rE6AguVvDSjT8F5aX"
+  ]
+}

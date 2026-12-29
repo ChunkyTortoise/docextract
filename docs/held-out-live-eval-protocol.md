@@ -29,7 +29,7 @@ Until a run is logged, held-out live performance stays **unmeasured**.
 
 | Signal | What it is | Denominator | Result status | API cost |
 |---|---|---|---|---|
-| Offline replay | `python scripts/eval_offline_replay.py --floor 0.85` scores committed `autoresearch/golden_responses/*.json` with `score_extraction` | 28 fixtures; `autoresearch/baseline.json` `overall_score` 0.86524 | Scorer test only, not a model result (CI badge) | Zero |
+| Offline replay | `python scripts/eval_offline_replay.py --floor 0.85` scores committed `autoresearch/golden_responses/*.json` with `score_extraction` | 28 fixtures; `autoresearch/baseline.json` `overall_score` 0.86218 | Scorer test only, not a model result (CI badge) | Zero |
 | This held-out live protocol | Live `extract()` on a predeclared untouched test partition; same `score_extraction` rubric | Partition declared before scoring; not the 28 fixtures; not the 202-case authoring inventory | **Unmeasured** until a run is logged | Paid (Anthropic) |
 | Optional Promptfoo / Ragas / LLM-judge | Conditional jobs in `.github/workflows/eval-gate.yml` (`live`) | Authoring JSONL / generated Promptfoo cases | Optional CI; skipped when `ANTHROPIC_API_KEY` is absent; not this protocol | Paid when the key is present |
 
@@ -130,7 +130,7 @@ Normalization and missing-field rules are not restated here. Use [eval-boundary.
 
 - Every expected key is scored; an extra non-blank key scores `0.0` with weight `1.0`
 - Null expected + null extracted: `1.0`; null expected + any other value: `0.0`; non-null expected + null: `0.0`
-- Numerics: 1% relative tolerance (`0` is exact match only)
+- Numerics: the same number, or no credit
 - Strings: `.strip()` then normalized Levenshtein
 - Lists: rows matched one to one for the highest total, divided by the longer list's length
 

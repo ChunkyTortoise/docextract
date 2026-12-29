@@ -1,14 +1,14 @@
 {
-  "overall_score": 0.86524,
+  "overall_score": 0.86218,
   "case_count": 28,
-  "timestamp": "2026-12-25T00:11:54+00:00",
+  "timestamp": "2026-12-29T01:26:04+00:00",
   "per_doc_type": {
     "invoice": {
       "score": 0.8567,
       "count": 13
     },
     "receipt": {
-      "score": 0.8796,
+      "score": 0.858,
       "count": 4
     },
     "purchase_order": {

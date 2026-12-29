@@ -41,14 +41,14 @@ python3 scripts/eval_hallucination.py
 
 | What is tested | Result | What it covers |
 |---|---|---|
-| Scorer regression test | **0.8652** | 28 stored fixture files, scored field by field |
+| Scorer regression test | **0.8622** | 28 stored fixture files, scored field by field |
 | Fixture values found in the source text | **474 of 482** | the same 28 files |
 | Planted false values caught | **46 of 46** | a self-test in the same script |
 | Prompt-injection cases flagged | **6 of 11** | a regex first layer; it misses paraphrases |
 
-**These test the scoring code, not the model.** The origin of the fixture files is [unconfirmed](docs/eval-boundary.md#fixture-provenance). The score was 0.9551 until 2026-12-24, when the [answer key was corrected](docs/evidence/2026-12-24-answer-key/README.md); the files did not change. A pull request cannot pass the required CI check if the replay score falls below 0.85 or drops more than 0.03. A demo branch with eight corrupted fixtures [failed that check as intended](docs/eval-gate-proof.md).
+**These test the scoring code, not the model.** The origin of the fixture files is [unconfirmed](docs/eval-boundary.md#fixture-provenance). The score was 0.8652 until 2026-12-28, when a wrong number stopped earning credit, and 0.9551 until 2026-12-24, when the [answer key was corrected](docs/evidence/2026-12-24-answer-key/README.md); the files did not change. A pull request cannot pass the required CI check if the replay score falls below 0.85. A demo branch with eight corrupted fixtures [failed that check as intended](docs/eval-gate-proof.md).
 
-**On a live model:** Claude Sonnet 5.6 scored **0.9308** on 72 synthetic text cases on 2026-12-26, for about 0.008 USD and 3.8 seconds (median) per document. 20 cases were perfect and one failed, because the correcting pass wrote a currency the schema rejects. The [first run](docs/evidence/recorded-sonnet-5-6/README.md) scored 0.9112; the prompt was then changed to ask for ISO dates, so this is not a held-out result. Scans and PDFs are not covered ([results, misses and raw responses](docs/evidence/recorded-sonnet-5-6-iso-dates/README.md)).
+**On a live model:** Claude Sonnet 5.6 scored **0.9308** on 72 synthetic text cases on 2026-12-26 (145 of 155 critical fields exactly right), for about 0.008 USD and 3.8 seconds (median) per document. 20 cases were perfect and one failed, because the correcting pass wrote a currency the schema rejects. The [first run](docs/evidence/recorded-sonnet-5-6/README.md) scored 0.9112; the prompt was then changed to ask for ISO dates, so this is not a held-out result. Scans and PDFs are not covered ([results, misses and raw responses](docs/evidence/recorded-sonnet-5-6-iso-dates/README.md)). The required CI check replays those 72 cases through the current code and fails when the extraction prompt, schema or evaluated model changes without a new recording. The app's default model, Claude Sonnet 4.6, has no recorded run.
 
 Datasets, dates and methods for each row: [Evidence and limits](docs/evidence-and-limits.md).
 
@@ -56,6 +56,7 @@ Datasets, dates and methods for each row: [Evidence and limits](docs/evidence-an
 
 - [`app/services/claude_extractor.py`](app/services/claude_extractor.py): extraction, the confidence gate and the correcting pass.
 - [`scripts/eval_offline_replay.py`](scripts/eval_offline_replay.py): the no-key replay that CI runs.
+- [`scripts/replay_recorded.py`](scripts/replay_recorded.py): the recorded model answers, replayed through the current code.
 - [`app/services/agentic_rag.py`](app/services/agentic_rag.py): the search agent, with its step limit and optional spend ceiling.
 - [`worker/tasks.py`](worker/tasks.py): the job pipeline, with retries and row locking.
 - [`mcp_server.py`](mcp_server.py): two tools for MCP clients, with a guard on which URLs can be fetched.
@@ -93,6 +94,14 @@ python3 -m venv .venv-demo
 ```
 
 On Windows, use `.venv-demo\Scripts\python`. [DEMO.md](DEMO.md) walks through each tab.
+
+`scripts/compare_invoice_po.py` compares a supplier invoice with its purchase order and lists the differences for a person to check. With the test dependencies installed (see [Run the tests](#run-the-tests)), this runs it on the made-up documents in [`examples/invoice_po/`](examples/invoice_po/) with no API key:
+
+```bash
+python scripts/compare_invoice_po.py examples/invoice_po/invoice.json examples/invoice_po/purchase_order.json --out result.csv
+```
+
+Its accuracy on real PDFs has not been measured. To see the result as one page, open [`examples/invoice_po/demo.html`](examples/invoice_po/demo.html) in a browser.
 
 ### Run the full stack (needs API keys)
 
