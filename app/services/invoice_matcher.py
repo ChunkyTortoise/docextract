@@ -11,6 +11,7 @@ an undecided line could belong to is not simply missing, so its note says so.
 from __future__ import annotations
 
 import csv
+import functools
 import io
 import itertools
 import re
@@ -50,7 +51,7 @@ class _Line:
     unit_price: Decimal | None
     amount: Decimal | None = None
     problems: list[str] = field(default_factory=list)
-    skus: list[str] = field(default_factory=list)  # every code and description added together
+    skus: list[str] = field(default_factory=list)  # every real code and description added together
     descriptions: list[str] = field(default_factory=list)
 
     @property
@@ -136,7 +137,8 @@ def _tokens(text: str | None) -> Counter[str]:
     return Counter(_words(text))
 
 
-def _words(text: str | None) -> list[str]:
+@functools.lru_cache(maxsize=8192)
+def _words(text: str | None) -> tuple[str, ...]:
     """Words in order. A letter prefix stays on its number (M8), as does an inch or foot mark.
 
     A number may start with its decimal point: .5 is 0.5, not 5.
@@ -146,7 +148,7 @@ def _words(text: str | None) -> list[str]:
         r"""|[^\W\d_]*\d+(?:[.,/]\d+)*|(?<=\d)["'\u2019\u201d\u2032\u2033]|[^\W\d_]+""",
         (text or "").casefold(),
     )
-    return [f"0{word}" if word[0] in ".," else word for word in words]
+    return tuple(f"0{word}" if word[0] in ".," else word for word in words)
 
 
 def _sizes(text: str | None) -> tuple[tuple[str, str], ...]:
@@ -176,6 +178,12 @@ def _similarity(first: str, second: str) -> float:
     }:
         return 0.0
     return (a & b).total() / (a | b).total()
+
+
+def _best_similarity(inv: _Line, po: _Line) -> float:
+    """The best score of any description on one side with any on the other."""
+    pairs = itertools.product(inv.descriptions, po.descriptions)
+    return max((_similarity(ours, theirs) for ours, theirs in pairs), default=0.0)
 
 
 def _descriptions_conflict(first: str, second: str) -> bool:
@@ -220,7 +228,8 @@ def _group(items: Iterable[LineItem]) -> list[_Line]:
                 problems.append(f"line total {total} is not {qty} x {price}")
         if len(set(prices)) > 1:
             problems.append("listed at more than one price")
-        if len({(m.sku or "").strip().casefold() for m in members}) > 1:
+        skus = list(dict.fromkeys(m.sku for m in members if m.sku and _sku_key(m.sku)))
+        if len({sku.strip().casefold() for sku in skus}) > 1:
             problems.append("has item codes that differ in punctuation")
         descriptions = [m.description for m in members if m.description and _tokens(m.description)]
         if any(_similarity(descriptions[0], other) < 1.0 for other in descriptions[1:]):
@@ -238,7 +247,7 @@ def _group(items: Iterable[LineItem]) -> list[_Line]:
                     sum(known_amounts, Decimal(0)) if len(known_amounts) == len(members) else None
                 ),
                 problems=problems,
-                skus=list(dict.fromkeys(m.sku for m in members if m.sku)),
+                skus=skus,
                 descriptions=list(dict.fromkeys(m.description for m in members if m.description)),
             )
         )
@@ -371,51 +380,43 @@ def _compare_lines(
             results[i] = _compare_pair(inv, open_po.pop(j), "sku", tolerance)
 
     # Same words first, so a similar line cannot take an order line that another line fits exactly.
+    # Every fit is found before any line is assigned, so the order of the lines does not matter.
     for threshold in (1.0, SIMILAR):
+        fits: dict[int, tuple[float, list[int]]] = {}
         for i, inv in enumerate(invoice):
             if i in results:
                 continue
             scores = {
-                j: _similarity(inv.description, po.description)
+                j: _best_similarity(inv, po)
                 for j, po in open_po.items()
                 if not (inv.sku_key and po.sku_key)
             }
             best = max(scores.values(), default=0.0)
-            if best < threshold:
-                continue
-            candidates = [j for j, score in scores.items() if score == best]
+            if best >= threshold:
+                fits[i] = best, [j for j, score in scores.items() if score == best]
+        claims = Counter(j for _, candidates in fits.values() for j in candidates)
+        for i, (best, candidates) in fits.items():
+            inv, target = invoice[i], candidates[0]
             if len(candidates) > 1:
                 possible.update(candidates)
                 results[i] = LineComparison(
                     Status.CHECK, inv, note="more than one order line fits this description"
                 )
-                continue
-            target = open_po[candidates[0]]
-            rivals = [
-                k
-                for k, other in enumerate(invoice)
-                if k not in results
-                and not (other.sku_key and target.sku_key)
-                and _similarity(other.description, target.description) >= max(best, threshold)
-            ]
-            if len(rivals) > 1:
-                contested[candidates[0]] = (
+            elif claims[target] > 1:
+                contested[target] = (
                     "may be on the invoice: more than one line marked for checking fits it"
                 )
-                for k in rivals:
-                    results[k] = LineComparison(
-                        Status.CHECK,
-                        invoice[k],
-                        note="more than one invoice line fits the same order line",
-                    )
-                continue
-            pair = _compare_pair(inv, open_po.pop(candidates[0]), "description", tolerance)
-            if best < 1.0:
-                pair.note = "; ".join(
-                    filter(None, ["descriptions are similar, not the same", pair.note])
+                results[i] = LineComparison(
+                    Status.CHECK, inv, note="more than one invoice line fits the same order line"
                 )
-                pair.status = Status.CHECK
-            results[i] = pair
+            else:
+                pair = _compare_pair(inv, open_po.pop(target), "description", tolerance)
+                if best < 1.0:
+                    pair.note = "; ".join(
+                        filter(None, ["descriptions are similar, not the same", pair.note])
+                    )
+                    pair.status = Status.CHECK
+                results[i] = pair
 
     for i, inv in enumerate(invoice):
         if i not in results:

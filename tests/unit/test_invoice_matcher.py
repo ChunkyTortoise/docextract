@@ -2,6 +2,7 @@
 
 import csv
 import io
+import itertools
 import json
 import subprocess
 import sys
@@ -801,3 +802,49 @@ def test_more_detail_on_a_repeated_line_keeps_the_extra_amount():
 
     assert statuses(result) == [Status.QUANTITY]
     assert result.extra_billed == Decimal("50.00")
+
+
+@pytest.mark.parametrize(
+    ("invoiced", "ordered", "expected", "extra"),
+    [
+        (["M:Red hat", "M:Copper pipe"], [":Red hat"], [Status.CHECK], "0.00"),
+        ([":Red hat"], ["M:Red hat", "M:Copper pipe"], [Status.CHECK], "0.00"),
+        (["M:Hat", "M:Hat, wool"], [":Hat"], [Status.QUANTITY], "50.00"),
+        ([":Hat"], ["M:Hat", "M:Hat, wool"], [Status.QUANTITY], "0.00"),
+        # N/A and TBD are not codes, so these are one repeated item.
+        (["N/A:Hat", "TBD:Hat"], ["n.a.:Hat"], [Status.QUANTITY], "50.00"),
+        # Two lines fit the order about as well, so neither may take it by coming first.
+        (
+            [":red wool hat large", ":red wool hat"],
+            [":red wool hat big"],
+            [Status.CHECK, Status.CHECK, Status.NOT_ON_INVOICE],
+            "0.00",
+        ),
+        # The line without a code fits both order lines, the other fits only the second.
+        (
+            [":Hat", "C9:Hat"],
+            ["C1:Hat", ":Hat"],
+            [Status.CHECK] * 4,
+            "0.00",
+        ),
+    ],
+    ids=[
+        "no code on order",
+        "no code on invoice",
+        "extra detail, no code on order",
+        "extra detail, no code on invoice",
+        "placeholder codes",
+        "two similar lines",
+        "tie and rival",
+    ],
+)
+def test_line_order_does_not_change_the_result(invoiced, ordered, expected, extra):
+    def lines(texts):
+        return [item(*text.split(":"), qty=5) for text in texts]
+
+    for invoice_lines in itertools.permutations(invoiced):
+        for order_lines in itertools.permutations(ordered):
+            result = run(lines(invoice_lines), lines(order_lines))
+
+            assert sorted(statuses(result)) == sorted(expected), (invoice_lines, order_lines)
+            assert result.extra_billed == Decimal(extra)
