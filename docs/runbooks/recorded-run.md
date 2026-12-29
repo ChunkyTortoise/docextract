@@ -23,6 +23,10 @@ Read `$RUN/smoke/report.json` before the second command. Go on only if it has no
 
 Exit codes: 0 all cases succeeded, 1 some cases failed, 3 the guard stopped the run.
 
+## After the run
+
+The required `test` check replays one recording through the current code and fails when the extraction prompt, a schema or the model has changed since. To make a new full run the one it replays, set `RECORDING` in `scripts/replay_recorded.py` to its directory, run `python scripts/replay_recorded.py --write`, and commit the recording, `replayed.json` and the code change together. Never edit a recorded file to make the check pass.
+
 ## How the cap works
 
 - `scripts/spend_guard.py` hooks the HTTP client, so it sees every attempt, SDK and Instructor retries included.
