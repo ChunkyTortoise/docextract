@@ -78,6 +78,8 @@ class StructuredExtractionResponse(BaseModel):
     latency_ms: float
     model_used: str
     retry_count: int = 0
+    # Reasons to check the answer against the document even when `error` is empty.
+    review_notes: list[str] = []
 
 
 class BatchExtractionResult(BaseModel):

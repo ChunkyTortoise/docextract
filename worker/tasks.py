@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
 from app.models.database import AsyncSessionLocal
+from app.models.record import RAW_TEXT_CHARS
 from app.schemas.events import JOB_STATUS_PROGRESS, JobStatus
 from app.services.parse_runner import run_parse_subprocess
 
@@ -27,6 +28,14 @@ TRANSIENT_ERRORS = (httpx.TimeoutException, ConnectionError, OSError)
 EXTRACTION_MAX_TRIES = 3
 # Kept free at the end of a job to send the last embedding request and store the record.
 SECONDS_TO_FINISH = 30
+
+
+def _page_cut_notes(metadata: dict[str, Any]) -> list[str]:
+    """Say how many pages the parser read, when that is not all of them."""
+    if not metadata.get("truncated"):
+        return []
+    read, total = metadata.get("page_count"), metadata.get("total_pages_in_pdf")
+    return [f"Only the first {read} of {total} pages were read, so later values may be missing"]
 
 
 async def process_document(ctx: dict[str, Any], job_id: str) -> dict[str, Any]:
@@ -248,7 +257,11 @@ async def _process(
         extraction_validation_errors = extraction_result.validation_errors or [
             "Extraction output failed schema validation"
         ]
-    if extraction_result.review_notes:
+    cut_notes = [*_page_cut_notes(extracted.metadata), *extraction_result.cut_notes]
+    correction_notes = [
+        note for note in extraction_result.review_notes if note not in extraction_result.cut_notes
+    ]
+    if cut_notes or correction_notes:
         validation_result.needs_review = True
 
     # 7b. Guardrails — PII detection + hallucination grounding
@@ -302,7 +315,8 @@ async def _process(
             reasons.append("Document type not recognized, so no fields were extracted")
         elif extraction_validation_errors:
             reasons.append("Extraction output failed schema validation")
-        reasons.extend(extraction_result.review_notes)
+        reasons.extend(cut_notes)
+        reasons.extend(correction_notes)
         reasons.extend(
             e.message for e in validation_result.errors if e.severity == ErrorSeverity.ERROR
         )
@@ -344,7 +358,7 @@ async def _process(
         document_id=job.document_id,
         document_type=doc_type,
         extracted_data=record_data,
-        raw_text=stored_text[:5000],
+        raw_text=stored_text[:RAW_TEXT_CHARS],
         confidence_score=extraction_result.confidence,
         needs_review=validation_result.needs_review,
         validation_status=(
@@ -391,7 +405,8 @@ async def _process(
             "DOCUMENT_TYPE_UNKNOWN" if schema_class is None else "SCHEMA_VALIDATION_FAILED",
             extraction_validation_errors,
         ),
-        ("CORRECTION_NOT_APPLIED", extraction_result.review_notes),
+        ("DOCUMENT_CUT", cut_notes),
+        ("CORRECTION_NOT_APPLIED", correction_notes),
     ):
         for message in messages:
             db.add(

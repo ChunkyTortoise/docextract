@@ -814,3 +814,44 @@ class TestTypedConfidence:
         assert result.data["invoice_number"] == "INV-7"
         # 0.4 is under the invoice threshold (0.80), so pass 2 must run; 0.97 must not.
         assert corrections.called is (confidence < 0.80)
+
+
+class TestLongText:
+    """The later passes must read what pass 1 read, and every cut must be reported."""
+
+    TEXT = "a" * 5000 + " LATE-VALUE " + "b" * 2000
+
+    @patch("app.services.claude_extractor.settings")
+    @patch("app.services.claude_extractor.AsyncAnthropic")
+    async def test_reflection_reads_as_much_as_pass_1(self, mock_cls, mock_settings):
+        mock_settings.anthropic_api_key = "test"
+        mock_settings.extraction_models = ["claude-sonnet-4-6"]
+        mock_settings.extraction_confidence_threshold = 0.1
+        mock_settings.confidence_thresholds = {}
+        mock_settings.active_learning_enabled = False
+        answers = [
+            _make_response([_make_text_block(json.dumps({"_confidence": 0.5}))]) for _ in range(2)
+        ]
+        client = MagicMock()
+        client.messages.create = AsyncMock(side_effect=answers)
+        mock_cls.return_value = client
+
+        result = await extract(self.TEXT, "invoice", reflection=True)
+        first, revision = client.messages.create.call_args_list
+        assert "LATE-VALUE" in str(first.kwargs["messages"])
+        assert "LATE-VALUE" in str(revision.kwargs["messages"])
+        assert result.reflection_applied is True
+        assert result.cut_notes == []
+
+    @patch("app.services.claude_extractor.AsyncAnthropic")
+    async def test_citations_read_as_much_as_pass_1(self, mock_cls, monkeypatch):
+        from app.services import claude_extractor
+
+        monkeypatch.setattr(claude_extractor.prompt_config.params, "extract_text_limit", 9000)
+        client = MagicMock()
+        client.messages.create = AsyncMock(return_value=_make_response([]))
+        mock_cls.return_value = client
+        await claude_extractor._ground_with_citations(
+            "a" * 8500 + "LATE-VALUE", "invoice", {"notes": "other"}, "claude-sonnet-4-6"
+        )
+        assert "LATE-VALUE" in str(client.messages.create.call_args.kwargs["messages"])
