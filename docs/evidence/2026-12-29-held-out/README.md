@@ -32,7 +32,9 @@ person checking every one. Counting only fields that are printed on the page, 81
 9 of 15 gave fewer than 100 letters and digits (3 and 12 before the fix, from the plan).
 
 - 5 receipts were filed as "unknown" and got no extraction. That is 20 of the 30 wrong receipt fields.
-- Misread digits explain 5 of the other 10. 156,000 was read as 166,000 and 186,000, 13,000 as 3,000, and 63,000 as 63,009.
+- Misread digits explain 5 of the other 10. On one receipt 156,000 was read as 186,000 for the item and 146,000 for the subtotal. On
+  another, 13,000 became 3,000, the 12,000 line was lost, and the total of 54,000 reached the model as "5¢ ,000" and came back
+  empty. On a third, a total of 63,000 became 63,009.
 - One receipt came back 1,000 times too small: 25.000 rupiah became 25.0. That is 2 fields.
 - The last 3: category sums were added to the list of items, item prices were missing from the text, and a subtotal was given
   that is not printed.
