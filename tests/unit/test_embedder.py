@@ -47,7 +47,7 @@ async def test_embed_returns_list_of_floats():
 
 @pytest.mark.asyncio
 async def test_embed_truncates_long_text():
-    """Test that long text is truncated to MAX_CHARS before encoding."""
+    """Test that a long question is truncated to MAX_CHARS before encoding."""
     fake_values = [0.1] * 768
     mock_client = MagicMock()
     mock_client.aio.models.embed_content = AsyncMock(
@@ -57,13 +57,34 @@ async def test_embed_truncates_long_text():
     long_text = "x" * 10000
 
     with patch("app.services.embedder._get_client", return_value=mock_client):
-        from app.services.embedder import embed
+        from app.services.embedder import MAX_CHARS, embed
         await embed(long_text)
 
     call_kwargs = mock_client.aio.models.embed_content.call_args
     passed_contents = call_kwargs.kwargs.get("contents") or call_kwargs.args[1]
     # contents is a list with one element
-    assert len(passed_contents[0]) == 2048  # MAX_CHARS
+    assert len(passed_contents[0]) == MAX_CHARS
+    assert passed_contents[0].startswith("task: search result | query: xxx")
+
+
+@pytest.mark.asyncio
+async def test_a_question_is_sent_in_the_search_format():
+    """gemini-embedding-2 takes the task in the text. It does not support task_type."""
+    mock_client = MagicMock()
+    mock_client.aio.models.embed_content = AsyncMock(
+        return_value=_make_embed_result([[0.1] * 768])
+    )
+
+    with patch("app.services.embedder._get_client", return_value=mock_client):
+        from app.services.embedder import embed, embed_batch
+        await embed("Who is the escrow agent?")
+        await embed_batch(["a piece"])
+
+    question, piece = (c.kwargs for c in mock_client.aio.models.embed_content.call_args_list)
+    assert question["contents"] == ["task: search result | query: Who is the escrow agent?"]
+    assert piece["contents"][0].parts[0].text == "a piece"  # the worker adds the title
+    assert question["config"].task_type is None
+    assert piece["config"].task_type is None
 
 
 @pytest.mark.asyncio

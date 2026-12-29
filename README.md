@@ -133,7 +133,7 @@ make eval                                # optional paid live eval; needs creden
 
 - Replace the fixture files in the replay with the responses from the [recorded run](docs/evidence/recorded-sonnet-5-6/README.md) over all 72 lookup cases.
 - Run the [held-out live eval protocol](docs/held-out-live-eval-protocol.md) and publish the live-model result next to the replay score.
-- Measure retrieval recall on real documents ([60 synthetic questions](docs/evidence/2026-12-28-search-index-gemini/README.md) are done), and support and abstention, on a labeled query set ([what is needed](docs/retrieval-extraction-evidence.md#retrieval-measures-are-separate)).
+- Measure retrieval recall on real documents ([60 synthetic questions](docs/evidence/2026-12-28-search-format/README.md) are done), and support and abstention, on a labeled query set ([what is needed](docs/retrieval-extraction-evidence.md#retrieval-measures-are-separate)).
 - Replace modeled cost and latency with the metered figures from the [recorded run](docs/evidence/recorded-sonnet-5-6/README.md) ([cost model](docs/cost-model.md)).
 
 ## License

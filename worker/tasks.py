@@ -138,10 +138,10 @@ async def _process(
     from app.models.record import ExtractedRecord
     from app.models.validation_error import ValidationError as ValidationErrorModel
     from app.schemas.document_types import DOCUMENT_TYPE_MAP
-    from app.services.chunker import index_spans
+    from app.services.chunker import index_spans, title_for_index
     from app.services.classifier import classify
     from app.services.claude_extractor import extract
-    from app.services.embedder import embed_batch
+    from app.services.embedder import embed_batch, format_piece
     from app.services.ingestion import UnsupportedMimeType
     from app.services.pii_sanitizer import redact_pii
     from app.services.validator import ErrorSeverity, ValidationResult, validate
@@ -286,7 +286,10 @@ async def _process(
     # So a wait for the rate limit has to end while there is time left.
     started = time.monotonic() if start is None else start
     deadline = started + settings.job_timeout_seconds - SECONDS_TO_FINISH
-    vectors = await embed_batch(chunks, db=db, deadline=deadline)
+    # Only the embedded text has the title. The rows keep the plain piece.
+    title = title_for_index(stored_text)
+    inputs = [format_piece(title, chunk) for chunk in chunks]
+    vectors = await embed_batch(inputs, db=db, deadline=deadline)
 
     # 9. Store record
     record_id = str(uuid.uuid4())

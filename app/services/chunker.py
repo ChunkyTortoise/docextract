@@ -1,5 +1,7 @@
 """Text chunkers: pages for LLM processing, fixed-size pieces for the search index."""
 
+import re
+
 from app.services.prompt_config import config as _prompt_config
 from app.utils.tokens import estimate_tokens
 
@@ -9,9 +11,11 @@ MAX_CHUNK_TOKENS = _prompt_config.params.max_chunk_tokens
 OVERLAP_CHARS = _prompt_config.params.overlap_chars
 PAGE_MARKER_PREFIX = "---PAGE "
 
-# One embedding input. The embedder cuts anything longer than its MAX_CHARS (2,048).
+# A piece is embedded with a title. The embedder cuts what is longer than its MAX_CHARS, so raise
+# that too when these grow.
 INDEX_CHUNK_CHARS = 2000
 INDEX_OVERLAP_CHARS = 200
+INDEX_TITLE_CHARS = 150
 
 
 def chunk_text(text: str) -> list[str]:
@@ -49,8 +53,6 @@ def chunk_text(text: str) -> list[str]:
 
 def _split_on_page_markers(text: str) -> list[str]:
     """Split text on ---PAGE n--- markers."""
-    import re
-
     parts = re.split(r"\n---PAGE \d+---\n", text)
     return [p.strip() for p in parts if p.strip()]
 
@@ -61,8 +63,6 @@ def _split_if_oversized(text: str) -> list[str]:
         return [text]
 
     # Split at sentence boundaries
-    import re
-
     sentences = re.split(r"(?<=[.!?])\s+", text)
     chunks: list[str] = []
     current = ""
@@ -107,6 +107,17 @@ def index_spans(text: str) -> list[tuple[int, int]]:
 def split_for_index(text: str) -> list[str]:
     """The pieces of *text* that index_spans marks."""
     return [text[start:end] for start, end in index_spans(text)]
+
+
+def title_for_index(text: str) -> str:
+    """The opening of *text* on one line, cut at a word. It says which document a piece is from.
+
+    Pass the text that is stored, after redaction: the title goes to the embedding provider.
+    """
+    opening = " ".join(re.sub(r"---PAGE \d+---", " ", text).split())
+    if len(opening) > INDEX_TITLE_CHARS:
+        opening = opening[:INDEX_TITLE_CHARS].rsplit(" ", 1)[0]
+    return opening or "none"  # what Google's format has for a missing title
 
 
 def _between_words(text: str, position: int, floor: int) -> int:
