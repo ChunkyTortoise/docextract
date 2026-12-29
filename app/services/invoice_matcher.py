@@ -23,6 +23,8 @@ from app.schemas.document_types import InvoiceSchema, LineItem, PurchaseOrderSch
 
 CENT = Decimal("0.01")
 SIMILAR = 0.6
+PACK_ROUNDING = Decimal("0.02")  # how far a price ratio may be from a whole pack size
+UNIT_AMOUNT_GAP = Decimal("0.10")  # how far apart line amounts in other units may be
 _COMPANY_SUFFIXES = {"inc", "llc", "ltd", "co", "corp", "company", "limited", "incorporated"}
 _PLACEHOLDER_CODES = {"na", "none", "null", "nil", "tbd", "unknown"}
 
@@ -78,7 +80,10 @@ class ComparisonResult:
 
     @property
     def extra_billed(self) -> Decimal:
-        """Amount billed above the order. Underbilling is not netted off; CHECK lines are left out."""
+        """Amount billed above the order, per line never more than the line bills.
+
+        Underbilling is not netted off; CHECK lines are left out.
+        """
         total = Decimal(0)
         for line in self.lines:
             inv, po = line.invoice, line.order
@@ -89,8 +94,9 @@ class ComparisonResult:
             elif inv.quantity is None or inv.unit_price is None:
                 continue
             elif po.quantity is not None and po.unit_price is not None:
-                total += max((inv.unit_price - po.unit_price) * inv.quantity, Decimal(0))
-                total += max((inv.quantity - po.quantity) * po.unit_price, Decimal(0))
+                extra = max((inv.unit_price - po.unit_price) * inv.quantity, Decimal(0))
+                extra += max((inv.quantity - po.quantity) * po.unit_price, Decimal(0))
+                total += min(extra, max(_billed(inv), Decimal(0)))
         return total.quantize(CENT)
 
 
@@ -227,15 +233,41 @@ def _group(items: Iterable[LineItem]) -> list[_Line]:
     return lines
 
 
-def _same_amount(inv: _Line, po: _Line) -> bool:
-    """True when the line amounts agree, allowing for a unit price rounded to the cent.
+def _may_count_in_other_units(inv: _Line, po: _Line) -> bool:
+    """True when one document may count cases and the other pieces.
 
-    Rounding moves a price by at most half a cent, so an amount by half a cent per unit.
+    Either the line amounts are equal, or one unit price is a whole multiple of the other
+    (the pack size), or the quantities are and the amounts are close. The higher price must be
+    on the smaller quantity, and the line must not bill clearly more than the order.
     """
-    if not inv.amount or not po.amount or inv.quantity is None or po.quantity is None:
+    if not inv.quantity or not po.quantity or not inv.unit_price or not po.unit_price:
         return False
-    rounding = CENT / 2 * max(abs(inv.quantity), abs(po.quantity))
-    return abs(inv.amount - po.amount) <= rounding
+    if min(inv.quantity, po.quantity, inv.unit_price, po.unit_price) < 0:
+        return False
+    if (inv.unit_price > po.unit_price) == (inv.quantity > po.quantity):
+        return False
+    billed, ordered = _billed(inv), _billed(po)
+    if billed == ordered:
+        return True
+    if billed > ordered * (1 + UNIT_AMOUNT_GAP):
+        return False
+    if _whole_multiple(inv.unit_price, po.unit_price):
+        return True
+    close = billed >= ordered * (1 - UNIT_AMOUNT_GAP)
+    return close and _whole_multiple(inv.quantity, po.quantity)
+
+
+def _whole_multiple(first: Decimal, second: Decimal) -> bool:
+    """True when one value is 2 or more times the other, give or take a rounded price."""
+    ratio = max(first, second) / min(first, second)
+    whole = ratio.to_integral_value(ROUND_HALF_UP)
+    return whole >= 2 and abs(ratio - whole) <= whole * PACK_ROUNDING
+
+
+def _billed(line: _Line) -> Decimal:
+    """The line amount, or quantity times price when that is larger or no amount was read."""
+    product = (line.quantity or Decimal(0)) * (line.unit_price or Decimal(0))
+    return product if line.amount is None else max(line.amount, product)
 
 
 def _compare_pair(inv: _Line, po: _Line, matched_by: str, tolerance: Decimal) -> LineComparison:
@@ -265,10 +297,13 @@ def _compare_pair(inv: _Line, po: _Line, matched_by: str, tolerance: Decimal) ->
         quantity_differs = inv.quantity != po.quantity
         if inv.quantity < po.quantity:
             notes.append("billed less than ordered, possibly a part shipment")
-    # Both differ but the money agrees: 10 cases at 36 and 120 pieces at 3 are both 360.
-    if price_differs and quantity_differs and _same_amount(inv, po):
+    # 10 cases at 36 may be billed as 120 pieces at 3, or as 60 when half was shipped.
+    if price_differs and quantity_differs and _may_count_in_other_units(inv, po):
         undecided = True
-        notes.append("same line amount, so the two documents may count in different units")
+        notes.append(
+            "the two documents may count in different units: "
+            f"billed {_billed(inv).quantize(CENT)}, ordered {_billed(po).quantize(CENT)}"
+        )
 
     if undecided:
         status = Status.CHECK

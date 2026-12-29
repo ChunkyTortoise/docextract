@@ -5,6 +5,7 @@ import io
 import json
 import subprocess
 import sys
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
@@ -604,13 +605,9 @@ def test_same_line_amount_allows_for_a_rounded_piece_price():
     "invoiced, ordered",
     [
         ({"qty": 12, "price": 11}, {"qty": 10, "price": 10}),
-        (
-            {"qty": 120, "price": 3, "total": 360},
-            {"qty": 10, "price": 35.93, "total": 359.3},
-        ),
         ({"qty": 12, "price": 11, "total": 0}, {"qty": 10, "price": 10, "total": 0}),
     ],
-    ids=["different amounts", "more than rounding explains", "zero amounts"],
+    ids=["different amounts", "zero amounts"],
 )
 def test_same_line_amount_rule_leaves_real_differences_alone(invoiced, ordered):
     result = run([item("A", "Bolt", **invoiced)], [item("A", "Bolt", **ordered)])
@@ -652,3 +649,62 @@ def test_validation_error_reaches_the_result(tmp_path, monkeypatch):
     rows = _document_rows(tmp_path, monkeypatch, validation_errors=["removed unknown key 'x'"])
 
     assert "invoice.pdf: removed unknown key 'x'" in rows
+
+
+def _one_line(ordered, billed):
+    (order_qty, order_price), (inv_qty, inv_price) = ordered, billed
+    return compare(
+        InvoiceSchema(line_items=[LineItem(sku="A", quantity=inv_qty, unit_price=inv_price)]),
+        PurchaseOrderSchema(line_items=[LineItem(sku="A", quantity=order_qty, unit_price=order_price)]),
+    )
+
+
+@pytest.mark.parametrize(
+    ("ordered", "billed", "extra"),
+    [
+        ((10000, 0.02), (8000, 0.03), "80.00"),
+        ((10000, 0.02), (11000, 0.0205), "25.50"),
+        ((1000, 1.00), (990, 1.01), "9.90"),
+        ((100, 1.00), (90, 2.00), "90.00"),  # a doubled price is not a pack of two
+    ],
+)
+def test_real_overbilling_keeps_its_amount(ordered, billed, extra):
+    result = _one_line(ordered, billed)
+    assert result.lines[0].status is Status.PRICE_AND_QUANTITY
+    assert result.extra_billed == Decimal(extra)
+
+
+@pytest.mark.parametrize(
+    ("ordered", "billed", "amounts"),
+    [
+        ((10, 36), (60, 3), ("180.00", "360.00")),  # half the cases, billed as pieces
+        ((10, 36), (120, 3.10), ("372.00", "360.00")),  # pieces, at a higher price
+        ((60, 3), (10, 36), None),  # twice the order, so not only a change of units
+        ((120, 3), (5, 36), ("180.00", "360.00")),  # ordered in pieces, half billed in cases
+        ((10, 35.90), (125, 2.99), ("373.75", "359.00")),
+        ((10, 35.93), (120, 3), ("360.00", "359.30")),
+    ],
+)
+def test_cases_against_pieces_are_checked_with_both_amounts_shown(ordered, billed, amounts):
+    result = _one_line(ordered, billed)
+    line = result.lines[0]
+    if amounts is None:
+        assert line.status is Status.PRICE_AND_QUANTITY
+        return
+    assert line.status is Status.CHECK
+    assert "may count in different units" in line.note
+    assert f"billed {amounts[0]}, ordered {amounts[1]}" in line.note
+    assert result.needs_review
+
+
+def test_extra_is_never_more_than_the_line_bills():
+    # 65 pieces at 5.50 against 10 cases at 36: the price ratio is not a whole pack size.
+    result = _one_line((10, 36), (65, 5.5))
+    assert result.lines[0].status is Status.PRICE_AND_QUANTITY
+    assert result.extra_billed == Decimal("357.50")
+
+
+def test_negative_lines_are_not_read_as_other_units():
+    result = _one_line((10, 36), (-120, 3))
+    assert "different units" not in result.lines[0].note
+    assert result.extra_billed == Decimal("0.00")
