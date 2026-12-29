@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import logging
+import re
 import time
 from dataclasses import dataclass, field
 
@@ -75,14 +76,18 @@ def _ocr_page(page: fitz.Page, timeout: float | None = None) -> str:
     return extract_image(preprocessed, engine=settings.ocr_engine, timeout=left).text
 
 
+def _words(text: str) -> set[str]:
+    return set(re.findall(r"\w+", text.lower()))
+
+
 def _read_typed_scans(
     doc: fitz.Document,
     page_nums: list[int],
     page_texts: list[str],
     rendered_pixels: int,
     deadline: float | None,
-) -> list[int]:
-    """Add the OCR text of scans that also have typed text; return the pages not read.
+) -> tuple[list[str], list[int]]:
+    """Read scans that also have typed text; return their OCR text and the pages not read.
 
     The document can be stored without this text, so nothing here fails it: a page that
     does not fit the render budget or the time left keeps its typed text only.
@@ -91,6 +96,7 @@ def _read_typed_scans(
     if deadline is not None:
         now = time.monotonic()
         stop_at = now + (deadline - now) * _TYPED_SCAN_TIME_SHARE
+    ocr_texts: list[str] = []
     unread: list[int] = []
     for page_num in page_nums:
         page = doc[page_num]
@@ -109,13 +115,13 @@ def _read_typed_scans(
         except Exception:
             logger.warning("OCR of page %d failed, typed text kept", page_num + 1, exc_info=True)
             ocr_text = ""
-        if ocr_text.strip():
-            # Typed text stays in full, so a header can appear twice.
-            page_texts[page_num] = f"{page_texts[page_num]}\n{ocr_text}"
-        else:
+        if not ocr_text.strip():
             # The rendered page shows its typed text, so an empty answer is a failed read.
             unread.append(page_num)
-    return unread
+        elif not _words(ocr_text) <= _words(page_texts[page_num]):
+            # One new word is enough to keep it: that word can be the total.
+            ocr_texts.append(f"\n--- OCR OF PAGE {page_num + 1} ---\n{ocr_text.strip()}")
+    return ocr_texts, unread
 
 
 def _unread_notes(page_nums: list[int]) -> list[str]:
@@ -191,8 +197,14 @@ def extract_pdf(data: bytes, deadline: float | None = None) -> ExtractedContent:
                     f"{rendered_pixels} total (max {settings.parser_max_document_pixels})"
                 )
             page_text = _ocr_page(page)
-        elif _is_scan_with_typed_text(page, page_text):
-            typed_scans.append(page_num)
+        else:
+            try:
+                is_scan = _is_scan_with_typed_text(page, page_text)
+            except Exception:
+                logger.warning("Cannot tell if page %d is a scan", page_num + 1, exc_info=True)
+                is_scan = True  # OCR it: a wasted read is better than a lost one
+            if is_scan:
+                typed_scans.append(page_num)
 
         page_texts.append(page_text)
 
@@ -219,7 +231,7 @@ def extract_pdf(data: bytes, deadline: float | None = None) -> ExtractedContent:
         logger.warning("pdfplumber table extraction failed", exc_info=True)
 
     # Last, so these pages only get the pixels and the time nothing else needed.
-    unread = _read_typed_scans(doc, typed_scans, page_texts, rendered_pixels, deadline)
+    ocr_texts, unread = _read_typed_scans(doc, typed_scans, page_texts, rendered_pixels, deadline)
     doc.close()
 
     # Combine page texts with markers
@@ -233,6 +245,10 @@ def extract_pdf(data: bytes, deadline: float | None = None) -> ExtractedContent:
     if table_texts:
         combined_parts.append("\n\n--- TABLES ---\n")
         combined_parts.extend(table_texts)
+
+    # After all typed text: only the start of a long text reaches the model, so OCR text
+    # placed earlier could push a typed total out of it.
+    combined_parts.extend(ocr_texts)
 
     combined_text = "\n".join(combined_parts)
 

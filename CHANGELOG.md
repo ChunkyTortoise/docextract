@@ -73,11 +73,12 @@
   ([results](docs/evidence/recorded-sonnet-5-6-iso-dates/README.md)).
 - **A scan with a little typed text on it is read.** A typed page number, fax header or stamp on a
   scanned PDF page made the whole page count as text, so OCR was skipped and the scan was lost. Such
-  a page now goes to OCR and keeps its typed text. A text page with a logo does not go to OCR, and a
-  scan that already has a hidden text layer is not read twice. OCR of such a page runs last and only
-  while the page limit in pixels and half of the parse time left allow it. A page it cannot read
-  keeps its typed text, and the record goes to review with the page numbers in `review_reason`.
-  Documents stored earlier are not changed.
+  a page now goes to OCR and keeps its typed text. The OCR text comes after all typed text, so it
+  cannot push typed text past the 8,000 characters the model reads. A text page with a logo does not
+  go to OCR, and a scan that already has a hidden text layer is not read twice. OCR of such a page
+  runs last and only while the page limit in pixels and half of the parse time left allow it. A page
+  it cannot read keeps its typed text, and the record goes to review with the page numbers in
+  `review_reason`. Documents stored earlier are not changed.
 - **A job waits when Gemini's per-minute limit refuses an embedding request.** Before, the job failed
   after its extraction had been paid for. It now waits as long as Gemini asks, up to 90 seconds per
   document and never past its own time limit. A daily limit and a search still fail at once.

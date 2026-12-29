@@ -310,3 +310,41 @@ def test_invoice_comparison_warns_about_an_unread_page(ocr, monkeypatch, tmp_pat
 
     assert len(warnings) == 1
     assert "page 1 was not read" in warnings[0]
+
+
+def test_ocr_text_never_comes_before_typed_text(ocr) -> None:
+    """Only the start of a long text is sent to the model, so OCR must not push typed text back."""
+    pdf = _deck(["Slide 1", "Slide 2", "TOTAL DUE 49"])
+    with patch("app.services.pdf_extractor._is_scan_with_typed_text", return_value=False):
+        typed_only = extract_pdf(pdf).text
+
+    result = extract_pdf(pdf)
+
+    assert ocr.call_count == 3
+    assert result.text.startswith(typed_only)
+    assert result.text.count("TEXT FROM OCR") == 3
+    assert "PAGE 3 ---\nTEXT FROM OCR" in result.text
+
+
+def test_ocr_that_only_repeats_the_typed_text_is_left_out(ocr) -> None:
+    ocr.return_value = ExtractedContent(text="slide\n1:")
+
+    result = extract_pdf(_deck(["Slide 1"]))
+
+    assert result.text == "Slide 1"
+    assert result.metadata["unread_notes"] == []
+
+
+def test_ocr_that_adds_one_number_is_kept(ocr) -> None:
+    ocr.return_value = ExtractedContent(text="Slide 1 49.00")
+
+    assert "49.00" in extract_pdf(_deck(["Slide 1"])).text
+
+
+def test_page_that_cannot_be_checked_for_a_scan_does_not_fail_the_document(ocr) -> None:
+    broken = RuntimeError("cannot read the image list")
+    with patch("app.services.pdf_extractor._is_scan_with_typed_text", side_effect=broken):
+        result = extract_pdf(_deck(["Slide 1"]))
+
+    assert "Slide 1" in result.text
+    assert "TEXT FROM OCR" in result.text  # when in doubt, the page is read
