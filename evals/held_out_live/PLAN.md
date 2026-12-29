@@ -118,10 +118,10 @@ Filled in and pushed after `main` is merged and before the first model call. Not
 
 | What | Value |
 |---|---|
-| `main` commit | not known yet |
-| Holds pull request 139 (documents not read to the end go to review) | not known yet |
-| Holds pull request 141 (scanned page with a typed header) | not known yet |
-| Holds the rotation fix (`_deskew`) | not known yet |
+| `main` commit | `dad7b8dd5b3fc8ed69b76e5cf1e9e78801a95a5c` |
+| Holds pull request 139 (documents not read to the end go to review) | yes, `4ec9c47` |
+| Holds pull request 141 (scanned page with a typed header) | yes, `dad7b8d` |
+| Holds the rotation fix (`_deskew`) | yes, `673caf8`, pull request 142 |
 
 ## Stop rule
 
