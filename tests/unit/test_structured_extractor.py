@@ -330,3 +330,15 @@ class TestParseHelpers:
         model, err = _try_parse(InvoiceExtraction, "not json")
         assert model is None
         assert err is not None
+
+
+@pytest.mark.parametrize(("length", "reported"), [(0, False), (4999, False), (5000, True)])
+async def test_text_that_fills_the_stored_length_is_reported(length, reported):
+    """The record keeps 5,000 characters, so the end of a long document is not in the prompt."""
+    db = _make_db_with_record("x" * length, "receipt")
+    extractor = StructuredExtractor(_make_router(json.dumps({"merchant_name": "Shop"})))
+    with patch("app.services.structured_extractor.AsyncAnthropic"):
+        result = await extractor.extract(str(uuid.uuid4()), db=db)
+    assert bool(result.review_notes) is reported
+    if reported:
+        assert "first 5,000 characters" in result.review_notes[0]
