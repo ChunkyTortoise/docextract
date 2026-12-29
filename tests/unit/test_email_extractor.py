@@ -310,9 +310,18 @@ class TestExtractMsgFile:
         deck.longFilename = "deck.pdf"
         mock_msg = MagicMock(body="See attached", date=None, attachments=[photo, deck])
         self._mock_extract_msg.Message.return_value = mock_msg
-        parsed = MagicMock(text="Slide 1", metadata={"unread_notes": ["page 1 was not read"]})
 
-        with patch("app.services.pdf_extractor.extract_pdf", return_value=parsed):
+        def parse(_data, deadline, typed_scans):
+            typed_scans.append("scans of the deck")
+            return MagicMock(text="Slide 1")
+
+        with (
+            patch("app.services.pdf_extractor.extract_pdf", side_effect=parse),
+            patch(
+                "app.services.pdf_extractor.read_typed_scans",
+                return_value=[([], ["page 1 was not read"])],
+            ),
+        ):
             result = extract_msg_file(b"fake-msg-data")
 
         assert result.metadata["unread_notes"] == ["Attachment 2: page 1 was not read"]

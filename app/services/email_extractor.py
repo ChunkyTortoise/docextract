@@ -11,7 +11,7 @@ from io import StringIO
 from typing import cast
 
 from app.config import settings
-from app.services.pdf_extractor import ExtractedContent
+from app.services.pdf_extractor import ExtractedContent, TypedScans
 from app.services.preprocessor import ParserBudgetError, check_parse_deadline
 
 try:
@@ -96,7 +96,7 @@ def extract_eml(data: bytes, deadline: float | None = None) -> ExtractedContent:
     # Process attachments under a shared decoded-resource budget (lane B B8):
     # attachment-heavy inputs must fail within explicit budgets.
     attachment_texts: list[str] = []
-    unread_notes: list[str] = []
+    typed_scans: list[tuple[int, str, TypedScans]] = []
     attachment_count = 0
     budget_used = 0
     for part in msg.walk():
@@ -125,17 +125,19 @@ def extract_eml(data: bytes, deadline: float | None = None) -> ExtractedContent:
                 f"({budget_used} > {settings.parser_attachment_budget_bytes} bytes)"
             )
 
-        notes: list[str] = []
+        scans: list[TypedScans] = []
         extracted = _process_attachment(
-            payload, mime, filename, _depth=0, deadline=deadline, notes=notes
+            payload, mime, filename, _depth=0, deadline=deadline, typed_scans=scans
         )
-        unread_notes.extend(f"Attachment {attachment_count}: {note}" for note in notes)
+        typed_scans.extend((attachment_count, filename, scan) for scan in scans)
         if extracted:
             attachment_texts.append(f"\n--- ATTACHMENT: {filename} ---\n{extracted}")
 
     # Combine
     parts = [body]
     parts.extend(attachment_texts)
+    ocr_texts, unread_notes = _read_attached_typed_scans(typed_scans, deadline)
+    parts.extend(ocr_texts)
     full_text = "\n".join(parts)
 
     return ExtractedContent(
@@ -188,7 +190,7 @@ def extract_msg_file(data: bytes, deadline: float | None = None) -> ExtractedCon
 
         # Process attachments
         attachment_texts: list[str] = []
-        unread_notes: list[str] = []
+        typed_scans: list[tuple[int, str, TypedScans]] = []
         attachment_count = len(msg.attachments) if msg.attachments else 0
 
         budget_used = 0
@@ -209,11 +211,11 @@ def extract_msg_file(data: bytes, deadline: float | None = None) -> ExtractedCon
                         raise ParserBudgetError(
                             f"Email attachment decoded-resource budget exceeded at {att_name}"
                         )
-                    notes: list[str] = []
+                    scans: list[TypedScans] = []
                     extracted = _process_attachment(
-                        att_data, mime, att_name, _depth=0, deadline=deadline, notes=notes
+                        att_data, mime, att_name, _depth=0, deadline=deadline, typed_scans=scans
                     )
-                    unread_notes.extend(f"Attachment {number}: {note}" for note in notes)
+                    typed_scans.extend((number, str(att_name), scan) for scan in scans)
                     if extracted:
                         attachment_texts.append(f"\n--- ATTACHMENT: {att_name} ---\n{extracted}")
 
@@ -223,6 +225,8 @@ def extract_msg_file(data: bytes, deadline: float | None = None) -> ExtractedCon
 
     parts = [body]
     parts.extend(attachment_texts)
+    ocr_texts, unread_notes = _read_attached_typed_scans(typed_scans, deadline)
+    parts.extend(ocr_texts)
     full_text = "\n".join(parts)
 
     return ExtractedContent(
@@ -240,17 +244,37 @@ def extract_msg_file(data: bytes, deadline: float | None = None) -> ExtractedCon
     )
 
 
+def _read_attached_typed_scans(
+    typed_scans: list[tuple[int, str, TypedScans]], deadline: float | None
+) -> tuple[list[str], list[str]]:
+    """Read the typed scans of every attached PDF; return their OCR texts and unread notes.
+
+    Call it after all attachments are parsed and add the texts last, so this OCR takes
+    neither the time nor the place of a later attachment.
+    """
+    from app.services.pdf_extractor import read_typed_scans
+
+    texts: list[str] = []
+    notes: list[str] = []
+    results = read_typed_scans([scans for _, _, scans in typed_scans], deadline)
+    for (number, filename, _), (ocr_texts, unread) in zip(typed_scans, results, strict=True):
+        if ocr_texts:
+            texts.append(f"\n--- ATTACHMENT: {filename} ---" + "".join(ocr_texts))
+        notes.extend(f"Attachment {number}: {note}" for note in unread)
+    return texts, notes
+
+
 def _process_attachment(
     payload: bytes,
     mime: str,
     filename: str,
     _depth: int = 0,
     deadline: float | None = None,
-    notes: list[str] | None = None,
+    typed_scans: list[TypedScans] | None = None,
 ) -> str | None:
     """Recursively process a PDF or image attachment.
 
-    What a PDF could not read is added to *notes*.
+    Scans with typed text in a PDF are added to *typed_scans*, to be read later.
     """
     if _depth >= 3:
         logger.warning("Max email attachment depth (3) reached, skipping deeper attachments")
@@ -260,9 +284,7 @@ def _process_attachment(
         if mime == _PDF_MIME:
             from app.services.pdf_extractor import extract_pdf
 
-            result = extract_pdf(payload, deadline=deadline)
-            if notes is not None:
-                notes.extend(result.metadata.get("unread_notes", []))
+            result = extract_pdf(payload, deadline=deadline, typed_scans=typed_scans)
             return result.text
         elif mime in _IMAGE_MIMES:
             from app.config import settings

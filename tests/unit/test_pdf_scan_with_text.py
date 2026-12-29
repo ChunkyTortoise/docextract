@@ -8,14 +8,14 @@ import shutil
 import time
 from email.message import EmailMessage
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import fitz
 import pytest
 from PIL import Image, ImageDraw, ImageFont
 
 from app.config import settings
-from app.services.email_extractor import extract_eml
+from app.services.email_extractor import extract_eml, extract_msg_file
 from app.services.pdf_extractor import ExtractedContent, extract_pdf
 from app.services.preprocessor import ParserBudgetError
 
@@ -348,3 +348,86 @@ def test_page_that_cannot_be_checked_for_a_scan_does_not_fail_the_document(ocr) 
 
     assert "Slide 1" in result.text
     assert "TEXT FROM OCR" in result.text  # when in doubt, the page is read
+
+
+# --- several PDFs attached to one email ---
+
+
+def _read_eml(pdfs: list[bytes], deadline: float | None = None) -> ExtractedContent:
+    message = EmailMessage()
+    message.set_content("See the attachments")
+    for i, pdf in enumerate(pdfs, start=1):
+        message.add_attachment(
+            pdf, maintype="application", subtype="pdf", filename=f"file{i}.pdf"
+        )
+    return extract_eml(message.as_bytes(), deadline=deadline)
+
+
+def _read_msg(pdfs: list[bytes], deadline: float | None = None) -> ExtractedContent:
+    message = MagicMock(body="See the attachments", date=None)
+    message.attachments = [
+        MagicMock(data=pdf, longFilename=f"file{i}.pdf") for i, pdf in enumerate(pdfs, start=1)
+    ]
+    library = MagicMock()
+    library.Message.return_value = message
+    with (
+        patch("app.services.email_extractor.HAS_EXTRACT_MSG", True),
+        patch("app.services.email_extractor.extract_msg", library, create=True),
+    ):
+        return extract_msg_file(b"msg", deadline=deadline)
+
+
+both_email_formats = pytest.mark.parametrize("read", [_read_eml, _read_msg])
+
+
+@both_email_formats
+def test_ocr_text_of_an_attachment_comes_after_every_typed_attachment(ocr, read) -> None:
+    pdfs = [_deck(["Slide 1", "Slide 2"]), _deck(["TOTAL DUE 49"])]
+    with patch("app.services.pdf_extractor._is_scan_with_typed_text", return_value=False):
+        typed_only = read(pdfs).text
+
+    text = read(pdfs).text
+
+    assert ocr.call_count == 3
+    assert text.startswith(typed_only)
+    late = text[len(typed_only) :]
+    assert late.count("TEXT FROM OCR") == 3
+    assert late.index("file1.pdf") < late.index("PAGE 2") < late.index("file2.pdf")
+
+
+@both_email_formats
+def test_typed_scans_do_not_use_the_time_of_a_later_attachment(ocr, clock, read) -> None:
+    """Without the typed scans this email needs 80 of its 120 seconds."""
+    ocr.side_effect = _ocr_that_takes(clock, 20)
+    deadline = clock.seconds + 120
+
+    result = read([_deck([f"Slide {i}" for i in range(1, 7)]), _deck([None] * 4)], deadline)
+
+    assert clock.seconds < deadline
+    assert result.text.count("TEXT FROM OCR") >= 4
+    [note] = result.metadata["unread_notes"]
+    assert note.startswith("Attachment 1: ")
+
+
+@both_email_formats
+def test_typed_scans_of_all_attachments_share_one_time_limit(ocr, clock, read) -> None:
+    ocr.side_effect = _ocr_that_takes(clock, 30)
+    started = clock.seconds
+
+    result = read([_deck(["A 1", "A 2"]), _deck(["B 1", "B 2"])], started + 120)
+
+    assert clock.seconds - started == 60  # half of the 120 seconds left, for both together
+    [note] = result.metadata["unread_notes"]
+    assert note.startswith("Attachment 2: ")
+
+
+@both_email_formats
+def test_late_ocr_that_fails_never_fails_the_email(ocr, read) -> None:
+    with patch("app.services.pdf_extractor._render_pixels", side_effect=RuntimeError("broken")):
+        result = read([_deck(["Slide 1"]), _deck(["TOTAL DUE 49"])])
+
+    assert "Slide 1" in result.text
+    assert "TOTAL DUE 49" in result.text
+    first, second = result.metadata["unread_notes"]
+    assert first.startswith("Attachment 1: ")
+    assert second.startswith("Attachment 2: ")

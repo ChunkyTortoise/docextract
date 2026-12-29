@@ -35,6 +35,16 @@ class ExtractedContent:
     tables: list[dict] = field(default_factory=list)
 
 
+@dataclass
+class TypedScans:
+    """The pages of one open PDF that are scans with some typed text on them."""
+
+    doc: fitz.Document
+    page_nums: list[int]
+    page_texts: list[str]
+    rendered_pixels: int  # what the pages with no text already used of the render budget
+
+
 def _is_scan_with_typed_text(page: fitz.Page, typed_text: str) -> bool:
     """Tell a scan that carries a typed header from a text page that carries an image."""
     if len("".join(typed_text.split())) >= _SCAN_MAX_TYPED_CHARS:
@@ -80,26 +90,17 @@ def _words(text: str) -> set[str]:
     return set(re.findall(r"\w+", text.lower()))
 
 
-def _read_typed_scans(
-    doc: fitz.Document,
-    page_nums: list[int],
-    page_texts: list[str],
-    rendered_pixels: int,
-    deadline: float | None,
-) -> tuple[list[str], list[int]]:
+def _read_typed_scans(scans: TypedScans, stop_at: float | None) -> tuple[list[str], list[int]]:
     """Read scans that also have typed text; return their OCR text and the pages not read.
 
     The document can be stored without this text, so nothing here fails it: a page that
     does not fit the render budget or the time left keeps its typed text only.
     """
-    stop_at = None
-    if deadline is not None:
-        now = time.monotonic()
-        stop_at = now + (deadline - now) * _TYPED_SCAN_TIME_SHARE
+    rendered_pixels = scans.rendered_pixels
     ocr_texts: list[str] = []
     unread: list[int] = []
-    for page_num in page_nums:
-        page = doc[page_num]
+    for page_num in scans.page_nums:
+        page = scans.doc[page_num]
         pixels = _render_pixels(page)
         timeout = None if stop_at is None else stop_at - time.monotonic()
         if (
@@ -118,7 +119,7 @@ def _read_typed_scans(
         if not ocr_text.strip():
             # The rendered page shows its typed text, so an empty answer is a failed read.
             unread.append(page_num)
-        elif not _words(ocr_text) <= _words(page_texts[page_num]):
+        elif not _words(ocr_text) <= _words(scans.page_texts[page_num]):
             # One new word is enough to keep it: that word can be the total.
             ocr_texts.append(f"\n--- OCR OF PAGE {page_num + 1} ---\n{ocr_text.strip()}")
     return ocr_texts, unread
@@ -134,7 +135,36 @@ def _unread_notes(page_nums: list[int]) -> list[str]:
     return [f"The {subject} not read, only the typed text there, so values may be missing"]
 
 
-def extract_pdf(data: bytes, deadline: float | None = None) -> ExtractedContent:
+def read_typed_scans(
+    pdfs: list[TypedScans], deadline: float | None
+) -> list[tuple[list[str], list[str]]]:
+    """Read the typed scans of some PDFs; return the OCR texts and the unread notes of each.
+
+    All of them share one part of the time left. Each PDF has its own render budget. No
+    error leaves this function: the typed text is already stored.
+    """
+    stop_at = None
+    if deadline is not None:
+        now = time.monotonic()
+        stop_at = now + (deadline - now) * _TYPED_SCAN_TIME_SHARE
+    results = []
+    for scans in pdfs:
+        try:
+            ocr_texts, unread = _read_typed_scans(scans, stop_at)
+        except Exception:
+            logger.warning("OCR of scans with typed text failed", exc_info=True)
+            ocr_texts, unread = [], scans.page_nums
+        finally:
+            scans.doc.close()
+        results.append((ocr_texts, _unread_notes(unread)))
+    return results
+
+
+def extract_pdf(
+    data: bytes,
+    deadline: float | None = None,
+    typed_scans: list[TypedScans] | None = None,
+) -> ExtractedContent:
     """Extract text and tables from a PDF.
 
     Uses PyMuPDF for text extraction, falls back to pdfplumber for tables.
@@ -145,6 +175,8 @@ def extract_pdf(data: bytes, deadline: float | None = None) -> ExtractedContent:
 
     Args:
         data: Raw PDF bytes
+        typed_scans: When given, scans with typed text are added to it and not read, for
+            a caller that reads them later with ``read_typed_scans``
 
     Returns:
         ExtractedContent with concatenated page text and metadata
@@ -170,7 +202,7 @@ def extract_pdf(data: bytes, deadline: float | None = None) -> ExtractedContent:
     has_tables = False
     page_texts: list[str] = []
     rendered_pixels = 0
-    typed_scans: list[int] = []
+    scan_pages: list[int] = []
 
     for page_num in range(total_pages):
         check_parse_deadline(deadline)
@@ -204,7 +236,7 @@ def extract_pdf(data: bytes, deadline: float | None = None) -> ExtractedContent:
                 logger.warning("Cannot tell if page %d is a scan", page_num + 1, exc_info=True)
                 is_scan = True  # OCR it: a wasted read is better than a lost one
             if is_scan:
-                typed_scans.append(page_num)
+                scan_pages.append(page_num)
 
         page_texts.append(page_text)
 
@@ -231,8 +263,15 @@ def extract_pdf(data: bytes, deadline: float | None = None) -> ExtractedContent:
         logger.warning("pdfplumber table extraction failed", exc_info=True)
 
     # Last, so these pages only get the pixels and the time nothing else needed.
-    ocr_texts, unread = _read_typed_scans(doc, typed_scans, page_texts, rendered_pixels, deadline)
-    doc.close()
+    scans = TypedScans(doc, scan_pages, page_texts, rendered_pixels)
+    ocr_texts: list[str] = []
+    unread_notes: list[str] = []
+    if typed_scans is None:
+        [(ocr_texts, unread_notes)] = read_typed_scans([scans], deadline)
+    elif scan_pages:
+        typed_scans.append(scans)
+    else:
+        doc.close()
 
     # Combine page texts with markers
     combined_parts: list[str] = []
@@ -259,7 +298,7 @@ def extract_pdf(data: bytes, deadline: float | None = None) -> ExtractedContent:
             "total_pages_in_pdf": actual_page_count,
             "has_tables": has_tables,
             "truncated": actual_page_count > max_pages,
-            "unread_notes": _unread_notes(unread),
+            "unread_notes": unread_notes,
         },
         page_count=total_pages,
         tables=structured_tables,
