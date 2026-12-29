@@ -30,7 +30,7 @@
       <h1>DocExtract AI: document extraction with an offline eval gate</h1>
       <p class="lede">
         The stack puts a <strong>versioned eval corpus</strong> and
-        <strong>an offline replay gate with a 0.85 floor and 0.03 max drop</strong> at the front door -
+        <strong>an offline replay gate with a 0.85 floor</strong> at the front door -
         then Claude extraction, pgvector search, and an agentic ReAct retrieval loop.
       </p>
       <div class="hero-actions">
@@ -64,12 +64,12 @@
             PRs that touch prompts or extraction services run
             <code>scripts/eval_offline_replay.py</code> against 28 committed fixture files.
             The badge on the README is driven by this job. The replay guards the scorer and
-            fixture set; prompt and extractor regressions are covered by code review and the
-            paid live path, for which no run is committed yet.
+            fixture set. A second check replays 72 recorded model answers and fails when the
+            extraction prompt, schema or evaluated model changes without a new recording.
           </p>
           <ul class="checklist">
             <li>Deterministic 28-case offline replay on every pull request, inside the required CI test check</li>
-            <li>Fixed 0.03 regression tolerance against <code>autoresearch/baseline.json</code></li>
+            <li>Recorded answers matched to today's requests by hash (<code>scripts/replay_recorded.py</code>)</li>
             <li>Optional Langfuse and OpenTelemetry integrations when configured</li>
             <li>Ledger-honest metrics in <code>docs/portfolio-metrics.yaml</code></li>
           </ul>

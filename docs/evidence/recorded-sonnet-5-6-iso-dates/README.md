@@ -52,6 +52,12 @@ The Brier score compares the confidence the model gave with the score its answer
 
 `python3 scripts/rescore_recorded.py docs/evidence/recorded-sonnet-5-6-iso-dates/full` prints all of this; `full/rescored.json` is its output.
 
+## Replayed through today's code
+
+The same 76 recorded answers, read by the code of 2026-12-28, score **0.9357**, with 147 of 155 critical fields right. This is not a new model result; the run scored 0.9308. One case changed: the correcting pass on `adv_corrupted_pdf` still sets the currency to `$`, but the code now refuses that value and keeps the first answer, which scores 0.75.
+
+`python3 scripts/replay_recorded.py` checks this and `full/replayed.json` is its output. The required CI check runs it, and fails when the extraction prompt, schema or model no longer matches the recorded requests.
+
 ## Files
 
 `full/report.json` has every case. `full/raw/` has each request and response with its request id. `full/predictions/` has the parsed output. `ledger.json` has the spend counted against this run's 1 USD cap.

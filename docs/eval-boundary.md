@@ -152,7 +152,8 @@ The script rounds the combined overall to 4 decimal places, then:
 
 1. Fails if replayed count `< --min-cases` (default 28)
 2. Fails if overall `< --floor` (CI uses `0.85`)
-3. Fails if overall `< baseline.overall_score - --tolerance` (default tolerance `0.03`)
+
+Until 2026-12-28 a third rule failed a drop of more than 0.03 under the baseline. With a baseline of 0.86218 that is 0.8322, so the floor always failed first, and the rule was removed.
 
 `scripts/run_eval_ci.py` uses a separate regression tolerance of `0.02` against the same `baseline.json`.
 
@@ -196,7 +197,7 @@ Null illustration on a single non-critical field: expected `None` and extracted 
 
 **Unconfirmed:** the origin of these 28 files. Nothing in this repository shows that they came from a model run, so treat them as test fixtures and their score as a test of the scorer only. This page makes no claim about how they were made. What the repository does show:
 
-- No raw API log or request id is committed for any of them.
+- No raw API log or request id is committed for any of them. For the same reason they carry no request hash: nobody can say which request they answer.
 - Fourteen of the 28 (the twelve adversarial files, `doc_empty` and `doc_truncated`) equaled the expected values exactly until the answer key was corrected on 2026-12-24. Five still do.
 - Twelve adversarial files store midnight UTC timestamps (`2026-03-24T00:00:00Z` or `2026-03-25T00:00:00Z`). Sixteen others store 1-minute increments on `2026-01-15`. Neither the stamps nor the stored `model` value establish how a file was made.
 - Until 2026-12-23, `docs/eval-guide.md` showed a hand-written example of this shape that carried a model id and a timestamp. The guide now labels such a file as hand-written.
@@ -210,10 +211,28 @@ How to verify a given fixture:
 
 Do not describe CI replay as a live two-pass Claude grade.
 
+## Recorded-answer replay
+
+`python scripts/replay_recorded.py` runs the 72 cases of the [recorded run](evidence/recorded-sonnet-5-6-iso-dates/README.md) through today's extractor with the real Anthropic and Instructor clients. Only HTTP is replaced. A saved answer is returned when the SHA-256 of today's whole request (model, system prompt, tools, settings, prompt and document) equals that of the recorded request. The first pass and the correcting pass send different requests, so each has its own hash.
+
+It fails, inside the required `test` check, when:
+
+1. A request has no recorded answer. The message names the case and the part that changed.
+2. The score differs from the committed `replayed.json`, so a changed score always shows in the diff.
+3. The score is below 0.85, or the recording covers fewer than 72 cases.
+4. The app's default extraction models gain a model with no recorded run.
+
+Limits:
+
+- The score is **0.9357**, replayed through today's code. The run itself scored **0.9308**. The answers are the same; the code now refuses the `$` that made `adv_corrupted_pdf` invalid. It is not a new model result.
+- It covers `claude-sonnet-5-6`, the model of the recorded run. The app's defaults, `claude-sonnet-4-6` and `claude-haiku-4-5-20251001`, have never been recorded.
+- It covers text extraction and the correcting pass. The classifier, vision, citation and reflection prompts and `app/services/structured_extractor.py` have no recording.
+- The tool description comes from Instructor, so a new Instructor release that words it differently also fails the check: the model would get another request.
+
 ## What this does NOT prove
 
 - **A 200-case score.** The authoring corpus is not the replay denominator. There is no published 200-case score here.
-- **Live model grade.** CI replay does not call Anthropic (or any other provider). A change to prompts or the extractor can still pass offline replay until a new run is recorded.
+- **Live model grade.** CI replay does not call Anthropic (or any other provider). A change to prompts or the extractor does not move the fixture score. The [recorded-answer replay](#recorded-answer-replay) is what stops an unmeasured prompt change.
 - **Held-out freshness.** The 28 fixture files are not a fresh sample drawn at eval time. Procedure for a funded live run on an untouched partition (performance unmeasured until that run is logged): [held-out-live-eval-protocol.md](held-out-live-eval-protocol.md).
 - **The 44 pending cases in `eval_dataset_72.json`.** No fixture means not scored, not failed.
 - **Generalization** to new vendors, layouts, languages, or document types outside these 28.

@@ -36,6 +36,12 @@
 
 ### Changed
 
+- **A changed extraction prompt, schema or model needs a new recording.** The required `test` check
+  replays the 72 recorded cases through the current code and matches each answer to a hash of its
+  request. The recorded answers score 0.9357 this way, against 0.9308 in the run itself, because the
+  code now refuses the currency that broke one case. That is a replay, not a new model result.
+- **The 0.03 drop rule of the fixture replay is gone.** With a baseline of 0.86218 it could only fire
+  below 0.8322, and the 0.85 floor fails first.
 - **Text is embedded in the format Google recommends for `gemini-embedding-2`.** Each piece is embedded
   with the opening of its document as a title, and each question with its task. On 60 synthetic
   questions the agent's hybrid search returned the answer text for 44, up from 34. Vector search

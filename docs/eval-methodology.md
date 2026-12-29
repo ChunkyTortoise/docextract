@@ -26,13 +26,15 @@ The `offline` job in `.github/workflows/eval-gate.yml` runs:
 python scripts/eval_offline_replay.py --floor 0.85
 ```
 
-It loads the fixture files in `autoresearch/golden_responses/`, scores them against expected outputs, and compares the result with `autoresearch/baseline.json`. It requires no model API key and is the merge-safe signal behind the Eval Gate badge.
+It loads the fixture files in `autoresearch/golden_responses/`, scores them against expected outputs, and fails below the floor. It requires no model API key and is the merge-safe signal behind the Eval Gate badge.
 
 ```text
-eval-gated change -> 28 committed fixtures -> offline replay -> baseline comparison -> pass or block
+eval-gated change -> 28 committed fixtures -> offline replay -> 0.85 floor -> pass or block
 ```
 
-The committed baseline holds the weighted field score. Critical fields receive twice the weight of noncritical fields. A replay below the configured floor or outside the accepted regression tolerance fails the job.
+The committed baseline holds the weighted field score. Critical fields receive twice the weight of noncritical fields. A replay below the configured floor fails the job.
+
+A changed extraction prompt, schema or evaluated model is caught by a second check, `python scripts/replay_recorded.py`, inside the required `test` job: it replays the 72 recorded cases and fails when a request has no recorded answer ([what it covers](eval-boundary.md#recorded-answer-replay)).
 
 Public proof that this job fails on intentionally wrong fixtures (and what was replayed vs skipped) is in [eval-gate-proof.md](eval-gate-proof.md), using [PR #32](https://github.com/ChunkyTortoise/docextract/pull/32).
 

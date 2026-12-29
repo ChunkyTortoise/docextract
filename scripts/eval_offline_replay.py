@@ -11,13 +11,12 @@ writes this fixture shape from a live run; whether each committed file is an une
 live recording is not established (see docs/eval-boundary.md). Cases without a
 committed fixture are reported as "pending" and skipped (NOT failed), so the badge
 stays honest while the remaining cases have no fixture file. The replayed
-subset is still gated on a hard floor and a regression check vs
-`autoresearch/baseline.json`.
+subset is still gated on a hard floor. The recorded model answers have their own check,
+`scripts/replay_recorded.py`.
 
 Fails (exit 1) if:
   - fewer than --min-cases fixtures are present (the committed corpus must not shrink)
   - replayed combined weighted field score falls below --floor
-  - replayed combined field score regresses more than --tolerance below baseline.json
 
 Run:    python3 scripts/eval_offline_replay.py --floor 0.85
 Update: python3 scripts/eval_offline_replay.py --write-doc
@@ -262,9 +261,6 @@ def main(argv: list[str] | None = None) -> int:
         help="hard minimum combined weighted field score",
     )
     ap.add_argument(
-        "--tolerance", type=float, default=0.03, help="max field-score drop vs baseline.json"
-    )
-    ap.add_argument(
         "--min-cases", type=int, default=28, help="min fixtures required (corpus must not shrink)"
     )
     ap.add_argument("--out", default="eval_artifacts/offline_replay.json")
@@ -302,11 +298,6 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     if combined < args.floor:
         print(f"\nFAIL: combined field score {combined} < floor {args.floor}")
-        return 1
-    if baseline_score is not None and combined < baseline_score - args.tolerance:
-        print(
-            f"\nFAIL: combined field score {combined} regressed > {args.tolerance} below baseline {baseline_score}"
-        )
         return 1
 
     print(
