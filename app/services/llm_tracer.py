@@ -212,11 +212,16 @@ def _call_cost_usd(ctx: TraceContext) -> float | None:
 
 
 async def _persist_trace(db: AsyncSession, data: dict) -> None:
-    """Persist a trace to the database."""
+    """Persist a trace to the database.
+
+    The trace is committed here unless the caller has a transaction open. Left open, it would
+    stay open through the caller's next model call.
+    """
     import uuid
 
     from app.models.llm_trace import LLMTrace
 
+    own_transaction = not db.in_transaction()
     try:
         trace = LLMTrace(
             id=str(uuid.uuid4()),
@@ -240,6 +245,16 @@ async def _persist_trace(db: AsyncSession, data: dict) -> None:
             db.add(trace)
     except Exception:
         logger.debug("trace persistence failed; continuing without it", exc_info=True)
+    if not own_transaction:
+        return
+    try:
+        await db.commit()
+    except Exception:
+        logger.warning("could not commit a trace; continuing without it", exc_info=True)
+        try:
+            await db.rollback()
+        except Exception:
+            logger.warning("could not roll back after a failed trace", exc_info=True)
 
 
 def hash_prompt(text: str) -> str:

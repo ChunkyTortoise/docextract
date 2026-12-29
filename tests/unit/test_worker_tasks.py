@@ -16,6 +16,9 @@ from app.services.claude_extractor import extract as real_extract
 from app.services.validator import validate as real_validate
 from app.services.webhook_sender import RETRY_DELAYS
 
+# Six stages, each committed so that others can see it, then the record with the final status.
+COMMITS_PER_RUN = 7
+
 # ---- Stub out heavy optional dependencies before importing worker.tasks ----
 
 def _ensure_stub(module_name: str) -> None:
@@ -100,6 +103,28 @@ class TestProcessDocumentTopLevel:
                         await process_document({"redis": mock_redis, "job_try": job_try}, job_id)
                     assert 0 < exc.value.defer_score <= 2000
                     fail.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(("job_try", "outcome"), [(1, Retry), (3, ConnectionError)])
+    async def test_job_does_not_run_without_its_lock(self, job_id, mock_redis, job_try, outcome):
+        """Another worker may hold the lock, so its job is neither run nor marked failed here."""
+        from worker.tasks import process_document
+
+        db = AsyncMock()
+        db.bind = MagicMock()
+        db.bind.dialect.name = "postgresql"
+        db.bind.connect = AsyncMock(side_effect=ConnectionError("no more connections"))
+        with patch("worker.tasks.AsyncSessionLocal") as session:
+            session.return_value.__aenter__ = AsyncMock(return_value=db)
+            session.return_value.__aexit__ = AsyncMock(return_value=False)
+            with (
+                patch("worker.tasks._process", new_callable=AsyncMock) as process,
+                patch("worker.tasks._fail_job", new_callable=AsyncMock) as fail,
+                pytest.raises(outcome),
+            ):
+                await process_document({"redis": mock_redis, "job_try": job_try}, job_id)
+        process.assert_not_awaited()
+        fail.assert_not_awaited()
 
     @pytest.mark.asyncio
     async def test_permanent_error_returns_failed(self, job_id, mock_redis):
@@ -274,7 +299,7 @@ class TestProcessPipeline:
 
             assert result["status"] == "completed"
             assert mock_job.status == "completed"
-            mock_db.commit.assert_awaited_once()
+            assert mock_db.commit.await_count == COMMITS_PER_RUN
         finally:
             for p in patches:
                 p.stop()
@@ -446,7 +471,7 @@ class TestProcessPipeline:
             assert records[0].needs_review is True
             assert len(extraction_errors) == 1
             assert extraction_errors[0].message == expected_message
-            mock_db.commit.assert_awaited_once()
+            assert mock_db.commit.await_count == COMMITS_PER_RUN
             assert publish_event.await_args_list[-1].args[2]["status"] == "needs_review"
             webhook_calls = [
                 c for c in mock_redis.enqueue_job.await_args_list

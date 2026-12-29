@@ -334,7 +334,7 @@ async def test_unknown_malformed_and_repeated_ids_are_not_found(client, engine, 
 
 
 async def test_document_held_by_the_worker_is_refused_then_deletable(client, engine, storage):
-    """The worker keeps the job row locked for the whole run and commits once."""
+    """The worker locks the job row while it writes a stage and while it stores the record."""
     ids = await _upload(engine, storage)
 
     async with engine.connect() as worker:
@@ -415,7 +415,7 @@ async def test_delete_during_processing_is_refused_at_every_stage(
     reached, resume = asyncio.Event(), asyncio.Event()
 
     async def pause_at_stage(redis, job_id, event):
-        # Published after the job row is flushed, with the transaction still open.
+        # Published after the stage is committed: only the job lock is held here.
         if event["status"] == stage.value:
             reached.set()
             await resume.wait()

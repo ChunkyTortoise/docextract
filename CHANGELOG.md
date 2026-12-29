@@ -58,6 +58,12 @@
 
 ### Fixed
 
+- **A running job shows its stage, and a cancel no longer waits for it.** The worker kept one database
+  transaction and the lock on the job row open across every model call. Each stage is now committed on
+  its own, and a PostgreSQL advisory lock per job keeps out a second delivery and a delete. A
+  cancelled job stores no record, but the model calls of the stage that is running are still paid for.
+  Cancelling a job that finished in `needs_review` now answers 409; before, it overwrote the status.
+  Traces of failed jobs are now kept. A connection pooler in transaction mode would break the lock.
 - **A document that was not read to the end goes to review.** Extraction reads the first 8,000
   characters of the text and 100 pages of a PDF. Before, an invoice whose total came later could be
   stored as `passed` with no total. The record now goes to review, `review_reason` says how much was
