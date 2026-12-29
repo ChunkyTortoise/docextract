@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Does this invoice match what you ordered?</title>
+<style>
+:root { --ink: #17203A; --muted: #535E73; --rule: #C3CBD3; --paper: #FFFFFF;
+  --desk: #E6EAED; --mark: #FFE45C; }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 16px 10px; background: var(--desk); color: var(--ink);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  overflow-wrap: break-word; }
+main { max-width: 1000px; margin: 0 auto; padding: 28px 18px; background: var(--paper);
+  border: 1px solid var(--rule); }
+h1 { font-size: 28px; line-height: 1.15; margin: 0 0 8px; }
+h2 { font-size: 20px; line-height: 1.3; margin: 32px 0 10px; }
+h3 { font-size: 16px; margin: 0 0 6px; }
+p { margin: 0 0 10px; }
+.documents { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; margin-top: 24px; }
+.documents section { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; }
+table { justify-self: stretch; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; vertical-align: top; padding: 7px 5px;
+  border-bottom: 1px solid var(--rule); }
+th { color: var(--muted); font-weight: 600; }
+.number { text-align: right; white-space: nowrap; }
+.differs { background: var(--mark); }
+.tag { display: block; font-weight: 700; }
+.code { display: block; color: var(--muted); font-size: 12px; }
+.differs .code { color: var(--ink); }
+.total { font-size: 22px; font-weight: 700; }
+.button { display: inline-block; padding: 10px 16px; border: 2px solid var(--ink);
+  color: var(--ink); font-weight: 700; text-decoration: none; }
+@media (min-width: 700px) {
+  body { padding: 32px; }
+  main { padding: 48px; }
+  .documents { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+</style>
+</head>
+<body>
+<main>
+<h1>Does this invoice match what you ordered?</h1>
+<p>Both documents are made up. The results come from running the real comparison on them.</p>
+<div class="documents">
+<section><h3>Invoice INV-7781</h3><p>From Sample Textile Supply</p><table><tr><th>Item</th><th class="number">Qty</th><th class="number">Price</th><th class="number">Amount</th></tr><tr class="differs"><td>Cotton twill black 50yd<span class="code">Item code CT-100</span><span class="tag">Price differs</span></td><td class="number">20</td><td class="number">$86.50</td><td class="number">$1,730.00</td></tr><tr class="differs"><td>Brass zipper 7in<span class="code">Item code ZP-07</span><span class="tag">Quantity differs</span></td><td class="number">550</td><td class="number">$0.42</td><td class="number">$231.00</td></tr><tr><td>Polyester thread cone, white</td><td class="number">60</td><td class="number">$3.15</td><td class="number">$189.00</td></tr><tr class="differs"><td>Fuel surcharge<span class="code">Item code FRT</span><span class="tag">Not on the order</span></td><td class="number">1</td><td class="number">$45.00</td><td class="number">$45.00</td></tr><tr><th colspan="3">Total</th><th class="number">$2,195.00</th></tr></table></section>
+<section><h3>Your purchase order PO-1042</h3><p>From Sample Textile Supply</p><table><tr><th>Item</th><th class="number">Qty</th><th class="number">Price</th><th class="number">Amount</th></tr><tr class="differs"><td>Cotton twill, black, 50 yd roll<span class="code">Item code CT-100</span><span class="tag">Price differs</span></td><td class="number">20</td><td class="number">$84.00</td><td class="number">$1,680.00</td></tr><tr class="differs"><td>Metal zipper 7 in, brass<span class="code">Item code ZP-07</span><span class="tag">Quantity differs</span></td><td class="number">500</td><td class="number">$0.42</td><td class="number">$210.00</td></tr><tr><td>Polyester thread cone, white<span class="code">Item code TH-30</span></td><td class="number">60</td><td class="number">$3.15</td><td class="number">$189.00</td></tr><tr class="differs"><td>Woven labels, roll of 1000<span class="code">Item code LB-12</span><span class="tag">Not on the invoice</span></td><td class="number">4</td><td class="number">$38.00</td><td class="number">$152.00</td></tr><tr><th colspan="3">Total</th><th class="number">$2,231.00</th></tr></table></section>
+</div>
+<h2>4 of 5 lines need a look</h2>
+<p class="total">Possibly billed above the order: $116.00</p>
+<ul><li>$50.00 from a higher price</li><li>$21.00 from extra quantity</li><li>$45.00 from charges that are not on the order</li></ul>
+
+<h2>Line by line</h2>
+<table><tr><th>Item</th><th>Result</th><th>Why</th></tr><tr class="differs"><td>Cotton twill black 50yd</td><td><strong>Price differs</strong></td><td>Billed at $86.50 each, ordered at $84.00.</td></tr><tr class="differs"><td>Brass zipper 7in</td><td><strong>Quantity differs</strong></td><td>Billed 550, ordered 500.</td></tr><tr><td>Polyester thread cone, white</td><td><strong>Matches</strong></td><td>Same price and quantity as your order.</td></tr><tr class="differs"><td>Fuel surcharge</td><td><strong>Not on the order</strong></td><td>Billed $45.00. You did not order it.</td></tr><tr class="differs"><td>Woven labels, roll of 1000</td><td><strong>Not on the invoice</strong></td><td>You ordered it. This invoice does not bill it.</td></tr></table>
+<h2>When it is not sure, it says so</h2><p>Another made-up pair. The item code is the same, but the sizes are not.</p><table><tr><th>Invoice says</th><td>Marble slab, polished, 2 cm</td></tr><tr><th>Order says</th><td>Marble slab, polished, 3 cm</td></tr><tr class="differs"><th>Result</th><td><strong>Check by hand</strong></td></tr></table>
+<h2>What you would receive</h2>
+<p><a class="button" download="invoice-check.csv" href="data:text/csv;charset=utf-8;base64,77u/cmVzdWx0LHNrdSxpbnZvaWNlX2Rlc2NyaXB0aW9uLG9yZGVyX2Rlc2NyaXB0aW9uLGludm9pY2VfcXVhbnRpdHksb3JkZXJfcXVhbnRpdHksaW52b2ljZV91bml0X3ByaWNlLG9yZGVyX3VuaXRfcHJpY2UsbWF0Y2hlZF9ieSxub3RlCnByaWNlIGRpZmZlcnMsQ1QtMTAwLENvdHRvbiB0d2lsbCBibGFjayA1MHlkLCJDb3R0b24gdHdpbGwsIGJsYWNrLCA1MCB5ZCByb2xsIiwyMC4wLDIwLjAsODYuNSw4NC4wLHNrdSwKcXVhbnRpdHkgZGlmZmVycyxaUC0wNyxCcmFzcyB6aXBwZXIgN2luLCJNZXRhbCB6aXBwZXIgNyBpbiwgYnJhc3MiLDU1MC4wLDUwMC4wLDAuNDIsMC40Mixza3UsCm1hdGNoLFRILTMwLCJQb2x5ZXN0ZXIgdGhyZWFkIGNvbmUsIHdoaXRlIiwiUG9seWVzdGVyIHRocmVhZCBjb25lLCB3aGl0ZSIsNjAuMCw2MC4wLDMuMTUsMy4xNSxkZXNjcmlwdGlvbiwKbm90IG9uIHRoZSBvcmRlcixGUlQsRnVlbCBzdXJjaGFyZ2UsLDEuMCwsNDUuMCwsLApub3Qgb24gdGhlIGludm9pY2UsTEItMTIsLCJXb3ZlbiBsYWJlbHMsIHJvbGwgb2YgMTAwMCIsLDQuMCwsMzguMCwsCg==">Download this result as a spreadsheet file</a></p>
+<h2>What it does not do</h2>
+<ul>
+<li>It never pays or approves anything.</li>
+<li>It does not convert units, such as cases into single pieces.</li>
+<li>Its accuracy has not been measured on real invoices or PDFs.</li>
+<li>This page starts from typed-in data. It does not show a PDF being read. On December 28, 2026, a separate test read 5 of 5 simple made-up invoice and order pairs from PDF correctly.</li>
+</ul>
+<h2>Try it on your own paperwork</h2>
+<p>Send five past invoices and their orders. I will show you what it read correctly and what it missed.</p>
+</main>
+</body>
+</html>

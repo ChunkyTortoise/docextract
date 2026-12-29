@@ -1,0 +1,596 @@
+{
+  "date": "2026-12-28T23:59:57.363457+00:00",
+  "commit": "376ed44b316d42a743ce786bbce5da53eada90b0",
+  "dirty": false,
+  "model": "claude-sonnet-5-6",
+  "prompt_fingerprint": "d065367beb4b",
+  "limit_documents": null,
+  "stopped": null,
+  "correct": 5,
+  "of": 5,
+  "misses": [],
+  "cost": {
+    "max_usd": "1.00",
+    "counted_usd_before": "0.0096500",
+    "counted_usd_after": "0.0627148",
+    "this_run_usd": "0.0530648",
+    "calls": 10,
+    "calls_without_usage": 0
+  },
+  "pairs": [
+    {
+      "id": "clean",
+      "status": "correct",
+      "expected": {
+        "statuses": [
+          "match",
+          "match"
+        ],
+        "extra_billed": "0.00",
+        "needs_review": false,
+        "warning_contains": null
+      },
+      "actual": {
+        "statuses": [
+          "match",
+          "match"
+        ],
+        "extra_billed": "0.00",
+        "needs_review": false,
+        "warnings": []
+      },
+      "reasons": [],
+      "documents": {
+        "invoice": {
+          "name": "invoice-01",
+          "error": null,
+          "warnings": [],
+          "data": {
+            "invoice_number": "INV-4117",
+            "invoice_date": "2026-11-11",
+            "due_date": null,
+            "vendor_name": "Sample Supplier",
+            "vendor_address": null,
+            "customer_name": "Example Trading Co",
+            "customer_address": null,
+            "line_items": [
+              {
+                "description": "Olive oil, 5 L tin",
+                "quantity": 40.0,
+                "unit_price": 31.0,
+                "total": 1240.0,
+                "sku": "OO-5"
+              },
+              {
+                "description": "Dried pasta, 500 g",
+                "quantity": 200.0,
+                "unit_price": 1.2,
+                "total": 240.0,
+                "sku": "PA-1"
+              }
+            ],
+            "subtotal": 1480.0,
+            "tax_amount": null,
+            "discount_amount": null,
+            "total_amount": 1480.0,
+            "currency": "USD",
+            "payment_terms": null,
+            "notes": null,
+            "tables": null
+          },
+          "misses": [],
+          "raw_files": [
+            "raw/0001.json"
+          ],
+          "request_ids": [
+            "req_011CiV2qHK7XSXxnNWxJPVcH"
+          ]
+        },
+        "order": {
+          "name": "order-01",
+          "error": null,
+          "warnings": [],
+          "data": {
+            "po_number": "PO-4117",
+            "order_date": "2026-11-01",
+            "delivery_date": null,
+            "vendor_name": "Sample Supplier",
+            "vendor_address": null,
+            "customer_name": "Example Trading Co",
+            "customer_address": null,
+            "line_items": [
+              {
+                "description": "Olive oil, 5 L tin",
+                "quantity": 40.0,
+                "unit_price": 31.0,
+                "total": 1240.0,
+                "sku": "OO-5"
+              },
+              {
+                "description": "Dried pasta, 500 g",
+                "quantity": 200.0,
+                "unit_price": 1.2,
+                "total": 240.0,
+                "sku": "PA-1"
+              }
+            ],
+            "subtotal": 1480.0,
+            "tax_amount": null,
+            "total_amount": 1480.0,
+            "currency": "USD",
+            "payment_terms": null,
+            "shipping_method": null,
+            "notes": null,
+            "tables": null
+          },
+          "misses": [],
+          "raw_files": [
+            "raw/0002.json"
+          ],
+          "request_ids": [
+            "req_011CiV2qULto9ERJXDCACusn"
+          ]
+        }
+      }
+    },
+    {
+      "id": "price",
+      "status": "correct",
+      "expected": {
+        "statuses": [
+          "price differs",
+          "match"
+        ],
+        "extra_billed": "100.00",
+        "needs_review": true,
+        "warning_contains": null
+      },
+      "actual": {
+        "statuses": [
+          "price differs",
+          "match"
+        ],
+        "extra_billed": "100.00",
+        "needs_review": true,
+        "warnings": []
+      },
+      "reasons": [],
+      "documents": {
+        "invoice": {
+          "name": "invoice-02",
+          "error": null,
+          "warnings": [],
+          "data": {
+            "invoice_number": "INV-4134",
+            "invoice_date": "2026-11-12",
+            "due_date": null,
+            "vendor_name": "Sample Supplier",
+            "vendor_address": null,
+            "customer_name": "Example Trading Co",
+            "customer_address": null,
+            "line_items": [
+              {
+                "description": "Olive oil, 5 L tin",
+                "quantity": 40.0,
+                "unit_price": 33.5,
+                "total": 1340.0,
+                "sku": "OO-5"
+              },
+              {
+                "description": "Dried pasta, 500 g",
+                "quantity": 200.0,
+                "unit_price": 1.2,
+                "total": 240.0,
+                "sku": "PA-1"
+              }
+            ],
+            "subtotal": 1580.0,
+            "tax_amount": null,
+            "discount_amount": null,
+            "total_amount": 1580.0,
+            "currency": "USD",
+            "payment_terms": null,
+            "notes": null,
+            "tables": null
+          },
+          "misses": [],
+          "raw_files": [
+            "raw/0003.json"
+          ],
+          "request_ids": [
+            "req_011CiV2qf3Ku7ESFMtXcj2SG"
+          ]
+        },
+        "order": {
+          "name": "order-02",
+          "error": null,
+          "warnings": [],
+          "data": {
+            "po_number": "PO-4134",
+            "order_date": "2026-11-02",
+            "delivery_date": null,
+            "vendor_name": "Sample Supplier",
+            "vendor_address": null,
+            "customer_name": "Example Trading Co",
+            "customer_address": null,
+            "line_items": [
+              {
+                "description": "Olive oil, 5 L tin",
+                "quantity": 40.0,
+                "unit_price": 31.0,
+                "total": 1240.0,
+                "sku": "OO-5"
+              },
+              {
+                "description": "Dried pasta, 500 g",
+                "quantity": 200.0,
+                "unit_price": 1.2,
+                "total": 240.0,
+                "sku": "PA-1"
+              }
+            ],
+            "subtotal": 1480.0,
+            "tax_amount": null,
+            "total_amount": 1480.0,
+            "currency": "USD",
+            "payment_terms": null,
+            "shipping_method": null,
+            "notes": null,
+            "tables": null
+          },
+          "misses": [],
+          "raw_files": [
+            "raw/0004.json"
+          ],
+          "request_ids": [
+            "req_011CiV2qqgHfWuAC529jRAqu"
+          ]
+        }
+      }
+    },
+    {
+      "id": "quantity_over",
+      "status": "correct",
+      "expected": {
+        "statuses": [
+          "quantity differs"
+        ],
+        "extra_billed": "180.00",
+        "needs_review": true,
+        "warning_contains": null
+      },
+      "actual": {
+        "statuses": [
+          "quantity differs"
+        ],
+        "extra_billed": "180.00",
+        "needs_review": true,
+        "warnings": []
+      },
+      "reasons": [],
+      "documents": {
+        "invoice": {
+          "name": "invoice-03",
+          "error": null,
+          "warnings": [],
+          "data": {
+            "invoice_number": "INV-4151",
+            "invoice_date": "2026-11-13",
+            "due_date": null,
+            "vendor_name": "Sample Supplier",
+            "vendor_address": null,
+            "customer_name": "Example Trading Co",
+            "customer_address": null,
+            "line_items": [
+              {
+                "description": "Lambskin, black",
+                "quantity": 130.0,
+                "unit_price": 18.0,
+                "total": 2340.0,
+                "sku": "LS-2"
+              }
+            ],
+            "subtotal": 2340.0,
+            "tax_amount": null,
+            "discount_amount": null,
+            "total_amount": 2340.0,
+            "currency": "USD",
+            "payment_terms": null,
+            "notes": null,
+            "tables": null
+          },
+          "misses": [],
+          "raw_files": [
+            "raw/0005.json"
+          ],
+          "request_ids": [
+            "req_011CiV2r2SwLaRvd1335Fcby"
+          ]
+        },
+        "order": {
+          "name": "order-03",
+          "error": null,
+          "warnings": [],
+          "data": {
+            "po_number": "PO-4151",
+            "order_date": "2026-11-03",
+            "delivery_date": null,
+            "vendor_name": "Sample Supplier",
+            "vendor_address": null,
+            "customer_name": "Example Trading Co",
+            "customer_address": null,
+            "line_items": [
+              {
+                "description": "Lambskin, black",
+                "quantity": 120.0,
+                "unit_price": 18.0,
+                "total": 2160.0,
+                "sku": "LS-2"
+              }
+            ],
+            "subtotal": 2160.0,
+            "tax_amount": null,
+            "total_amount": 2160.0,
+            "currency": "USD",
+            "payment_terms": null,
+            "shipping_method": null,
+            "notes": null,
+            "tables": null
+          },
+          "misses": [],
+          "raw_files": [
+            "raw/0006.json"
+          ],
+          "request_ids": [
+            "req_011CiV2rE6AguVvDSjT8F5aX"
+          ]
+        }
+      }
+    },
+    {
+      "id": "extra_charge",
+      "status": "correct",
+      "expected": {
+        "statuses": [
+          "match",
+          "not on the order"
+        ],
+        "extra_billed": "65.00",
+        "needs_review": true,
+        "warning_contains": null
+      },
+      "actual": {
+        "statuses": [
+          "match",
+          "not on the order"
+        ],
+        "extra_billed": "65.00",
+        "needs_review": true,
+        "warnings": []
+      },
+      "reasons": [],
+      "documents": {
+        "invoice": {
+          "name": "invoice-04",
+          "error": null,
+          "warnings": [],
+          "data": {
+            "invoice_number": "INV-4168",
+            "invoice_date": "2026-11-14",
+            "due_date": null,
+            "vendor_name": "Sample Supplier",
+            "vendor_address": null,
+            "customer_name": "Example Trading Co",
+            "customer_address": null,
+            "line_items": [
+              {
+                "description": "Olive oil, 5 L tin",
+                "quantity": 40.0,
+                "unit_price": 31.0,
+                "total": 1240.0,
+                "sku": "OO-5"
+              },
+              {
+                "description": "Handling fee",
+                "quantity": 1.0,
+                "unit_price": 65.0,
+                "total": 65.0,
+                "sku": "HND"
+              }
+            ],
+            "subtotal": 1305.0,
+            "tax_amount": null,
+            "discount_amount": null,
+            "total_amount": 1305.0,
+            "currency": "USD",
+            "payment_terms": null,
+            "notes": null,
+            "tables": null
+          },
+          "misses": [],
+          "raw_files": [
+            "raw/0007.json"
+          ],
+          "request_ids": [
+            "req_011CiV2rWZckuohQ7edoTbFZ"
+          ]
+        },
+        "order": {
+          "name": "order-04",
+          "error": null,
+          "warnings": [],
+          "data": {
+            "po_number": "PO-4168",
+            "order_date": "2026-11-04",
+            "delivery_date": null,
+            "vendor_name": "Sample Supplier",
+            "vendor_address": null,
+            "customer_name": "Example Trading Co",
+            "customer_address": null,
+            "line_items": [
+              {
+                "description": "Olive oil, 5 L tin",
+                "quantity": 40.0,
+                "unit_price": 31.0,
+                "total": 1240.0,
+                "sku": "OO-5"
+              }
+            ],
+            "subtotal": 1240.0,
+            "tax_amount": null,
+            "total_amount": 1240.0,
+            "currency": "USD",
+            "payment_terms": null,
+            "shipping_method": null,
+            "notes": null,
+            "tables": [
+              {
+                "headers": [
+                  "Item code",
+                  "Description",
+                  "Quantity",
+                  "Unit price",
+                  "Amount"
+                ],
+                "rows": [
+                  [
+                    "OO-5",
+                    "Olive oil, 5 L tin",
+                    "40",
+                    "31.00",
+                    "1,240.00"
+                  ]
+                ]
+              }
+            ]
+          },
+          "misses": [],
+          "raw_files": [
+            "raw/0008.json"
+          ],
+          "request_ids": [
+            "req_011CiV2rpDWPh2iNicHDBDm3"
+          ]
+        }
+      }
+    },
+    {
+      "id": "size",
+      "status": "correct",
+      "expected": {
+        "statuses": [
+          "check by hand"
+        ],
+        "extra_billed": "0.00",
+        "needs_review": true,
+        "warning_contains": null
+      },
+      "actual": {
+        "statuses": [
+          "check by hand"
+        ],
+        "extra_billed": "0.00",
+        "needs_review": true,
+        "warnings": []
+      },
+      "reasons": [],
+      "documents": {
+        "invoice": {
+          "name": "invoice-05",
+          "error": null,
+          "warnings": [],
+          "data": {
+            "invoice_number": "INV-4185",
+            "invoice_date": "2026-11-15",
+            "due_date": null,
+            "vendor_name": "Sample Supplier",
+            "vendor_address": null,
+            "customer_name": "Example Trading Co",
+            "customer_address": null,
+            "line_items": [
+              {
+                "description": "Marble slab, polished, 2 cm",
+                "quantity": 6.0,
+                "unit_price": 410.0,
+                "total": 2460.0,
+                "sku": "MB-10"
+              }
+            ],
+            "subtotal": 2460.0,
+            "tax_amount": null,
+            "discount_amount": null,
+            "total_amount": 2460.0,
+            "currency": "USD",
+            "payment_terms": null,
+            "notes": null,
+            "tables": null
+          },
+          "misses": [],
+          "raw_files": [
+            "raw/0009.json"
+          ],
+          "request_ids": [
+            "req_011CiV2s4q5uq5TvxzzPKbW4"
+          ]
+        },
+        "order": {
+          "name": "order-05",
+          "error": null,
+          "warnings": [],
+          "data": {
+            "po_number": "PO-4185",
+            "order_date": "2026-11-05",
+            "delivery_date": null,
+            "vendor_name": "Sample Supplier",
+            "vendor_address": null,
+            "customer_name": "Example Trading Co",
+            "customer_address": null,
+            "line_items": [
+              {
+                "description": "Marble slab, polished, 3 cm",
+                "quantity": 6.0,
+                "unit_price": 410.0,
+                "total": 2460.0,
+                "sku": "MB-10"
+              }
+            ],
+            "subtotal": 2460.0,
+            "tax_amount": null,
+            "total_amount": 2460.0,
+            "currency": "USD",
+            "payment_terms": null,
+            "shipping_method": null,
+            "notes": null,
+            "tables": [
+              {
+                "headers": [
+                  "Item code",
+                  "Description",
+                  "Quantity",
+                  "Unit price",
+                  "Amount"
+                ],
+                "rows": [
+                  [
+                    "MB-10",
+                    "Marble slab, polished, 3 cm",
+                    "6",
+                    "410.00",
+                    "2,460.00"
+                  ]
+                ]
+              }
+            ]
+          },
+          "misses": [],
+          "raw_files": [
+            "raw/0010.json"
+          ],
+          "request_ids": [
+            "req_011CiV2sFRKJF5byRfzir1HT"
+          ]
+        }
+      }
+    }
+  ]
+}

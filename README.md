@@ -94,6 +94,14 @@ python3 -m venv .venv-demo
 
 On Windows, use `.venv-demo\Scripts\python`. [DEMO.md](DEMO.md) walks through each tab.
 
+`scripts/compare_invoice_po.py` compares a supplier invoice with its purchase order and lists the differences for a person to check. With the test dependencies installed (see [Run the tests](#run-the-tests)), this runs it on the made-up documents in [`examples/invoice_po/`](examples/invoice_po/) with no API key:
+
+```bash
+python scripts/compare_invoice_po.py examples/invoice_po/invoice.json examples/invoice_po/purchase_order.json --out result.csv
+```
+
+Its accuracy on real PDFs has not been measured. To see the result as one page, open [`examples/invoice_po/demo.html`](examples/invoice_po/demo.html) in a browser.
+
 ### Run the full stack (needs API keys)
 
 ```bash

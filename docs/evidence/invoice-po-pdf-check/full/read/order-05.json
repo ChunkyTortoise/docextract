@@ -1,0 +1,57 @@
+{
+  "name": "order-05",
+  "error": null,
+  "warnings": [],
+  "data": {
+    "po_number": "PO-4185",
+    "order_date": "2026-11-05",
+    "delivery_date": null,
+    "vendor_name": "Sample Supplier",
+    "vendor_address": null,
+    "customer_name": "Example Trading Co",
+    "customer_address": null,
+    "line_items": [
+      {
+        "description": "Marble slab, polished, 3 cm",
+        "quantity": 6.0,
+        "unit_price": 410.0,
+        "total": 2460.0,
+        "sku": "MB-10"
+      }
+    ],
+    "subtotal": 2460.0,
+    "tax_amount": null,
+    "total_amount": 2460.0,
+    "currency": "USD",
+    "payment_terms": null,
+    "shipping_method": null,
+    "notes": null,
+    "tables": [
+      {
+        "headers": [
+          "Item code",
+          "Description",
+          "Quantity",
+          "Unit price",
+          "Amount"
+        ],
+        "rows": [
+          [
+            "MB-10",
+            "Marble slab, polished, 3 cm",
+            "6",
+            "410.00",
+            "2,460.00"
+          ]
+        ]
+      }
+    ]
+  },
+  "misses": [],
+  "raw_files": [
+    "raw/0010.json"
+  ],
+  "request_ids": [
+    "req_011CiV2sFRKJF5byRfzir1HT"
+  ]
+}
