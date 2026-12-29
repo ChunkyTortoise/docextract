@@ -41,14 +41,14 @@ python3 scripts/eval_hallucination.py
 
 | What is tested | Result | What it covers |
 |---|---|---|
-| Scorer regression test | **0.8652** | 28 stored fixture files, scored field by field |
+| Scorer regression test | **0.8622** | 28 stored fixture files, scored field by field |
 | Fixture values found in the source text | **474 of 482** | the same 28 files |
 | Planted false values caught | **46 of 46** | a self-test in the same script |
 | Prompt-injection cases flagged | **6 of 11** | a regex first layer; it misses paraphrases |
 
-**These test the scoring code, not the model.** The origin of the fixture files is [unconfirmed](docs/eval-boundary.md#fixture-provenance). The score was 0.9551 until 2026-12-24, when the [answer key was corrected](docs/evidence/2026-12-24-answer-key/README.md); the files did not change. A pull request cannot pass the required CI check if the replay score falls below 0.85 or drops more than 0.03. A demo branch with eight corrupted fixtures [failed that check as intended](docs/eval-gate-proof.md).
+**These test the scoring code, not the model.** The origin of the fixture files is [unconfirmed](docs/eval-boundary.md#fixture-provenance). The score was 0.8652 until 2026-12-28, when a wrong number stopped earning credit, and 0.9551 until 2026-12-24, when the [answer key was corrected](docs/evidence/2026-12-24-answer-key/README.md); the files did not change. A pull request cannot pass the required CI check if the replay score falls below 0.85 or drops more than 0.03. A demo branch with eight corrupted fixtures [failed that check as intended](docs/eval-gate-proof.md).
 
-**On a live model:** Claude Sonnet 5.6 scored **0.9308** on 72 synthetic text cases on 2026-12-26, for about 0.008 USD and 3.8 seconds (median) per document. 20 cases were perfect and one failed, because the correcting pass wrote a currency the schema rejects. The [first run](docs/evidence/recorded-sonnet-5-6/README.md) scored 0.9112; the prompt was then changed to ask for ISO dates, so this is not a held-out result. Scans and PDFs are not covered ([results, misses and raw responses](docs/evidence/recorded-sonnet-5-6-iso-dates/README.md)).
+**On a live model:** Claude Sonnet 5.6 scored **0.9308** on 72 synthetic text cases on 2026-12-26 (145 of 155 critical fields exactly right), for about 0.008 USD and 3.8 seconds (median) per document. 20 cases were perfect and one failed, because the correcting pass wrote a currency the schema rejects. The [first run](docs/evidence/recorded-sonnet-5-6/README.md) scored 0.9112; the prompt was then changed to ask for ISO dates, so this is not a held-out result. Scans and PDFs are not covered ([results, misses and raw responses](docs/evidence/recorded-sonnet-5-6-iso-dates/README.md)).
 
 Datasets, dates and methods for each row: [Evidence and limits](docs/evidence-and-limits.md).
 

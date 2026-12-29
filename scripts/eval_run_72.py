@@ -33,9 +33,11 @@ async def run_case(case: dict, sem: asyncio.Semaphore) -> dict:
             extracted = result.data or {}
             model = getattr(result, "model_used", "") or ""
             raw = getattr(result, "raw_response", "") or ""
+            confidence = result.confidence if raw else None
             err = None
         except Exception as e:  # record, do not abort the sweep
             extracted, model, raw, err = {}, "", "", f"{type(e).__name__}: {e}"
+            confidence = None
 
     score = score_extraction(extracted, case["expected"], case["critical_fields"])
     return {
@@ -47,6 +49,7 @@ async def run_case(case: dict, sem: asyncio.Semaphore) -> dict:
         "model": model,
         "extracted": extracted,
         "raw_response": raw,
+        "confidence": confidence,
         "error": err,
     }
 
@@ -73,6 +76,7 @@ async def main() -> None:
                     "recorded_at": now,
                     "raw_response": r["raw_response"],
                     "parsed_extraction": r["extracted"],
+                    "confidence": r["confidence"],
                 },
                 indent=2,
             )

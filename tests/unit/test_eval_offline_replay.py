@@ -24,6 +24,8 @@ SUMMARY_KEYS = {
     "field_acc_combined",
     "field_acc_golden",
     "field_acc_adversarial",
+    "critical_fields_exact",
+    "critical_fields",
     "baseline_score",
     "floor",
     "per_doc_type",
@@ -46,13 +48,13 @@ def _render_current() -> str:
 
 
 def test_offline_replay_passes_deterministically() -> None:
-    """Default invocation passes and reproduces the ~0.865 baseline score, no API key."""
+    """Default invocation passes and reproduces the ~0.862 baseline score, no API key."""
     r = _run()
     assert r.returncode == 0, r.stdout + r.stderr
     assert "PASS" in r.stdout
     summary = json.loads((REPO / "eval_artifacts" / "offline_replay.json").read_text())
     assert summary["replayed"] >= 28
-    assert summary["field_acc_combined"] == 0.8652
+    assert summary["field_acc_combined"] == 0.8622
     assert summary["field_acc_combined"] >= summary["floor"]
 
 

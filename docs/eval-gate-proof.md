@@ -1,6 +1,6 @@
 # Eval Gate Proof
 
-The scores quoted here predate the 2026-12-23 scorer change (0.95546 before, 0.95508 after) and the 2026-12-24 answer key correction (0.86524 now). The fixtures are the same.
+The scores quoted here predate the 2026-12-23 scorer change (0.95546 before, 0.95508 after) and the 2026-12-24 answer key correction (0.86524 after), and the 2026-12-28 change to exact numbers (0.86218 now). The fixtures are the same.
 
 This note records that the always-on eval gate detects what it claims, using the public intentional-red PR rather than a new red branch. It is CONT-RA6 evidence, not a new score.
 

@@ -1,6 +1,6 @@
 # Eval Boundary: 28-Fixture Replay vs 200-Case Authoring Corpus
 
-This note states what the replay score (0.8652, rounded to 86.5%) is, how it is computed, and what it does not prove. It is a regression test for the scorer, on 28 fixture files. It was 0.9551 until 2026-12-24, when the [answer key was corrected](evidence/2026-12-24-answer-key/README.md) and the unchanged fixture files turned out to leave out or alter values that the documents print.
+This note states what the replay score (0.8622, rounded to 86.2%) is, how it is computed, and what it does not prove. It is a regression test for the scorer, on 28 fixture files. It was 0.8652 until 2026-12-28, when a wrong number stopped earning credit, and 0.9551 until 2026-12-24, when the [answer key was corrected](evidence/2026-12-24-answer-key/README.md) and the unchanged fixture files turned out to leave out or alter values that the documents print.
 
 Related: [eval-methodology.md](eval-methodology.md) (always-on vs paid live paths), [eval-guide.md](eval-guide.md) (eval runner runbook).
 
@@ -10,7 +10,7 @@ Related: [eval-methodology.md](eval-methodology.md) (always-on vs paid live path
 |---|---:|---|---|
 | Authoring corpus | 200 cases (202 lines) | Authored inputs and expected outputs; an AI agent checked 72 cases and changed 63 on [2026-12-24](evidence/2026-12-24-answer-key/README.md) | No |
 | Offline replay fixtures | 28 JSON files | Fixture files scored in CI | Yes |
-| Accepted baseline | 86.5% | Weighted field score on those 28 | Yes (compared, not recomputed as a live grade) |
+| Accepted baseline | 86.2% | Weighted field score on those 28 | Yes (compared, not recomputed as a live grade) |
 
 The authoring corpus is **200 cases** (150 golden + 50 adversarial) stored in 202 JSONL lines:
 
@@ -22,7 +22,7 @@ Each JSONL file starts with a `_meta` object (`version: 2.0.0`). The 200-case fi
 The 28-fixture score lives in `autoresearch/baseline.json`:
 
 ```json
-"overall_score": 0.86524,
+"overall_score": 0.86218,
 "case_count": 28
 ```
 
@@ -58,7 +58,7 @@ autoresearch/golden_responses/<id>.json   28 committed fixtures
 score_extraction(parsed, expected, critical_fields)
                       |
                       v
-autoresearch/baseline.json   overall_score 0.86524, case_count 28
+autoresearch/baseline.json   overall_score 0.86218, case_count 28
 ```
 
 `scripts/eval_offline_replay.py` does **not** read the JSONL authoring files. It loads `autoresearch/eval_dataset_72.json`, looks up `autoresearch/golden_responses/<id>.json`, and scores `parsed_extraction` against `case["expected"]`.
@@ -99,11 +99,10 @@ The function scores every expected key. An extracted key that is not in `expecte
 | `None` | `None` or blank | `1.0` |
 | `None` | any other value | `0.0` |
 | non-null | `None` | `0.0` |
-| number | number within 1% relative | `1.0` else `0.0` |
-| number `0` | `0` | `1.0`; any other value `0.0` |
+| number | number less than half a cent away | `1.0` else `0.0` |
 | string | string | normalized Levenshtein after `.strip()` |
 
-Numeric rule (expected != 0): `abs(extracted - expected) / abs(expected) <= 0.01`. String values that parse as float are accepted for numeric expected fields.
+Numeric rule: `abs(extracted - expected) < 0.005`. Until 2026-12-28 a number up to 1% off earned full credit. String values that parse as float are accepted for numeric expected fields.
 
 String similarity:
 
@@ -112,6 +111,10 @@ sim = 1 - levenshtein(a, b) / max(len(a), len(b))
 ```
 
 Empty vs empty is `1.0`.
+
+### Exact critical fields
+
+The weighted score gives partial credit for near text. `critical_exact` does not: it counts the critical fields that score exactly `1.0`. The replay reports it beside the score.
 
 ### Lists
 
@@ -222,7 +225,7 @@ Do not describe CI replay as a live two-pass Claude grade.
 When citing eval results:
 
 1. Name the command: `python scripts/eval_offline_replay.py --floor 0.85`
-2. Name the artifact: `autoresearch/baseline.json` (`overall_score` 0.86524, `case_count` 28)
+2. Name the artifact: `autoresearch/baseline.json` (`overall_score` 0.86218, `case_count` 28)
 3. Name the metric: weighted field score (critical fields 2x), a regression test for the scorer
 4. Name the denominator: 28 fixture files of unconfirmed origin
 5. Keep the 200-case (202-line) corpus labeled as authoring coverage, not the measured population

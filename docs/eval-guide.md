@@ -121,11 +121,14 @@ python scripts/run_eval_ci.py --update-baseline
 ## Metric Definitions
 
 ### Weighted Field Score (0.0-1.0)
-- **Scalars**: Normalized Levenshtein similarity for strings; 1% tolerance for numerics
+- **Scalars**: Normalized Levenshtein similarity for strings; a number is right to the cent or earns nothing
 - **Lists**: Rows matched one to one; a missing or extra row scores zero
 - **Unexpected values**: An extra field, or a value where null was expected, scores zero
 - **Critical field weighting**: Critical fields weighted 2x, others 1x
 - **Overall score**: Weighted mean across all cases (case weight * field score)
+
+### Critical Fields Exact
+Critical fields that are exactly right, out of all critical fields. No partial credit.
 
 ### Completeness (0.0-1.0)
 Ratio of expected non-null fields that have non-null values in the extraction.
@@ -137,7 +140,7 @@ Fields where extracted value appears in neither expected output nor input text. 
 Whether the extracted dict passes Pydantic schema validation for the document type.
 
 ### Brier Score (0.0-1.0)
-`mean((confidence - actual_accuracy)^2)` across all cases. Lower is better.
+`mean((confidence - actual_accuracy)^2)` across the cases where the model reported a confidence. Lower is better. When no recording has one, as in the 28 committed fixtures, the report says "not available".
 - 0.0 = perfect calibration (confidence exactly matches accuracy)
 - 0.25 = coin-flip calibration
 - Target: < 0.15 (see SLO doc)
