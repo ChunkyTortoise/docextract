@@ -54,6 +54,7 @@ async def _extract_pdf(path: Path, doc_type: str) -> tuple[dict, list[str]]:
     warnings = [
         f"{path.name}: {text}" for text in [*result.validation_errors, *result.review_notes]
     ]
+    warnings.extend(f"{path.name}: {note}" for note in content.metadata.get("unread_notes", []))
     limit = prompt_config.params.extract_text_limit
     if content.metadata.get("truncated") or len(content.text) > limit:
         warnings.append(f"{path.name} is too long to read in full, so lines may be missing")

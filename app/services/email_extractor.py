@@ -96,6 +96,7 @@ def extract_eml(data: bytes, deadline: float | None = None) -> ExtractedContent:
     # Process attachments under a shared decoded-resource budget (lane B B8):
     # attachment-heavy inputs must fail within explicit budgets.
     attachment_texts: list[str] = []
+    unread_notes: list[str] = []
     attachment_count = 0
     budget_used = 0
     for part in msg.walk():
@@ -124,7 +125,11 @@ def extract_eml(data: bytes, deadline: float | None = None) -> ExtractedContent:
                 f"({budget_used} > {settings.parser_attachment_budget_bytes} bytes)"
             )
 
-        extracted = _process_attachment(payload, mime, filename, _depth=0, deadline=deadline)
+        notes: list[str] = []
+        extracted = _process_attachment(
+            payload, mime, filename, _depth=0, deadline=deadline, notes=notes
+        )
+        unread_notes.extend(f"Attachment {attachment_count}: {note}" for note in notes)
         if extracted:
             attachment_texts.append(f"\n--- ATTACHMENT: {filename} ---\n{extracted}")
 
@@ -142,6 +147,7 @@ def extract_eml(data: bytes, deadline: float | None = None) -> ExtractedContent:
             "subject": subject,
             "date": date_str,
             "attachment_count": attachment_count,
+            "unread_notes": unread_notes,
         },
         page_count=1,
     )
@@ -182,11 +188,14 @@ def extract_msg_file(data: bytes, deadline: float | None = None) -> ExtractedCon
 
         # Process attachments
         attachment_texts: list[str] = []
+        unread_notes: list[str] = []
         attachment_count = len(msg.attachments) if msg.attachments else 0
 
         budget_used = 0
         if msg.attachments:
+            number = 0
             for att in msg.attachments:
+                number += 1
                 check_parse_deadline(deadline)
                 att_data = att.data
                 att_name = att.longFilename or att.shortFilename or "attachment"
@@ -200,9 +209,11 @@ def extract_msg_file(data: bytes, deadline: float | None = None) -> ExtractedCon
                         raise ParserBudgetError(
                             f"Email attachment decoded-resource budget exceeded at {att_name}"
                         )
+                    notes: list[str] = []
                     extracted = _process_attachment(
-                        att_data, mime, att_name, _depth=0, deadline=deadline
+                        att_data, mime, att_name, _depth=0, deadline=deadline, notes=notes
                     )
+                    unread_notes.extend(f"Attachment {number}: {note}" for note in notes)
                     if extracted:
                         attachment_texts.append(f"\n--- ATTACHMENT: {att_name} ---\n{extracted}")
 
@@ -223,6 +234,7 @@ def extract_msg_file(data: bytes, deadline: float | None = None) -> ExtractedCon
             "subject": subject_val,
             "date": date_val,
             "attachment_count": attachment_count,
+            "unread_notes": unread_notes,
         },
         page_count=1,
     )
@@ -234,8 +246,12 @@ def _process_attachment(
     filename: str,
     _depth: int = 0,
     deadline: float | None = None,
+    notes: list[str] | None = None,
 ) -> str | None:
-    """Recursively process a PDF or image attachment."""
+    """Recursively process a PDF or image attachment.
+
+    What a PDF could not read is added to *notes*.
+    """
     if _depth >= 3:
         logger.warning("Max email attachment depth (3) reached, skipping deeper attachments")
         return ""
@@ -245,6 +261,8 @@ def _process_attachment(
             from app.services.pdf_extractor import extract_pdf
 
             result = extract_pdf(payload, deadline=deadline)
+            if notes is not None:
+                notes.extend(result.metadata.get("unread_notes", []))
             return result.text
         elif mime in _IMAGE_MIMES:
             from app.config import settings

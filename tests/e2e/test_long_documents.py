@@ -6,11 +6,13 @@ import json
 from unittest.mock import patch
 
 import anthropic
+import fitz
 import pytest
 
+from app.config import settings
 from app.schemas.document_types import DOCUMENT_TYPE_MAP
 from app.services import claude_extractor
-from app.services.pdf_extractor import ExtractedContent
+from app.services.pdf_extractor import ExtractedContent, extract_pdf
 from tests.e2e.test_pipeline_real_client import _client_class, _process_upload, http
 
 LIMIT = claude_extractor.prompt_config.params.extract_text_limit
@@ -150,6 +152,31 @@ async def test_pdf_over_the_page_limit_goes_to_review(
     assert job.status == "needs_review"
     assert record.validation_status == "pending_review"
     assert "Only the first 100 of 130 pages were read" in record.review_reason
+    assert [e.rule_name for e in errors] == ["DOCUMENT_CUT"]
+
+
+async def test_page_whose_image_was_not_read_goes_to_review(
+    client, inline_worker, db_session, monkeypatch
+):
+    """A typed page over a scan that did not fit the render budget."""
+    doc = fitz.open()
+    page = doc.new_page(width=612, height=792)
+    image = fitz.Pixmap(fitz.csRGB, fitz.IRect(0, 0, 50, 50), False)
+    page.insert_image(page.rect, stream=image.tobytes("png"), keep_proportion=False)
+    text = HEADER + TOTAL_LINE
+    for i, line in enumerate(text.splitlines()):
+        page.insert_text((50, 60 + i * 14), line)
+    monkeypatch.setattr(settings, "parser_max_document_pixels", 1000)
+    parsed = extract_pdf(doc.tobytes())
+
+    with patch("worker.tasks.run_parse_subprocess", return_value=parsed):
+        job, record, errors = await _process_upload(
+            client, db_session, monkeypatch, "invoice", _reads_what_it_is_sent([]), text
+        )
+    assert record.extracted_data["total_amount"] == 4321.0
+    assert job.status == "needs_review"
+    assert record.validation_status == "pending_review"
+    assert "image on page 1 was not read" in record.review_reason
     assert [e.rule_name for e in errors] == ["DOCUMENT_CUT"]
 
 

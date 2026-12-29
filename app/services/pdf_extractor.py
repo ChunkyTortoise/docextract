@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import logging
+import time
 from dataclasses import dataclass, field
 
 import fitz  # PyMuPDF
@@ -18,6 +19,9 @@ logger = logging.getLogger(__name__)
 _SCAN_IMAGE_COVERAGE = 0.5
 _SCAN_MAX_TYPED_CHARS = 300
 _INVISIBLE_TEXT = 3  # PDF text render mode of the hidden layer OCR programs write
+# Share of the parse time still left that OCR of such pages may use. The rest is for
+# what follows: other attachments of an email, and a step that cannot be interrupted.
+_TYPED_SCAN_TIME_SHARE = 0.5
 
 
 @dataclass
@@ -46,12 +50,92 @@ def _is_scan_with_typed_text(page: fitz.Page, typed_text: str) -> bool:
     return all(span["type"] != _INVISIBLE_TEXT for span in page.get_texttrace())
 
 
+def _render_pixels(page: fitz.Page) -> int:
+    return int(page.rect.width * (300 / 72) * page.rect.height * (300 / 72))
+
+
+def _ocr_page(page: fitz.Page, timeout: float | None = None) -> str:
+    """Render a page at 300 DPI and read it with OCR."""
+    import numpy as np
+
+    from app.services.image_extractor import extract_image
+    from app.services.preprocessor import preprocess_image
+
+    started = time.monotonic()
+    pixmap = page.get_pixmap(dpi=300)
+    img_array = np.frombuffer(pixmap.samples, dtype=np.uint8).reshape(
+        pixmap.height, pixmap.width, pixmap.n
+    )
+    preprocessed = preprocess_image(img_array)
+    if timeout is None:
+        return extract_image(preprocessed, engine=settings.ocr_engine).text
+    left = timeout - (time.monotonic() - started)
+    if left <= 0:
+        raise TimeoutError("No time left for OCR")
+    return extract_image(preprocessed, engine=settings.ocr_engine, timeout=left).text
+
+
+def _read_typed_scans(
+    doc: fitz.Document,
+    page_nums: list[int],
+    page_texts: list[str],
+    rendered_pixels: int,
+    deadline: float | None,
+) -> list[int]:
+    """Add the OCR text of scans that also have typed text; return the pages not read.
+
+    The document can be stored without this text, so nothing here fails it: a page that
+    does not fit the render budget or the time left keeps its typed text only.
+    """
+    stop_at = None
+    if deadline is not None:
+        now = time.monotonic()
+        stop_at = now + (deadline - now) * _TYPED_SCAN_TIME_SHARE
+    unread: list[int] = []
+    for page_num in page_nums:
+        page = doc[page_num]
+        pixels = _render_pixels(page)
+        timeout = None if stop_at is None else stop_at - time.monotonic()
+        if (
+            pixels > settings.parser_max_image_pixels
+            or rendered_pixels + pixels > settings.parser_max_document_pixels
+            or (timeout is not None and timeout <= 0)
+        ):
+            unread.append(page_num)
+            continue
+        rendered_pixels += pixels
+        try:
+            ocr_text = _ocr_page(page, timeout)
+        except Exception:
+            logger.warning("OCR of page %d failed, typed text kept", page_num + 1, exc_info=True)
+            ocr_text = ""
+        if ocr_text.strip():
+            # Typed text stays in full, so a header can appear twice.
+            page_texts[page_num] = f"{page_texts[page_num]}\n{ocr_text}"
+        else:
+            # The rendered page shows its typed text, so an empty answer is a failed read.
+            unread.append(page_num)
+    return unread
+
+
+def _unread_notes(page_nums: list[int]) -> list[str]:
+    if not page_nums:
+        return []
+    pages = ", ".join(str(n + 1) for n in page_nums)
+    subject = (
+        f"image on page {pages} was" if len(page_nums) == 1 else f"images on pages {pages} were"
+    )
+    return [f"The {subject} not read, only the typed text there, so values may be missing"]
+
+
 def extract_pdf(data: bytes, deadline: float | None = None) -> ExtractedContent:
     """Extract text and tables from a PDF.
 
     Uses PyMuPDF for text extraction, falls back to pdfplumber for tables.
     Scanned pages (no text blocks, or a large image with only a little typed
-    text on it) are rendered to images at 300 DPI for OCR.
+    text on it) are rendered to images at 300 DPI for OCR. A scan with typed text
+    that does not fit the render or time budget keeps its typed text and is named in
+    ``metadata["unread_notes"]``; a page with no text at all fails the document.
 
     Args:
         data: Raw PDF bytes
@@ -80,6 +164,7 @@ def extract_pdf(data: bytes, deadline: float | None = None) -> ExtractedContent:
     has_tables = False
     page_texts: list[str] = []
     rendered_pixels = 0
+    typed_scans: list[int] = []
 
     for page_num in range(total_pages):
         check_parse_deadline(deadline)
@@ -89,14 +174,12 @@ def extract_pdf(data: bytes, deadline: float | None = None) -> ExtractedContent:
         # Text-native page: take the text from the blocks (type 0 = text)
         page_text = "\n".join(block[4] for block in blocks if block[6] == 0)
 
-        if not blocks or _is_scan_with_typed_text(page, page_text):
-            # Scanned page — render to image for OCR. The render budget is
+        if not blocks:
+            # Scanned page: render to image for OCR. The render budget is
             # checked before allocating the pixmap (lane B B8).
-            from app.services.image_extractor import extract_image
-            from app.services.preprocessor import ParserBudgetError, preprocess_image
+            from app.services.preprocessor import ParserBudgetError
 
-            rect = page.rect
-            page_pixels = int(rect.width * (300 / 72) * rect.height * (300 / 72))
+            page_pixels = _render_pixels(page)
             rendered_pixels += page_pixels
             if (
                 page_pixels > settings.parser_max_image_pixels
@@ -107,22 +190,13 @@ def extract_pdf(data: bytes, deadline: float | None = None) -> ExtractedContent:
                     f"{page_pixels} pixels/page (max {settings.parser_max_image_pixels}), "
                     f"{rendered_pixels} total (max {settings.parser_max_document_pixels})"
                 )
-
-            pixmap = page.get_pixmap(dpi=300)
-            import numpy as np
-
-            img_array = np.frombuffer(pixmap.samples, dtype=np.uint8).reshape(
-                pixmap.height, pixmap.width, pixmap.n
-            )
-            preprocessed = preprocess_image(img_array)
-            result = extract_image(preprocessed, engine=settings.ocr_engine)
-            # Typed text stays in full, so a header can appear twice.
-            page_text = "\n".join(part for part in (page_text, result.text) if part)
+            page_text = _ocr_page(page)
+        elif _is_scan_with_typed_text(page, page_text):
+            typed_scans.append(page_num)
 
         page_texts.append(page_text)
 
     actual_page_count = doc.page_count
-    doc.close()
 
     # Extract tables via pdfplumber
     table_texts: list[str] = []
@@ -143,6 +217,10 @@ def extract_pdf(data: bytes, deadline: float | None = None) -> ExtractedContent:
         raise
     except Exception:
         logger.warning("pdfplumber table extraction failed", exc_info=True)
+
+    # Last, so these pages only get the pixels and the time nothing else needed.
+    unread = _read_typed_scans(doc, typed_scans, page_texts, rendered_pixels, deadline)
+    doc.close()
 
     # Combine page texts with markers
     combined_parts: list[str] = []
@@ -165,6 +243,7 @@ def extract_pdf(data: bytes, deadline: float | None = None) -> ExtractedContent:
             "total_pages_in_pdf": actual_page_count,
             "has_tables": has_tables,
             "truncated": actual_page_count > max_pages,
+            "unread_notes": _unread_notes(unread),
         },
         page_count=total_pages,
         tables=structured_tables,

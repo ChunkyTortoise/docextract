@@ -304,6 +304,19 @@ class TestExtractMsgFile:
         assert result.metadata["attachment_count"] == 1
         assert "ATTACHMENT: report.pdf" in result.text
 
+    def test_extract_msg_reports_what_an_attached_pdf_could_not_read(self) -> None:
+        """The note names the attachment by its place in the message."""
+        photo, deck = MagicMock(data=None, longFilename="a.png"), MagicMock(data=b"pdf")
+        deck.longFilename = "deck.pdf"
+        mock_msg = MagicMock(body="See attached", date=None, attachments=[photo, deck])
+        self._mock_extract_msg.Message.return_value = mock_msg
+        parsed = MagicMock(text="Slide 1", metadata={"unread_notes": ["page 1 was not read"]})
+
+        with patch("app.services.pdf_extractor.extract_pdf", return_value=parsed):
+            result = extract_msg_file(b"fake-msg-data")
+
+        assert result.metadata["unread_notes"] == ["Attachment 2: page 1 was not read"]
+
     def test_extract_msg_none_fields(self) -> None:
         """MSG with None fields uses empty strings."""
         mock_msg = MagicMock()

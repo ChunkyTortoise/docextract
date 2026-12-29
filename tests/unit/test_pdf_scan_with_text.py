@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
+import asyncio
 import io
 import shutil
+import time
+from email.message import EmailMessage
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import fitz
@@ -11,6 +15,7 @@ import pytest
 from PIL import Image, ImageDraw, ImageFont
 
 from app.config import settings
+from app.services.email_extractor import extract_eml
 from app.services.pdf_extractor import ExtractedContent, extract_pdf
 from app.services.preprocessor import ParserBudgetError
 
@@ -126,8 +131,182 @@ def test_image_far_outside_the_page_does_not_count(ocr) -> None:
     assert ocr.call_count == 0
 
 
-def test_scan_with_a_header_counts_against_the_render_budget(ocr, monkeypatch) -> None:
-    monkeypatch.setattr(settings, "parser_max_document_pixels", 10_000_000)
+# --- a page that already has typed text never fails the document ---
 
-    with pytest.raises(ParserBudgetError):
-        extract_pdf(_pdf(image=_png([]), text="Page 1 of 2", pages=2))
+SLIDE = (96, 54)  # points; 400 x 225 pixels at 300 DPI
+SLIDE_PIXELS = 400 * 225
+
+
+def _deck(slides: list[str | None]) -> bytes:
+    """Small pages over a full-page image. A page given as None has no typed text."""
+    image = _png([], size=(192, 108))
+    doc = fitz.open()
+    for text in slides:
+        page = doc.new_page(width=SLIDE[0], height=SLIDE[1])
+        page.insert_image(page.rect, stream=image, keep_proportion=False)
+        if text:
+            page.insert_text((8, 25), text, fontsize=9)
+    return doc.tobytes()
+
+
+@pytest.fixture
+def clock(monkeypatch):
+    """A clock that only OCR moves, so a time test does not depend on the machine."""
+    now = SimpleNamespace(seconds=1000.0)
+    monkeypatch.setattr(time, "monotonic", lambda: now.seconds)
+    return now
+
+
+def _ocr_that_takes(clock, seconds: float):
+    def run(*_args, **_kwargs):
+        clock.seconds += seconds
+        return ExtractedContent(text="TEXT FROM OCR")
+
+    return run
+
+
+def test_typed_pages_over_the_render_budget_keep_their_typed_text(ocr, monkeypatch) -> None:
+    monkeypatch.setattr(settings, "parser_max_document_pixels", int(2.5 * SLIDE_PIXELS))
+
+    result = extract_pdf(_deck([f"Slide {i}" for i in range(1, 6)]))
+
+    assert ocr.call_count == 2
+    assert all(f"Slide {i}" in result.text for i in range(1, 6))
+    [note] = result.metadata["unread_notes"]
+    assert "3, 4, 5" in note
+
+
+def test_typed_page_too_large_to_render_keeps_its_typed_text(ocr, monkeypatch) -> None:
+    monkeypatch.setattr(settings, "parser_max_image_pixels", SLIDE_PIXELS - 1)
+
+    result = extract_pdf(_deck(["Slide 1"]))
+
+    assert ocr.call_count == 0
+    assert "Slide 1" in result.text
+    assert len(result.metadata["unread_notes"]) == 1
+
+
+def test_page_with_no_text_over_the_render_budget_still_fails(ocr, monkeypatch) -> None:
+    monkeypatch.setattr(settings, "parser_max_document_pixels", int(1.5 * SLIDE_PIXELS))
+
+    with pytest.raises(ParserBudgetError, match="page 3"):
+        extract_pdf(_deck([None, "Slide 2", None]))
+
+
+def test_typed_pages_do_not_use_the_budget_of_a_page_with_no_text(ocr, monkeypatch) -> None:
+    monkeypatch.setattr(settings, "parser_max_document_pixels", int(2.5 * SLIDE_PIXELS))
+
+    result = extract_pdf(_deck(["Slide 1", "Slide 2", None]))
+
+    assert ocr.call_count == 2
+    assert "TEXT FROM OCR" in result.text.split("---PAGE 3---")[1]
+    [note] = result.metadata["unread_notes"]
+    assert "page 2 " in note
+
+
+def test_typed_pages_stop_going_to_ocr_while_time_is_left(ocr, clock) -> None:
+    ocr.side_effect = _ocr_that_takes(clock, 30)
+    deadline = clock.seconds + 120
+
+    result = extract_pdf(_deck([f"Slide {i}" for i in range(1, 9)]), deadline=deadline)
+
+    assert clock.seconds < deadline
+    assert ocr.call_count >= 1
+    assert all(f"Slide {i}" in result.text for i in range(1, 9))
+    [note] = result.metadata["unread_notes"]
+    assert "8" in note
+
+
+def test_typed_page_gets_no_more_ocr_time_than_is_left(ocr, clock) -> None:
+    ocr.side_effect = _ocr_that_takes(clock, 100)
+
+    extract_pdf(_deck([None, "Slide 2"]), deadline=clock.seconds + 120)
+
+    assert ocr.call_count == 2
+    assert 0 < ocr.call_args.kwargs["timeout"] < 20
+
+
+def test_slow_tesseract_is_stopped_and_the_typed_text_is_kept(tmp_path, monkeypatch) -> None:
+    # By full name: other tests replace the top-level module.
+    pytesseract = pytest.importorskip("pytesseract.pytesseract")
+    slow = tmp_path / "tesseract"
+    slow.write_text(
+        '#!/bin/sh\ncase "$1" in --version) echo "tesseract 5.3.0";; *) exec sleep 60;; esac\n'
+    )
+    slow.chmod(0o755)
+    monkeypatch.setattr(pytesseract, "tesseract_cmd", str(slow))
+    started = time.monotonic()
+
+    result = extract_pdf(_deck(["Slide 1"]), deadline=started + 6)
+
+    assert time.monotonic() - started < 6
+    assert "Slide 1" in result.text
+    assert len(result.metadata["unread_notes"]) == 1
+
+
+def test_ocr_that_fails_on_a_typed_page_does_not_fail_the_document(ocr) -> None:
+    ocr.side_effect = RuntimeError("tesseract crashed")
+
+    result = extract_pdf(_deck(["Slide 1"]))
+
+    assert "Slide 1" in result.text
+    assert len(result.metadata["unread_notes"]) == 1
+
+
+def test_ocr_that_fails_on_a_page_with_no_text_still_fails(ocr) -> None:
+    ocr.side_effect = RuntimeError("tesseract crashed")
+
+    with pytest.raises(RuntimeError, match="crashed"):
+        extract_pdf(_deck([None]))
+
+
+def test_ocr_that_finds_nothing_on_a_typed_page_is_reported(ocr) -> None:
+    """The rendered page shows the typed text, so an empty answer means OCR did not work."""
+    ocr.return_value = ExtractedContent(text=" ")
+
+    result = extract_pdf(_deck(["Slide 1"]))
+
+    assert len(result.metadata["unread_notes"]) == 1
+
+
+def test_pages_that_were_all_read_leave_no_note(ocr) -> None:
+    result = extract_pdf(_deck(["Slide 1", None]))
+
+    assert ocr.call_count == 2
+    assert result.metadata["unread_notes"] == []
+
+
+def test_unread_page_of_an_attached_pdf_is_reported(ocr, monkeypatch) -> None:
+    monkeypatch.setattr(settings, "parser_max_document_pixels", int(1.5 * SLIDE_PIXELS))
+    message = EmailMessage()
+    message["From"], message["To"], message["Subject"] = "a@example.com", "b@example.com", "Deck"
+    message.set_content("See the attachments")
+    for slides in (["Slide 1"], ["Slide 1", "Slide 2"]):
+        message.add_attachment(
+            _deck(slides), maintype="application", subtype="pdf", filename="deck\x00.pdf"
+        )
+
+    result = extract_eml(message.as_bytes())
+
+    assert result.text.count("Slide 1") == 2
+    [note] = result.metadata["unread_notes"]
+    assert note.startswith("Attachment 2: ")
+    assert "\x00" not in note
+
+
+def test_invoice_comparison_warns_about_an_unread_page(ocr, monkeypatch, tmp_path) -> None:
+    from app.services import claude_extractor
+    from scripts import compare_invoice_po
+
+    async def extract(_text, _doc_type):
+        return claude_extractor.ExtractionResult(data={}, confidence=0.99)
+
+    monkeypatch.setattr(claude_extractor, "extract", extract)
+    monkeypatch.setattr(settings, "parser_max_image_pixels", SLIDE_PIXELS - 1)
+    path = tmp_path / "invoice.pdf"
+    path.write_bytes(_deck(["Slide 1"]))
+
+    _data, warnings = asyncio.run(compare_invoice_po._extract_pdf(path, "invoice"))
+
+    assert len(warnings) == 1
+    assert "page 1 was not read" in warnings[0]
