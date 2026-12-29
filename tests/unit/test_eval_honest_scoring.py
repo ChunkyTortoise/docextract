@@ -172,3 +172,23 @@ async def test_a_failed_live_extraction_has_no_confidence(monkeypatch: pytest.Mo
     _, [result] = await run_eval([CASE])
 
     assert result.confidence is None
+
+
+@pytest.mark.parametrize(
+    ("extracted", "expected", "score"),
+    [
+        (0.006, 0.002, 0.0),  # a unit price three times too high
+        (0.004, 0, 0.0),
+        ("0.006", 0.002, 0.0),
+        (1_000_000_000.01, 1_000_000_000.00, 0.0),
+        (21.99, 22.00, 0.0),
+        (0.1 + 0.2, 0.3, 1.0),
+        (sum([0.1] * 100_000), 10_000.0, 1.0),
+        ("22.00", 22.0, 1.0),
+        (22, 22.0, 1.0),
+        (float("inf"), float("inf"), 0.0),
+        (float("nan"), 0, 0.0),
+    ],
+)
+def test_a_number_matches_only_when_it_is_the_same_number(extracted, expected, score) -> None:
+    assert score_extraction({"rate": extracted}, {"rate": expected}, []) == score

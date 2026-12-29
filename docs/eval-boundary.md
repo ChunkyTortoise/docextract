@@ -99,10 +99,10 @@ The function scores every expected key. An extracted key that is not in `expecte
 | `None` | `None` or blank | `1.0` |
 | `None` | any other value | `0.0` |
 | non-null | `None` | `0.0` |
-| number | number less than half a cent away | `1.0` else `0.0` |
+| number | the same number | `1.0` else `0.0` |
 | string | string | normalized Levenshtein after `.strip()` |
 
-Numeric rule: `abs(extracted - expected) < 0.005`. Until 2026-12-28 a number up to 1% off earned full credit. String values that parse as float are accepted for numeric expected fields.
+Numeric rule: `abs(extracted - expected) < 1e-6`, which allows only for float arithmetic. It applies to every number: totals, unit prices, rates and quantities. Until 2026-12-28 a number up to 1% off earned full credit. String values that parse as float are accepted for numeric expected fields.
 
 String similarity:
 

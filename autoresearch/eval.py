@@ -72,10 +72,10 @@ def _is_blank(value: Any) -> bool:
     return False
 
 
-def _same_to_the_cent(extracted: Any, expected: float) -> bool:
-    """True when the two numbers differ by less than half a cent."""
+def _same_number(extracted: Any, expected: float) -> bool:
+    """True when the two numbers are equal, apart from what float arithmetic adds."""
     try:
-        return abs(float(extracted) - expected) < 0.005
+        return abs(float(extracted) - expected) < 1e-6
     except (TypeError, ValueError, OverflowError):
         return False
 
@@ -90,7 +90,7 @@ def _score_scalar(extracted: Any, expected: Any) -> float:
 
     # A number is right or wrong: a total that is 1% off is a wrong total.
     if isinstance(expected, int | float):
-        return 1.0 if _same_to_the_cent(extracted, expected) else 0.0
+        return 1.0 if _same_number(extracted, expected) else 0.0
 
     # String comparison
     return _string_similarity(str(extracted).strip(), str(expected).strip())

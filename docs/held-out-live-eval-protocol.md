@@ -130,7 +130,7 @@ Normalization and missing-field rules are not restated here. Use [eval-boundary.
 
 - Every expected key is scored; an extra non-blank key scores `0.0` with weight `1.0`
 - Null expected + null extracted: `1.0`; null expected + any other value: `0.0`; non-null expected + null: `0.0`
-- Numerics: right to the cent, or no credit
+- Numerics: the same number, or no credit
 - Strings: `.strip()` then normalized Levenshtein
 - Lists: rows matched one to one for the highest total, divided by the longer list's length
 

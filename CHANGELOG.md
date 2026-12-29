@@ -38,7 +38,7 @@
 ### Fixed
 
 - **The eval can now report a wrong total and a wrong confidence.** A number up to 1% off earned full
-  credit; it now has to match to the cent. The calibration report compared the score with itself, so
+  credit; it now has to match exactly. The calibration report compared the score with itself, so
   its Brier score was always 0; it now uses the confidence the model gave, or says "not available".
   The 28-file replay score is 0.8622, down from 0.8652, and its baseline is reset to match. The two
   recorded live runs keep 0.9308 and 0.9112

@@ -10,7 +10,7 @@ Run on 2026-12-26 (PST) at commit `e1ad384`, with `scripts/recorded_run.py`. The
 | Top-level dates that match exactly | 89 of 112 | 109 of 112 |
 | Critical fields fully correct | 140 of 155 | 145 of 155 |
 | Brier score of the reported confidence (0 is best) | 0.0479 | 0.0377 |
-| Top-level numeric fields correct, to the cent | 154 of 154 | 154 of 154 |
+| Top-level numeric fields exactly correct | 154 of 154 | 154 of 154 |
 | Currency left blank where one is expected | 6 | 10 |
 | Latency per document, p50 and p95 | 3.7 s and 6.6 s | 3.8 s and 6.4 s |
 | Cost at list prices | 0.557 USD | 0.565 USD |
@@ -46,7 +46,7 @@ The cases are synthetic text, and the prompt was changed after reading the first
 
 ## Rescored on 2026-12-28
 
-The scorer used to give full credit to a number up to 1% off. It now wants the cent. No case changed, and the score is still 0.9308. This table said 147 critical fields until then: it counted two from the failed answer, which now count as wrong.
+The scorer used to give full credit to a number up to 1% off. It now wants the exact number. No case changed, and the score is still 0.9308. This table said 147 critical fields until then: it counted two from the failed answer, which now count as wrong.
 
 The Brier score compares the confidence the model gave with the score its answer got. All 72 cases report one. 68 of them say 0.8 or more, on average 0.958, and score 0.939 on average. The two blank documents report 0.0 and score 1.0, because an empty answer is the right one. This is one run on synthetic text.
 

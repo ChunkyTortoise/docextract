@@ -8,7 +8,7 @@ Run on 2026-12-26 (PST) at commit `a9d7b6e`, with `scripts/recorded_run.py` ([ru
 | Cases with a perfect score | 20 of 72 |
 | Cases that failed to run | 0 |
 | Critical fields fully correct | 140 of 155 |
-| Top-level numeric fields correct, to the cent | 154 of 154 |
+| Top-level numeric fields exactly correct | 154 of 154 |
 | Brier score of the reported confidence (0 is best) | 0.0479, 72 of 72 cases |
 | Latency per document, p50 and p95 | 3.7 s and 6.6 s |
 | Cost at list prices | 0.557 USD for 72 cases, about 0.0077 USD each |
@@ -43,7 +43,7 @@ The cases are synthetic text. The result says nothing about scans, PDFs or held-
 
 ## Rescored on 2026-12-28
 
-The scorer used to give full credit to a number up to 1% off. It now wants the cent. No case changed, and the score is still 0.9112. `python3 scripts/rescore_recorded.py docs/evidence/recorded-sonnet-5-6/full` prints this, the exact critical fields and the calibration bins; `full/rescored.json` is its output.
+The scorer used to give full credit to a number up to 1% off. It now wants the exact number. No case changed, and the score is still 0.9112. `python3 scripts/rescore_recorded.py docs/evidence/recorded-sonnet-5-6/full` prints this, the exact critical fields and the calibration bins; `full/rescored.json` is its output.
 
 ## Files
 

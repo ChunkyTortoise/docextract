@@ -96,7 +96,7 @@ The files cover 28 of 72 lookup cases; the remaining 44 are pending and excluded
 | Adversarial | 12 | 0.8995 |
 
 The [scorer](autoresearch/eval.py) weights critical fields 2x and matches list rows one to one.
-A number must match to the cent. Missing rows, extra rows, unexpected fields and invented values score zero.
+A number must match exactly. Missing rows, extra rows, unexpected fields and invented values score zero.
 The result is not F1 and not live-model performance.
 The [historical baseline](autoresearch/baseline.json) stores 0.86218 for the same 28 fixture files.
 

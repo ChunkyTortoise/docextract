@@ -121,7 +121,7 @@ python scripts/run_eval_ci.py --update-baseline
 ## Metric Definitions
 
 ### Weighted Field Score (0.0-1.0)
-- **Scalars**: Normalized Levenshtein similarity for strings; a number is right to the cent or earns nothing
+- **Scalars**: Normalized Levenshtein similarity for strings; a number is exactly right or earns nothing
 - **Lists**: Rows matched one to one; a missing or extra row scores zero
 - **Unexpected values**: An extra field, or a value where null was expected, scores zero
 - **Critical field weighting**: Critical fields weighted 2x, others 1x
