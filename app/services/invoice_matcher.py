@@ -96,7 +96,7 @@ class ComparisonResult:
             elif po.quantity is not None and po.unit_price is not None:
                 extra = max((inv.unit_price - po.unit_price) * inv.quantity, Decimal(0))
                 extra += max((inv.quantity - po.quantity) * po.unit_price, Decimal(0))
-                total += min(extra, max(_billed(inv), Decimal(0)))
+                total += min(extra, max(_compared_amount(inv, on_order=False), Decimal(0)))
         return total.quantize(CENT)
 
 
@@ -246,7 +246,8 @@ def _may_count_in_other_units(inv: _Line, po: _Line) -> bool:
         return False
     if (inv.unit_price > po.unit_price) == (inv.quantity > po.quantity):
         return False
-    billed, ordered = _billed(inv), _billed(po)
+    billed = _compared_amount(inv, on_order=False)
+    ordered = _compared_amount(po, on_order=True)
     if billed == ordered:
         return True
     if billed > ordered * (1 + UNIT_AMOUNT_GAP):
@@ -264,10 +265,25 @@ def _whole_multiple(first: Decimal, second: Decimal) -> bool:
     return whole >= 2 and abs(ratio - whole) <= whole * PACK_ROUNDING
 
 
-def _billed(line: _Line) -> Decimal:
-    """The line amount, or quantity times price when that is larger or no amount was read."""
-    product = (line.quantity or Decimal(0)) * (line.unit_price or Decimal(0))
-    return product if line.amount is None else max(line.amount, product)
+def _compared_amount(line: _Line, *, on_order: bool) -> Decimal:
+    """The printed line total, when a unit price rounded to the cent can explain any gap.
+
+    When it conflicts with quantity times price, use the figure that cannot hide overbilling:
+    the lower one for the order and the higher one for the invoice.
+    """
+    quantity = line.quantity or Decimal(0)
+    product = quantity * (line.unit_price or Decimal(0))
+    if line.amount is None:
+        return product
+    if abs(line.amount - product) <= max(CENT, abs(quantity) * CENT / 2):
+        return line.amount
+    return min(line.amount, product) if on_order else max(line.amount, product)
+
+
+def _amount_text(line: _Line, *, on_order: bool) -> str:
+    amount = _compared_amount(line, on_order=on_order)
+    source = "" if amount == line.amount else " (quantity x price)"
+    return f"{amount.quantize(CENT)}{source}"
 
 
 def _compare_pair(inv: _Line, po: _Line, matched_by: str, tolerance: Decimal) -> LineComparison:
@@ -302,7 +318,8 @@ def _compare_pair(inv: _Line, po: _Line, matched_by: str, tolerance: Decimal) ->
         undecided = True
         notes.append(
             "the two documents may count in different units: "
-            f"billed {_billed(inv).quantize(CENT)}, ordered {_billed(po).quantize(CENT)}"
+            f"billed {_amount_text(inv, on_order=False)}, "
+            f"ordered {_amount_text(po, on_order=True)}"
         )
 
     if undecided:

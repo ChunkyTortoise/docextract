@@ -8,9 +8,10 @@
   and missing-line differences as CSV, from extracted JSON or from PDFs. It never approves an
   invoice, and undecided invoice lines are marked for a person, including one item code with
   conflicting sizes or descriptions. A PDF that cannot be read into the schema is an error (exit 2).
-  Lines that look like cases on one document and pieces on the other are marked for a person, with
-  both line amounts shown, and the extra billed on a line is never more than the line itself. Notes
-  left by the reader of a PDF are listed as warnings.
+  Lines that look like cases on one document and pieces on the other (equal line amounts, or a whole
+  pack size, billing at most 10% above the order) are marked for a person with both amounts shown.
+  The extra billed on a line is never more than its printed total, or than quantity times price when
+  the two conflict and that is higher. Notes left by the reader of a PDF are listed as warnings.
 - **One-page example of the comparison** in `examples/invoice_po/demo.html`, built from the made-up
   documents by `scripts/render_invoice_po_demo.py`.
 - **First live run of the comparison from PDF.** Five made-up pairs in one simple layout all gave

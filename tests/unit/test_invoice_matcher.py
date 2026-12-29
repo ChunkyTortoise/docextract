@@ -708,3 +708,61 @@ def test_negative_lines_are_not_read_as_other_units():
     result = _one_line((10, 36), (-120, 3))
     assert "different units" not in result.lines[0].note
     assert result.extra_billed == Decimal("0.00")
+
+
+@pytest.mark.parametrize(
+    ("ordered", "billed", "extra"),
+    [
+        # The order's printed total is wrong and too high, so it must not hide the difference.
+        ({"qty": 10, "price": 36, "total": 3500}, {"qty": 120, "price": 30}, "3600.00"),
+        ({"qty": 10, "price": 20, "total": 600}, {"qty": 9, "price": 60}, "360.00"),
+        # The invoice's printed total is wrong and too low, so it must not hide it either.
+        ({"qty": 10, "price": 20}, {"qty": 5, "price": 60, "total": 200}, "200.00"),
+    ],
+)
+def test_a_wrong_printed_total_does_not_hide_overbilling(ordered, billed, extra):
+    result = run([item("A", **billed)], [item("A", **ordered)])
+
+    assert statuses(result) == [Status.PRICE_AND_QUANTITY]
+    assert result.extra_billed == Decimal(extra)
+
+
+@pytest.mark.parametrize(
+    ("ordered", "billed", "amounts"),
+    [
+        (
+            {"qty": 10, "price": 1.50, "total": 15},
+            {"qty": 1000, "price": 0.02, "total": 15},
+            "billed 15.00, ordered 15.00",
+        ),
+        (
+            {"qty": 10, "price": 4.50, "total": 45},
+            {"qty": 1000, "price": 0.05, "total": 45},
+            "billed 45.00, ordered 45.00",
+        ),
+        (
+            {"qty": 1000, "price": 0.01, "total": 14},
+            {"qty": 10, "price": 1.40, "total": 14},
+            "billed 14.00, ordered 14.00",
+        ),
+        (
+            {"qty": 10, "price": 36, "total": 360},
+            {"qty": 120, "price": 3.10, "total": 360},
+            "billed 372.00 (quantity x price), ordered 360.00",
+        ),
+    ],
+)
+def test_printed_totals_are_used_when_only_the_unit_price_is_rounded(ordered, billed, amounts):
+    result = run([item("A", **billed)], [item("A", **ordered)])
+
+    assert statuses(result) == [Status.CHECK]
+    assert amounts in result.lines[0].note
+    assert result.extra_billed == Decimal("0.00")
+
+
+def test_extra_is_capped_at_a_printed_total_with_a_rounded_price():
+    # 1000 pieces printed at 0.02 for 15.00, where 10 were ordered at 1.00.
+    result = run([item("A", qty=1000, price=0.02, total=15)], [item("A", qty=10, price=1)])
+
+    assert statuses(result) == [Status.PRICE_AND_QUANTITY]
+    assert result.extra_billed == Decimal("15.00")
