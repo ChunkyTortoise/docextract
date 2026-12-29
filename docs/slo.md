@@ -2,14 +2,14 @@
 
 ## Overview
 
-These are targets, not measurements. No committed load test, metered run or production monitoring export shows the service meeting them; only the replay score in the README is reproduced from a committed artifact. They define the reliability targets for DocExtract AI in a production environment. They inform alerting thresholds, capacity planning, and incident response priorities.
+These are targets, not measurements. No committed load test or production monitoring export shows the service meeting them. One metered [live run on 30 documents](evidence/2026-12-29-held-out/README.md) is committed. It missed the accuracy target and the correction-rate target below. Its median was 24.5 s per document from upload to stored record, on one laptop with in-memory services and a stand-in for the embedding step. That is far slower than the single-page targets below, but it is not the same measurement. They define the reliability targets for DocExtract AI in a production environment. They inform alerting thresholds, capacity planning, and incident response priorities.
 
 ## Extraction Quality
 
-| Metric | Target (not measured) | Measurement | Rationale |
+| Metric | Target | Measurement | Rationale |
 |--------|--------|-------------|-----------|
-| Field-level accuracy | >= 92% | A live run over labeled documents; none is committed yet | The CI replay tests the scorer on 28 fixture files and does not measure this target |
-| Pass 2 correction rate | 15-20% of extractions | Two-pass pipeline metrics | Below 10% suggests thresholds too lenient; above 30% suggests prompt degradation. No rate has been measured |
+| Field-level accuracy | >= 92% | A live run over labeled documents. One is committed: 94 of 135 fields on 30 documents (70%), below the target ([results](evidence/2026-12-29-held-out/README.md)) | The CI replay tests the scorer on 28 fixture files and does not measure this target |
+| Pass 2 correction rate | 15-20% of extractions | Two-pass pipeline metrics | Below 10% suggests thresholds too lenient; above 30% suggests prompt degradation. The live run on 30 documents: 14 of 30 (47%), outside the target: 4 of 15 invoices and 10 of 15 receipt photos |
 | Confidence calibration | Brier score < 0.15 | Per-document-type confidence vs actual accuracy | Confidence scores should be meaningful, not inflated |
 
 ## Latency
@@ -17,7 +17,7 @@ These are targets, not measurements. No committed load test, metered run or prod
 | Metric | Target | Conditions |
 |--------|--------|------------|
 | Single-page extraction (p50) | < 3s | Sonnet primary, no correction pass |
-| Single-page extraction (p95) | < 8s | Design target; assumes a ~20% correction pass rate, which is unmeasured |
+| Single-page extraction (p95) | < 8s | Design target; assumes a ~20% correction pass rate; the one live run had 47% on 30 documents |
 | Single-page extraction (p99) | < 15s | Design target; the first extraction pass has no failover |
 | Multi-page extraction (p95) | < 45s | 10-page PDF, page-by-page streaming |
 | Semantic search (p95) | < 200ms | pgvector HNSW, 768-dim embeddings |

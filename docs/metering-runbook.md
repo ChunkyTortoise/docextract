@@ -5,9 +5,12 @@ scorer, on 28 fixture files, computed by `scripts/eval_offline_replay.py` at zer
 
 `avg_cost_per_document`, `p95_latency`, and `straight_through_rate` are **modeled**
 (`docs/cost-model.md`). They are modeled only because metering requires live
-Anthropic calls and the account currently has no credit balance. The eval runner is
-complete and verified - `scripts/benchmark.py --limit 1` runs end to end and fails
+Anthropic calls and the account had no credit balance when this was written. The eval
+runner was complete: `scripts/benchmark.py --limit 1` ran end to end and failed
 *solely* with HTTP 400 `credit balance is too low` (no code/config blocker).
+
+A separate [live run on 30 documents](evidence/2026-12-29-held-out/README.md) was metered on 2026-12-29. It is not the benchmark run described
+here, so these three figures stay modeled.
 
 ## When ~$20 of Anthropic credit is available
 

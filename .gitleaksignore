@@ -28,3 +28,5 @@ a3b5f50cb15e8276075c595a9971f44e3add013a:docs/specs/2026-03-19-research-docextra
 a3b5f50cb15e8276075c595a9971f44e3add013a:docs/specs/2026-03-19-feature-docextract-portfolio-polish-spec.md:curl-auth-header:242
 a3b5f50cb15e8276075c595a9971f44e3add013a:docs/specs/2026-03-19-feature-docextract-portfolio-polish-spec.md:curl-auth-header:425
 a3b5f50cb15e8276075c595a9971f44e3add013a:docs/specs/2026-03-19-feature-docextract-portfolio-polish-spec.md:curl-auth-header:472
+# SHA-256 of evals/held_out_live/answer_key.json in the live run manifest. The field name contains "key"; the value is a file hash
+docs/evidence/2026-12-29-held-out/run.json:generic-api-key:12

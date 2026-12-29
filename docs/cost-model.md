@@ -34,7 +34,9 @@ Illustrative planning estimates, not measured workload averages. Token counts an
 | Receipt | Sonnet | ~1,200 | $0.012 | $12.00 |
 | Multi-page PDF (10p) | Sonnet | ~15,000 | $0.150 | $150.00 |
 
-*The retained calculation uses the list prices above, plus assumed ~20% correction overhead. Actual correction frequency, embedding cost and per-document cost remain unmeasured.*
+*The retained calculation uses the list prices above, plus assumed ~20% correction overhead. Embedding cost remains unmeasured.*
+
+One metered [live run on 30 documents](evidence/2026-12-29-held-out/README.md) cost 1.06 USD, or 0.035 USD per document without embedding: 0.054 for an invoice of 1 to 4 pages and 0.017 for a receipt photo. The correction pass ran on 14 of 30 (47%), and the median time was 24.5 s per document on one laptop with in-memory services. The table above is still modeled.
 
 ## Monitoring
 

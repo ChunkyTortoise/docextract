@@ -1,6 +1,6 @@
 # Performance Baselines
 
-Unverified planning estimates for the DocExtract extraction pipeline, in a document originally dated 2026-03-24. Tables below are design assumptions, not committed live benchmark results. The reproducible extraction replay and its separate denominators are documented in [retrieval-extraction evidence](retrieval-extraction-evidence.md).
+Unverified planning estimates for the DocExtract extraction pipeline, in a document originally dated 2026-03-24. Tables below are design assumptions, not committed live benchmark results. One metered [live run on 30 documents](evidence/2026-12-29-held-out/README.md) is committed, and its numbers are not used in these tables. The reproducible extraction replay and its separate denominators are documented in [retrieval-extraction evidence](retrieval-extraction-evidence.md).
 
 ## Token Usage by Document Type (planning targets)
 
@@ -15,7 +15,7 @@ Assumed tokens per extraction for planning (Sonnet primary model, single-page do
 | Medical Record | ~1,500 | ~500 | ~2,000 | Diagnoses/medications add complexity |
 | Identity Document | ~400 | ~200 | ~600 | Shortest documents, fixed fields |
 
-**Two-pass planning assumption**: Assume correction on ~15-20% of extractions with ~800 additional input and ~300 output tokens. Neither trigger rate nor token overhead is established by a committed live run.
+**Two-pass planning assumption**: Assume correction on ~15-20% of extractions with ~800 additional input and ~300 output tokens. One [live run](evidence/2026-12-29-held-out/README.md) triggered it on 14 of 30 documents (47%), well above this assumption.
 
 ## Latency Distribution (planning targets)
 
@@ -40,7 +40,7 @@ Prices are Anthropic list prices checked 2026-12-23. The workload behind the per
 | Claude Sonnet 4.6 | $0.003 | $0.015 | ~$0.010 | Primary extraction model |
 | Claude Haiku 4.5 | $0.001 | $0.005 | ~$0.003 | Classification model; fallback for the correction pass |
 
-**Illustrative blended cost per document**: ~$0.012 under an assumed 80% Sonnet / 20% Haiku allocation, which the current routing does not produce for extraction, and unverified token counts. Provider allocation, classification overhead and embedding cost have not been measured; this figure is not a verified all-in cost.
+**Illustrative blended cost per document**: ~$0.012 under an assumed 80% Sonnet / 20% Haiku allocation, which the current routing does not produce for extraction, and unverified token counts. Provider allocation and embedding cost have not been measured; this figure is not a verified all-in cost. The [live run on 30 documents](evidence/2026-12-29-held-out/README.md) cost 0.035 USD per document, classification included and embedding not.
 
 **Monthly planning examples**: Multiples of the illustrative blended cost above, using the same unverified token and allocation assumptions. These are not budget quotes.
 
@@ -62,4 +62,4 @@ Use the [results and methodology](evidence-and-limits.md#methodology--limits) an
 
 ## Error Budget
 
-The [SLO document](slo.md) describes targets. Current live accuracy, uptime, latency percentiles and calibration are not established by committed operational measurements, so remaining error budgets cannot be calculated from these design estimates or frozen extraction fixtures.
+The [SLO document](slo.md) describes targets. Production accuracy, uptime, latency percentiles and calibration are not established by committed operational measurements (one [live run on 30 documents](evidence/2026-12-29-held-out/README.md) is too small for that), so remaining error budgets cannot be calculated from these design estimates or frozen extraction fixtures.

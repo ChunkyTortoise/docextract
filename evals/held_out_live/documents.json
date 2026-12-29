@@ -1,0 +1,236 @@
+{
+  "salt": "docextract-held-out-2026-12-29:",
+  "per_set": 15,
+  "invoice_label": "\\binvoice\\s*(#|no\\b|num\\b|number\\b|date\\b)",
+  "skipped": {},
+  "sources": {
+    "vrdu-ad-buy": {
+      "url": "https://github.com/google-research-datasets/vrdu",
+      "commit": "04a4df7ac5cc694e51c48115c03fe428f0e240cc",
+      "labels_sha256": "5fbf579a023e1068433f3115006da109145307cdd3e1b64346b92c959384ef36",
+      "license": "CC BY 4.0",
+      "license_url": "https://research.google/blog/advances-in-document-understanding/",
+      "candidates": 237
+    },
+    "cord-v2-test": {
+      "url": "https://huggingface.co/datasets/naver-clova-ix/cord-v2",
+      "revision": "7f0115a4b758a71d6473b8d085751692da2fef98",
+      "file_sha256": "51c65f1788faff392abe2a0b55b023eb23e9be551c509138eaa3a832514224e7",
+      "license": "CC BY 4.0",
+      "license_url": "https://github.com/clovaai/cord",
+      "candidates": 100
+    }
+  },
+  "documents": [
+    {
+      "id": "vrdu-e35e4852-2bb2-3d9f-5201-52b5cf13ff96",
+      "source": "vrdu-ad-buy",
+      "file": "vrdu-e35e4852-2bb2-3d9f-5201-52b5cf13ff96.pdf",
+      "sha256": "7c8604a2ad03b9280acbc447f226eefc08bc69e8432a16430c29965233d69825",
+      "pages": 4
+    },
+    {
+      "id": "vrdu-eff55361-0e39-53a1-da0b-a337a361b66b",
+      "source": "vrdu-ad-buy",
+      "file": "vrdu-eff55361-0e39-53a1-da0b-a337a361b66b.pdf",
+      "sha256": "7f3f6a548ebb47f47763ccd289bd1ce07dade10536a899d10e627482fa10cf1e",
+      "pages": 4
+    },
+    {
+      "id": "vrdu-1d216cea-0c6e-d344-1d03-b39f9184ac43",
+      "source": "vrdu-ad-buy",
+      "file": "vrdu-1d216cea-0c6e-d344-1d03-b39f9184ac43.pdf",
+      "sha256": "c3b86288831ba2859a3463418ae7b6cc67b5cf63498354a41637c5ed2d3d59b3",
+      "pages": 1
+    },
+    {
+      "id": "vrdu-d49f6141-1d25-745e-f566-51351944f320",
+      "source": "vrdu-ad-buy",
+      "file": "vrdu-d49f6141-1d25-745e-f566-51351944f320.pdf",
+      "sha256": "2a263505023f53ad06627172eb2f779bcb03bbffbcaa21352198853e8754767d",
+      "pages": 1
+    },
+    {
+      "id": "vrdu-937edb5d-c8d2-a3ab-010b-b1482951274b",
+      "source": "vrdu-ad-buy",
+      "file": "vrdu-937edb5d-c8d2-a3ab-010b-b1482951274b.pdf",
+      "sha256": "ed350db4a9d94aa24d0f3444742a9e393925773eda657fbfa2b39b8246ab0be8",
+      "pages": 3
+    },
+    {
+      "id": "vrdu-0719de4c-5538-0fe8-123b-f0aca437b53d",
+      "source": "vrdu-ad-buy",
+      "file": "vrdu-0719de4c-5538-0fe8-123b-f0aca437b53d.pdf",
+      "sha256": "40dcb54fab2b5dd0a2573badeaf90c51fc910d282cbe35bd376f1075d7e2637d",
+      "pages": 2
+    },
+    {
+      "id": "vrdu-5dad4456-7dae-0e81-8cd6-b782d72639a4",
+      "source": "vrdu-ad-buy",
+      "file": "vrdu-5dad4456-7dae-0e81-8cd6-b782d72639a4.pdf",
+      "sha256": "21eeb94f8ca2191979e245a9aec583e6bf608cb58128279692be428b52ed1071",
+      "pages": 3
+    },
+    {
+      "id": "vrdu-9950ce63-cb01-a079-d9b7-639e92161bb3",
+      "source": "vrdu-ad-buy",
+      "file": "vrdu-9950ce63-cb01-a079-d9b7-639e92161bb3.pdf",
+      "sha256": "463e010b4bbe238392c95ac5b6eba937240565993b792e8cb34b3e2d633c01ab",
+      "pages": 2
+    },
+    {
+      "id": "vrdu-8bdf348a-6c43-746f-6d38-1eb5881e233a",
+      "source": "vrdu-ad-buy",
+      "file": "vrdu-8bdf348a-6c43-746f-6d38-1eb5881e233a.pdf",
+      "sha256": "fbbf6f734cba190b5b72f4347f754c3551f362a3e7679de673ff172000c9076d",
+      "pages": 3
+    },
+    {
+      "id": "vrdu-f25a6d9e-3070-32e2-5218-aa8e7764389f",
+      "source": "vrdu-ad-buy",
+      "file": "vrdu-f25a6d9e-3070-32e2-5218-aa8e7764389f.pdf",
+      "sha256": "77e5dca1f9726b1042ac2db0addafcc6c88bf0ae9caea6018bdf83cef4414105",
+      "pages": 1
+    },
+    {
+      "id": "vrdu-ca356a4b-5c50-5684-c2ed-da9de3d0b37b",
+      "source": "vrdu-ad-buy",
+      "file": "vrdu-ca356a4b-5c50-5684-c2ed-da9de3d0b37b.pdf",
+      "sha256": "0ab31ca32bdc022b7af40e54caed8b956692302b78cb577dadcb3ff0ebc0c852",
+      "pages": 1
+    },
+    {
+      "id": "vrdu-a451f1d4-c1c1-4c9c-7f0a-51f3070ce29f",
+      "source": "vrdu-ad-buy",
+      "file": "vrdu-a451f1d4-c1c1-4c9c-7f0a-51f3070ce29f.pdf",
+      "sha256": "0a4e1ec77c1061ffb94711acfdf437bd6971bc5881f70606026a1e8dcc0fa1ed",
+      "pages": 2
+    },
+    {
+      "id": "vrdu-1b2e5a3c-abbd-0966-f102-c1b7b1907ec4",
+      "source": "vrdu-ad-buy",
+      "file": "vrdu-1b2e5a3c-abbd-0966-f102-c1b7b1907ec4.pdf",
+      "sha256": "ddbb0c01eb0bd49f8ae4de3a5322878e47e2266fc00a0d3f112829a4f03b6430",
+      "pages": 2
+    },
+    {
+      "id": "vrdu-5f244e75-2cfe-04e6-f851-5d719f236fbb",
+      "source": "vrdu-ad-buy",
+      "file": "vrdu-5f244e75-2cfe-04e6-f851-5d719f236fbb.pdf",
+      "sha256": "ba3c97c6f7c4c8ba80b7ff1b8dd2bc6a11bcd7668525beef481eae2e4280bda3",
+      "pages": 1
+    },
+    {
+      "id": "vrdu-0617c152-6638-cd96-409e-8af194730069",
+      "source": "vrdu-ad-buy",
+      "file": "vrdu-0617c152-6638-cd96-409e-8af194730069.pdf",
+      "sha256": "7fa955e9062ac4b88bf9549436bf12aae29f5072247aea439f723cd96f6874f8",
+      "pages": 4
+    },
+    {
+      "id": "cord-v2-test-070",
+      "source": "cord-v2-test",
+      "file": "cord-v2-test-070.png",
+      "sha256": "ca0698c4e0e39499e2b5f2ac1ecac60498fc7554a03f5f298d2eeace5af34fe2",
+      "pages": 1
+    },
+    {
+      "id": "cord-v2-test-078",
+      "source": "cord-v2-test",
+      "file": "cord-v2-test-078.png",
+      "sha256": "5c3cce99134902f5a5c39900bc96856ca711d85debc1d1804095660e5c13581f",
+      "pages": 1
+    },
+    {
+      "id": "cord-v2-test-023",
+      "source": "cord-v2-test",
+      "file": "cord-v2-test-023.png",
+      "sha256": "fd95d923b0bbed4f81238a7932b1088b4f12335689d333d455704404577c4490",
+      "pages": 1
+    },
+    {
+      "id": "cord-v2-test-007",
+      "source": "cord-v2-test",
+      "file": "cord-v2-test-007.png",
+      "sha256": "810d3545f4105b19757c4b8b35934a477cde8cd1875302d9092315d2f960ef93",
+      "pages": 1
+    },
+    {
+      "id": "cord-v2-test-083",
+      "source": "cord-v2-test",
+      "file": "cord-v2-test-083.png",
+      "sha256": "28a8c9e154f9971aaae01212e395618460e610da9eca8f82d05b9b5277eb8c7c",
+      "pages": 1
+    },
+    {
+      "id": "cord-v2-test-035",
+      "source": "cord-v2-test",
+      "file": "cord-v2-test-035.png",
+      "sha256": "453a4ad5aadf63b2a7efdfa0915d45fd72c426254ab8f7c84d5621d56445794c",
+      "pages": 1
+    },
+    {
+      "id": "cord-v2-test-046",
+      "source": "cord-v2-test",
+      "file": "cord-v2-test-046.png",
+      "sha256": "1e237ed0ae2f24fe952a86558cf1742c67527de3d2b249e0a2a13452017fcb2e",
+      "pages": 1
+    },
+    {
+      "id": "cord-v2-test-018",
+      "source": "cord-v2-test",
+      "file": "cord-v2-test-018.png",
+      "sha256": "88c35bbd2e2a634e89f2c5bfd30f7b530b1082c1f4e6e7cb3cb913f0b46c3868",
+      "pages": 1
+    },
+    {
+      "id": "cord-v2-test-019",
+      "source": "cord-v2-test",
+      "file": "cord-v2-test-019.png",
+      "sha256": "b076921ed83bdf900cab539f219cac8dddfaa4a99c13f7d66d7303d9f8c4c8c7",
+      "pages": 1
+    },
+    {
+      "id": "cord-v2-test-017",
+      "source": "cord-v2-test",
+      "file": "cord-v2-test-017.png",
+      "sha256": "4322ab5ec4f0b1365e08af0c31288e65e8cbd2c8eb5241adfb329244acbbb30b",
+      "pages": 1
+    },
+    {
+      "id": "cord-v2-test-077",
+      "source": "cord-v2-test",
+      "file": "cord-v2-test-077.png",
+      "sha256": "88b51b28d0f0f0ac44a3562cd32c5e7fc197f759249bc24b83734fea0ae5fbe4",
+      "pages": 1
+    },
+    {
+      "id": "cord-v2-test-059",
+      "source": "cord-v2-test",
+      "file": "cord-v2-test-059.png",
+      "sha256": "e0dde2c7e46f02fedae4671b4908b84f097f7b047b6d50bee9beb6f59e06f088",
+      "pages": 1
+    },
+    {
+      "id": "cord-v2-test-047",
+      "source": "cord-v2-test",
+      "file": "cord-v2-test-047.png",
+      "sha256": "568bd64dc2b183936b66699327edb7f74878d6a6fed434f920945f55a1015c9b",
+      "pages": 1
+    },
+    {
+      "id": "cord-v2-test-003",
+      "source": "cord-v2-test",
+      "file": "cord-v2-test-003.png",
+      "sha256": "8f73f0c4803ea8815040a50e3389d4f3fa15e8c28cb6d50ea9854f6f6c22bd63",
+      "pages": 1
+    },
+    {
+      "id": "cord-v2-test-025",
+      "source": "cord-v2-test",
+      "file": "cord-v2-test-025.png",
+      "sha256": "abad751ddbbe3188195a9f502110df589cd39ae49bdf394596bab6f69ff8d81c",
+      "pages": 1
+    }
+  ]
+}
