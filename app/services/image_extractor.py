@@ -42,26 +42,31 @@ def _get_paddle_ocr() -> PaddleOCR:
     return _paddle_instance
 
 
-def extract_image(image: np.ndarray, engine: str = "tesseract") -> ExtractedContent:
+def extract_image(
+    image: np.ndarray, engine: str = "tesseract", timeout: float = 0
+) -> ExtractedContent:
     """Extract text from a preprocessed image using OCR.
 
     Args:
         image: Preprocessed grayscale numpy array
         engine: OCR engine — "tesseract" (default) or "paddle"
+        timeout: Seconds after which Tesseract is stopped; 0 means no limit.
+            PaddleOCR runs in this process and cannot be stopped.
 
     Returns:
         ExtractedContent with extracted text and engine metadata
 
     Raises:
         RuntimeError: If the requested engine is not installed
+        TimeoutError: If Tesseract did not finish within *timeout*
     """
     if engine == "paddle" and HAS_PADDLE:
         text = _extract_with_paddle(image)
     elif engine == "paddle" and not HAS_PADDLE:
         logger.warning("PaddleOCR not installed, falling back to tesseract")
-        text = _extract_with_tesseract(image)
+        text = _extract_with_tesseract(image, timeout)
     elif HAS_TESSERACT:
-        text = _extract_with_tesseract(image)
+        text = _extract_with_tesseract(image, timeout)
     else:
         raise RuntimeError("No OCR engine available. Install pytesseract or paddleocr.")
 
@@ -74,15 +79,20 @@ def extract_image(image: np.ndarray, engine: str = "tesseract") -> ExtractedCont
     )
 
 
-def _extract_with_tesseract(image: np.ndarray) -> str:
+def _extract_with_tesseract(image: np.ndarray, timeout: float = 0) -> str:
     """Extract text using pytesseract with reading-order reconstruction."""
     try:
-        data = pytesseract.image_to_data(image, output_type=Output.DICT)
+        data = pytesseract.image_to_data(image, output_type=Output.DICT, timeout=timeout)
     except OSError:
         # Catches TesseractNotFoundError (subclass of EnvironmentError/OSError),
         # FileNotFoundError, and other OS-level failures
         logger.warning("Tesseract unavailable, returning empty text")
         return ""
+    except RuntimeError as exc:
+        # pytesseract has no exception type of its own for a timeout.
+        if timeout and "timeout" in str(exc):
+            raise TimeoutError(f"Tesseract did not finish in {timeout:.1f}s") from exc
+        raise
 
     # Build word entries with positions for reading-order sorting
     entries: list[tuple[int, int, str]] = []

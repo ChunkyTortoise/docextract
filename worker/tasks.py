@@ -242,6 +242,8 @@ async def _process(
     # Merge structured tables from ingestion into extraction result
     if extracted.tables:
         extraction_result.data["tables"] = extracted.tables
+    # A page the parser could not read is as much a cut as text past the model's limit.
+    extraction_result.cut_notes.extend(extracted.metadata.get("unread_notes", []))
 
     # 7. Validate -> VALIDATING
     await _update_job_status(db, redis, job, JobStatus.VALIDATING)
