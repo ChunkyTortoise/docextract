@@ -244,3 +244,20 @@ async def test_a_metadata_lookup_does_not_hide_a_failed_search(monkeypatch) -> N
     result = await _run(_agent(monkeypatch, replies, tools=tools), False, max_iterations=2)
 
     assert result.degradation_reason == "search_unavailable"
+
+
+async def test_an_empty_graph_search_does_not_hide_a_failed_search(monkeypatch) -> None:
+    # With graph search off, or no match in its store, the tool returns before it reads the database.
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "graph_retrieval_enabled", False)
+    db = MagicMock()
+    db.execute = AsyncMock(side_effect=DOWN)
+    db.rollback = AsyncMock()
+    replies = [_think("search_bm25"), _evaluate(0.0, ""), _think("search_graph"), _evaluate(0.0, "")]
+
+    result = await _run(
+        _agent(monkeypatch, replies, tools=RagTools(db=db)), False, max_iterations=2
+    )
+
+    assert result.degradation_reason == "search_unavailable"

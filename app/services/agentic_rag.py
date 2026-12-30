@@ -86,7 +86,9 @@ class _IterationState:
     search_failed: bool = False
 
 
-_SEARCH_ACTIONS = frozenset({"search_vectors", "search_bm25", "search_hybrid", "search_graph"})
+# Searches that read the database, so one that runs clean shows it is back. search_graph is left
+# out: when graph search is off or has no match, it returns before it reads the database.
+_SEARCH_ACTIONS = frozenset({"search_vectors", "search_bm25", "search_hybrid"})
 
 
 class _ModelUnavailableError(Exception):
