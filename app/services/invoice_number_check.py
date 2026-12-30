@@ -8,11 +8,16 @@ import re
 _INVOICE = r"(?:[il1|]nvoice|facture|factura)"
 # "#", "No", "Nbr", and the "N°" or "Nº" of French and Spanish invoices.
 _NO = r"(?:#|n[°º]|(?:no|nr|nbr|num|number)\b)"
-# "Invoice #", "Inv. No", "Inv:", "Tax Invoice Number", "Bill No". Not "Invoice Date".
+# "Invoice #", "InvoiceNo", "Invoice-No", "Inv. No", "Inv:", "Tax Invoice Number", "Bill No".
+# Not "Invoice Date".
 _LABEL = re.compile(
-    rf"(?<!\w)(?:(?:{_INVOICE}|inv|bill)\b\.? ?(?:{_NO}|(?:id|ref|reference)\b)\.?|inv\b\.? ?:)",
+    rf"(?<!\w)(?:(?:{_INVOICE}|inv|bill)[ .\-_/]{{0,3}}(?:{_NO}|(?:id|ref|reference)\b)\.?"
+    r"|inv\b\.? ?:)",
     re.IGNORECASE,
 )
+# The number of a credit memo is stored as its invoice number. An invoice can also list a credit
+# memo that was set off, so this label is never a reason to report a different number.
+_CREDIT_LABEL = re.compile(rf"\bcredit (?:memo|note)[ .\-_/]{{0,3}}{_NO}", re.IGNORECASE)
 # The word "Invoice" with nothing after it. It is also a page title, so it only counts right
 # next to a number.
 _BARE_LABEL = re.compile(rf"(?<!\w){_INVOICE}[\s:|]{{0,3}}$", re.IGNORECASE)
@@ -34,6 +39,7 @@ _DATE_OR_AMOUNT = re.compile(
     rf"|{_MONTH}[/.\-]\d{{1,2}}[/.,\-]+(?:\d\d|\d{{4}})",
     re.IGNORECASE,
 )
+_ONE_FOR_I = re.compile(r"(?<!\w)1(?=nvoice|nv\b)", re.IGNORECASE)
 _NAMES_ITSELF = re.compile(r"inv(?:oice)?[^a-z]*\d", re.IGNORECASE)
 
 # Labels and values can be read as two separate blocks. This is how far up a label may be.
@@ -53,7 +59,8 @@ def invoice_number_problems(number: str, text: str) -> list[tuple[str, str]]:
         return []
     # A PDF can print a no-break space or a wide gap between "Invoice" and "No".
     lines = [" ".join(line.split()) for line in text.splitlines()]
-    lines = [line for line in lines if any(c.isalnum() for c in line)]
+    # Words with a digit are taken for values below, so an I read as 1 is put right first.
+    lines = [_ONE_FOR_I.sub("I", line) for line in lines if any(c.isalnum() for c in line)]
 
     problems = []
     if not _is_labelled(number, lines):
@@ -98,7 +105,7 @@ def _is_labelled(number: str, lines: list[str]) -> bool:
 def _has_label(lines: list[str], at: int, start: int) -> bool:
     # What stands between the number and the value before it on the same line
     before = re.split(r"\S*\d\S*", lines[at][:start][-200:])[-1]
-    if _LABEL.search(before) or _BARE_LABEL.search(before):
+    if _names_the_number(before) or _BARE_LABEL.search(before):
         return True
     under_invoice = at > 0 and bool(_BARE_LABEL.search(lines[at - 1]))
     if _NUMBER_LABEL.search(before):
@@ -113,12 +120,16 @@ def _has_label(lines: list[str], at: int, start: int) -> bool:
         above -= 1
     if above > stop and lines[above].count("|") == lines[at].count("|") > 1:
         column = lines[at][:start].count("|")
-        return bool(_LABEL.search(lines[above].split("|")[column]))
+        return _names_the_number(lines[above].split("|")[column])
     while above > stop and not _is_value(lines[above]):
-        if _LABEL.search(lines[above]):
+        if _names_the_number(lines[above]):
             return True
         above -= 1
     return False
+
+
+def _names_the_number(text: str) -> bool:
+    return bool(_LABEL.search(text) or _CREDIT_LABEL.search(text))
 
 
 def _is_value(line: str) -> bool:

@@ -24,6 +24,7 @@ def result(number, text):
         ("PX778", "Facture N°\nCommande N° PX778"),
         # The model can return the no-break space that the page prints.
         ("PX\u00a0778", "Order No: PX 778"),
+        ("77", "Invoice notes: 77"),
     ],
 )
 def test_number_beside_another_label_goes_to_review(number, text):
@@ -40,6 +41,9 @@ def test_number_beside_another_label_goes_to_review(number, text):
         ("PX778", "Invoice No PX778\nInvoice\n4410\nAgency"),
         ("PX778", "Your invoice PX778\nFacture N° 4410"),
         ("PX778", "Your invoice PX778\nInv: 4410"),
+        ("PX778", "Your invoice PX778\nInvoiceNo: 4410"),
+        ("PX778", "Your invoice PX778\n1nvoice-No: 4410"),
+        ("CM-41", "Invoice No: 1001\nCredit Memo # CM-41"),
         ("PX778", "Your invoice PX778\nInvoice\u00a0No 4410"),
         # Only the whole number counts as the same one.
         ("2024 001", "Your invoice 2024 001\nInvoice No: 2024 002"),
@@ -55,6 +59,12 @@ def test_another_labelled_invoice_number_goes_to_review(number, text):
     checked = result(number, text)
     assert checked.needs_review
     assert "INVOICE_NUMBER_CONFLICT" in [e.error_type for e in checked.errors]
+
+
+@pytest.mark.parametrize("text", ["1nvoice No: 1001 Order # 77", "InvoiceNo: 1001 Terms 77"])
+def test_a_label_belongs_to_the_value_right_after_it(text):
+    rules = [e.error_type for e in result("77", text).errors]
+    assert "INVOICE_NUMBER_CONFLICT" in rules
 
 
 def test_part_of_a_longer_number_goes_to_review():
@@ -92,6 +102,23 @@ def test_part_of_a_longer_number_goes_to_review():
         ("1001", "Invoice\u00a0No:\u00a01001"),
         ("1001", "Invoice\u00a0Number\n1001"),
         ("1001", "Invoice     No: 1001"),
+        ("1001", "InvoiceNo: 1001"),
+        ("1001", "InvoiceNumber 1001"),
+        ("1001", "Invoice-No: 1001"),
+        ("1001", "Invoice_No: 1001"),
+        ("1001", "Invoice / No: 1001"),
+        # OCR reads the capital I as 1, on the line of the number and after another value.
+        ("1001", "1nvoice No: 1001"),
+        ("1001", "1nvoice 1001"),
+        ("1001", "Acme Ltd\n1nvoice No\n1001"),
+        ("1001", "Order # 77 1nvoice No: 1001"),
+        # The number of a credit memo is what the invoice number field holds for one.
+        ("CM-41", "CREDIT MEMO  #CM-41\nDate: 2026-03-01"),
+        ("CM-41", "Credit Note No: CM-41"),
+        ("CM-41", "Credit Memo Number\nCM-41"),
+        ("CM-41", "| Date | Credit Memo No |\n| --- | --- |\n| 2024-01-02 | CM-41 |"),
+        # On an invoice, a credit memo that was set off is not another invoice number.
+        ("1001", "Invoice No: 1001\nCredit Memo # CM-41"),
         # A number printed with a space is not another number.
         ("2024 001", "Invoice No: 2024 001"),
         ("2024 001", "Invoice No: 2024\u00a0001"),
