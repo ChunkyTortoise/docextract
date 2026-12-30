@@ -63,6 +63,7 @@ def mock_job(job_id):
     job.progress_pct = 0
     job.stage_detail = None
     job.document_type_detected = None
+    job.document_type_override = None
     job.error_message = None
     return job
 
@@ -277,6 +278,47 @@ class TestProcessPipeline:
         finally:
             for p in patches:
                 p.stop()
+
+    @pytest.mark.asyncio
+    async def test_chosen_document_type_is_used_instead_of_classifying(
+        self, job_id, mock_job, mock_redis, pipeline_mocks
+    ):
+        """The type picked at upload decides the schema, and no classifier call is paid for."""
+        from app.schemas.document_types import ReceiptSchema
+
+        mock_db, patches, started = pipeline_mocks
+        classify, extract = started[3], started[4]
+        mock_job.document_type_override = "receipt"
+        try:
+            from worker.tasks import _process
+            result = await _process(mock_db, mock_redis, job_id)
+        finally:
+            for p in patches:
+                p.stop()
+
+        assert result["document_type"] == "receipt"
+        assert mock_job.document_type_detected == "receipt"
+        assert extract.await_args.args[1:3] == ("receipt", ReceiptSchema)
+        classify.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("stored", [None, "", "unknown", "Receipt", "tax_form"])
+    async def test_document_is_classified_when_no_usable_type_was_stored(
+        self, job_id, mock_job, mock_redis, pipeline_mocks, stored
+    ):
+        """Jobs saved before uploads were checked can hold any text."""
+        mock_db, patches, started = pipeline_mocks
+        classify = started[3]
+        mock_job.document_type_override = stored
+        try:
+            from worker.tasks import _process
+            result = await _process(mock_db, mock_redis, job_id)
+        finally:
+            for p in patches:
+                p.stop()
+
+        assert result["document_type"] == "invoice"
+        classify.assert_awaited_once()
 
     @pytest.mark.asyncio
     async def test_worker_entrypoint_completes_valid_extraction(

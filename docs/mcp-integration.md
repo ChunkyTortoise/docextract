@@ -16,7 +16,7 @@ DocExtract exposes document extraction and semantic search as [MCP (Model Contex
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
 | `file_url` | string | Yes | URL of the document to download and extract |
-| `doc_type_hint` | string | No | Optional type hint: `invoice`, `purchase_order`, `receipt`, `bank_statement`, `identity_document`, `medical_record` |
+| `doc_type_hint` | string | No | The document's type, used as given. Leave it out to have the document classified. One of `invoice`, `purchase_order`, `receipt`, `bank_statement`, `identity_document`, `medical_record` |
 
 **`search_records`**
 

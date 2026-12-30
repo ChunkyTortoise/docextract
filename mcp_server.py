@@ -55,9 +55,17 @@ async def list_tools() -> list[Tool]:
                     },
                     "doc_type_hint": {
                         "type": "string",
+                        "enum": [
+                            "invoice",
+                            "purchase_order",
+                            "receipt",
+                            "bank_statement",
+                            "identity_document",
+                            "medical_record",
+                        ],
                         "description": (
-                            "Optional document type hint: invoice, purchase_order, receipt, "
-                            "bank_statement, identity_document, medical_record"
+                            "The document's type, if known. It is used as given, so leave it out "
+                            "to have the document classified."
                         ),
                     },
                 },

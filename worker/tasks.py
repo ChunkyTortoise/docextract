@@ -260,13 +260,17 @@ async def _process(
     extracted.text = _without_nul(extracted.text)
     extracted.tables = _without_nul(extracted.tables)
 
-    # 5. Classify -> CLASSIFYING
+    # 5. Classify -> CLASSIFYING, unless the uploader already chose a type
     await _update_job_status(db, redis, job, JobStatus.CLASSIFYING)
-    classification = await classify(extracted.text, db=db)
-    if classification.error is not None:
-        # No model read the document, so this is an outage or a bad setting, not a review case.
-        raise classification.error
-    doc_type = classification.doc_type
+    chosen_type = job.document_type_override
+    if chosen_type and chosen_type in DOCUMENT_TYPE_MAP:
+        doc_type = chosen_type
+    else:
+        classification = await classify(extracted.text, db=db)
+        if classification.error is not None:
+            # No model read the document, so this is an outage or a bad setting, not a review case.
+            raise classification.error
+        doc_type = classification.doc_type
 
     # 6. Extract with Claude -> EXTRACTING_DATA
     await _update_job_status(db, redis, job, JobStatus.EXTRACTING_DATA)

@@ -58,6 +58,12 @@
 
 ### Fixed
 
+- **The document type chosen at upload is now used.** `document_type_override`, the type menu on the
+  upload page and the MCP `doc_type_hint` were saved on the job, but the worker never read them and
+  always classified the document itself. A chosen type now decides the schema and skips the classifier
+  call. Leaving it blank still classifies. An unrecognized type is refused with 422 and the list of
+  valid names; before, it was accepted and ignored. Uploading a file that is already stored still
+  returns its existing job, whatever type is chosen, unless `force=true` is set.
 - **A running job shows its stage, and a cancel no longer waits for it.** The worker kept one database
   transaction and the lock on the job row open across every model call. Each stage is now committed on
   its own, and a PostgreSQL advisory lock per job keeps out a second delivery and a delete. A
