@@ -10,6 +10,8 @@ from datetime import date
 from enum import StrEnum
 from typing import Any
 
+from app.services.invoice_number_check import invoice_number_problems
+
 logger = logging.getLogger(__name__)
 
 
@@ -49,8 +51,13 @@ REVIEW_TRIGGERS: list[Callable[[dict[str, Any], float], bool]] = [
 TOLERANCE = 0.02  # $0.02 tolerance for monetary calculations
 
 
-def validate(doc_type: str, data: dict[str, Any], confidence: float = 1.0) -> ValidationResult:
+def validate(
+    doc_type: str, data: dict[str, Any], confidence: float = 1.0, text: str | None = None
+) -> ValidationResult:
     """Run business rule validation for the given document type.
+
+    With the document's *text*, an invoice number is also checked against the label it is
+    printed next to.
 
     Returns:
         ValidationResult with errors and needs_review flag
@@ -69,6 +76,11 @@ def validate(doc_type: str, data: dict[str, Any], confidence: float = 1.0) -> Va
     validator_fn = validators.get(doc_type)
     if validator_fn:
         errors = validator_fn(data)
+    if doc_type == "invoice" and text and data.get("invoice_number"):
+        errors.extend(
+            ValidationError(field_path="invoice_number", error_type=rule, message=message)
+            for rule, message in invoice_number_problems(str(data["invoice_number"]), text)
+        )
 
     is_valid = not any(e.severity == ErrorSeverity.ERROR for e in errors)
     # A failed rule needs a person, as does any review trigger

@@ -1,4 +1,5 @@
 """Tests for email extractor with sample EML data."""
+from email.message import EmailMessage
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -185,21 +186,22 @@ class TestProcessAttachmentImage:
         from app.services.email_extractor import _process_attachment
 
         with (
-            patch("app.services.preprocessor.preprocess_bytes") as mock_preprocess,
-            patch("app.services.image_extractor.extract_image") as mock_extract,
+            patch("app.services.image_extractor.read_photo") as mock_extract,
             patch("app.config.settings") as mock_settings,
         ):
-            mock_preprocess.return_value = "preprocessed-image"
             mock_extract.return_value = MagicMock(text="OCR text from image")
             mock_settings.ocr_engine = "tesseract"
             mock_settings.parser_max_image_pixels = 40_000_000
 
-            result = _process_attachment(b"img-bytes", "image/jpeg", "scan.jpg", _depth=0)
+            photos: list = []
+            result = _process_attachment(
+                b"img-bytes", "image/jpeg", "scan.jpg", _depth=0, photos=photos
+            )
 
         assert result == "OCR text from image"
-        mock_preprocess.assert_called_once_with(
-            b"img-bytes", max_pixels=mock_settings.parser_max_image_pixels
-        )
+        mock_extract.assert_called_once_with(b"img-bytes", engine="tesseract", max_pixels=40_000_000)
+        # Kept, so that it can be read again after the other attachments.
+        assert photos == [(mock_extract.return_value, b"img-bytes")]
 
     def test_attachment_exception_returns_none(self) -> None:
         """Failed attachment processing returns None."""
@@ -344,3 +346,64 @@ class TestExtractMsgFile:
         assert result.metadata["from"] == ""
         assert result.metadata["to"] == ""
         assert result.metadata["attachment_count"] == 0
+
+
+def _photo_mail(names: list[str]) -> bytes:
+    msg = EmailMessage()
+    msg.set_content("See attached")
+    for name in names:
+        subtype = "pdf" if name.endswith(".pdf") else "png"
+        maintype = "application" if subtype == "pdf" else "image"
+        msg.add_attachment(name.encode(), maintype=maintype, subtype=subtype, filename=name)
+    return msg.as_bytes()
+
+
+def _msg_mail(names: list[str]) -> MagicMock:
+    attachments = [MagicMock(data=name.encode(), longFilename=name) for name in names]
+    return MagicMock(body="See attached", date=None, attachments=attachments)
+
+
+@pytest.mark.parametrize("kind", ["eml", "msg"])
+def test_photos_are_read_again_after_every_attachment(kind) -> None:
+    """The optional reading takes neither the time nor the place of a later attachment."""
+    from app.services import email_extractor
+    from app.services.pdf_extractor import ExtractedContent
+
+    names = ["blank.png", "b.png", "c.pdf"]
+    calls = []
+
+    def once(payload, engine, max_pixels):
+        calls.append(("once", payload.decode()))
+        return ExtractedContent(text="" if payload == b"blank.png" else "weak", page_count=1)
+
+    def again(first, payload, max_pixels, deadline):
+        calls.append(("again", payload.decode()))
+        return ExtractedContent(text=f"better {payload.decode()}", page_count=1)
+
+    def pdf(payload, deadline, typed_scans):
+        calls.append(("pdf", payload.decode()))
+        return ExtractedContent(text="pdf text", page_count=1)
+
+    with (
+        patch("app.services.image_extractor.read_photo", side_effect=once),
+        patch("app.services.image_extractor.read_photo_again", side_effect=again),
+        patch("app.services.pdf_extractor.extract_pdf", side_effect=pdf),
+        patch.object(email_extractor, "HAS_EXTRACT_MSG", True),
+        patch.object(email_extractor, "extract_msg", MagicMock(), create=True) as library,
+    ):
+        if kind == "eml":
+            text = email_extractor.extract_eml(_photo_mail(names)).text
+        else:
+            library.Message.return_value = _msg_mail(names)
+            text = email_extractor.extract_msg_file(b"msg").text
+
+    assert [name for name, _ in calls] == ["once", "once", "pdf", "again", "again"]
+    # A photo that gave no text at first is there too, each in its printed place.
+    places = [text.index(part) for part in ("better blank.png", "better b.png", "pdf text")]
+    assert places == sorted(places)
+    assert "weak" not in text
+
+
+def test_attachment_without_text_leaves_no_heading() -> None:
+    with patch("app.services.email_extractor._process_attachment", return_value=None):
+        assert "ATTACHMENT" not in extract_eml(_photo_mail(["a.png"])).text

@@ -45,6 +45,8 @@ NOT_PRINTED = "Header value not found in the text"
 NEW_SIGNALS = (MISSING_TOTAL, MISSING_NUMBER, LINE_SUM, NOT_PRINTED)
 AS_RUN = "Routing as it ran"
 ALL = "As it ran, plus all four new signals"
+LABEL = "Invoice number not next to its label"
+EVERY = "As it ran, plus the new signals and the label check"
 CUT_OFFS = (0.7, 0.8, 0.9)
 
 
@@ -70,11 +72,17 @@ def _new_rule(doc_type: str, field: str, error_type: str) -> str | None:
     return None
 
 
-def sent_before(doc_type: str, data: dict[str, Any], confidence: float) -> bool:
+def label_check(doc_type: str, data: dict[str, Any], text: str) -> bool:
+    """Whether the label check, a rule added after the run, doubts the invoice number."""
+    errors = validate(doc_type, data, text=text).errors
+    return any(e.error_type.startswith("INVOICE_NUMBER_") for e in errors)
+
+
+def sent_before(doc_type: str, data: dict[str, Any], confidence: float, text: str) -> bool:
     """Whether the rules that were there before these send the record to review."""
     old_error = any(
         e.severity == ErrorSeverity.ERROR and not _new_rule(doc_type, e.field_path, e.error_type)
-        for e in validate(doc_type, data, confidence).errors
+        for e in validate(doc_type, data, confidence, text=text).errors
     )
     return old_error or any(trigger(data, confidence) for trigger in REVIEW_TRIGGERS)
 
@@ -117,6 +125,7 @@ def held_out() -> list[dict[str, Any]]:
                 "sent": bool(row["needs_review"]),
                 "net_terms": bool(re.search(r"\bnet\s*\d+", text_read(row), re.IGNORECASE)),
                 "signals": signals,
+                "label": label_check(row["document_type"], data, text_read(row)),
             }
         )
     return documents
@@ -128,6 +137,8 @@ def routings(document: dict[str, Any]) -> dict[str, bool]:
         AS_RUN: document["sent"],
         **{f"{name}, alone": bool(signals[name]) for name in NEW_SIGNALS},
         ALL: document["sent"] or any(signals.values()),
+        f"{LABEL}, alone": document["label"],
+        EVERY: document["sent"] or any(signals.values()) or document["label"],
         **{
             f"Confidence below {cut}, alone": (document["confidence"] or 0) < cut
             for cut in CUT_OFFS
@@ -167,7 +178,8 @@ def false_alarms(predictions: Path, confidences: dict[str, float | None]) -> dic
             continue
         checked += 1
         confidence = confidences.get(case["id"])
-        if sent_before(case["doc_type"], data, 1.0 if confidence is None else confidence):
+        confidence = 1.0 if confidence is None else confidence
+        if sent_before(case["doc_type"], data, confidence, case["input_text"]):
             continue
         accepted += 1
         signals = new_signals(case["doc_type"], data, case["input_text"])

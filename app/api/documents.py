@@ -26,6 +26,7 @@ from app.models.document import Document
 from app.models.feedback import Feedback
 from app.models.job import ExtractionJob
 from app.models.record import ExtractedRecord
+from app.schemas.document_types import DOCUMENT_TYPE_MAP
 from app.schemas.responses import UploadResponse
 from app.services.job_lock import job_is_running
 from app.storage.base import StorageBackend
@@ -62,6 +63,18 @@ def _safe_filename(filename: str | None) -> str:
     name = Path(filename).name
     if not name or name in {".", ".."}:
         raise HTTPException(400, "Invalid filename")
+    return name
+
+
+def _chosen_document_type(value: str | None) -> str | None:
+    """The document type the caller picked, or None when it is left to the classifier."""
+    name = "_".join((value or "").lower().split())
+    if not name:
+        return None
+    if name not in DOCUMENT_TYPE_MAP:
+        raise HTTPException(
+            422, f"document_type_override must be one of: {', '.join(sorted(DOCUMENT_TYPE_MAP))}"
+        )
     return name
 
 
@@ -103,6 +116,7 @@ async def upload_document(
     api_key: APIKey = Depends(require_roles("operator")),
 ) -> UploadResponse:
     """Upload a document for processing."""
+    chosen_type = _chosen_document_type(document_type_override)
     file_bytes = await _read_upload_bounded(file)
 
     mime_type = detect_mime_type(file_bytes)
@@ -159,7 +173,7 @@ async def upload_document(
         document_id=doc_id,
         status="queued",
         priority=priority,
-        document_type_override=document_type_override,
+        document_type_override=chosen_type,
         webhook_url=webhook_url,
     )
 

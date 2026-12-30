@@ -16,6 +16,8 @@ A wrong document has at least one scored field wrong. A silent error is a wrong 
 | Line totals do not add up, alone | 0 | 8 | 0 | 8 of 15 = 53% (30% to 75%) |
 | Header value not found in the text, alone | 4 | 4 | 0 | 4 of 11 = 36% (15% to 65%) |
 | As it ran, plus all four new signals | 10 | 1 | 3 | 1 of 5 = 20% (4% to 62%) |
+| Invoice number not next to its label, alone | 4 | 4 | 0 | 4 of 11 = 36% (15% to 65%) |
+| As it ran, plus the new signals and the label check | 11 | 0 | 3 | 0 of 4 = 0% (0% to 49%) |
 | Confidence below 0.7, alone | 0 | 8 | 0 | 8 of 15 = 53% (30% to 75%) |
 | Confidence below 0.8, alone | 4 | 4 | 0 | 4 of 11 = 36% (15% to 65%) |
 | Confidence below 0.9, alone | 8 | 0 | 0 | 0 of 7 = 0% (0% to 35%) |
@@ -30,6 +32,8 @@ A wrong document has at least one scored field wrong. A silent error is a wrong 
 | Line totals do not add up, alone | 0 | 12 | 0 | 12 of 15 = 80% (55% to 93%) |
 | Header value not found in the text, alone | 2 | 10 | 0 | 10 of 13 = 77% (50% to 92%) |
 | As it ran, plus all four new signals | 15 | 0 | 3 | none accepted |
+| Invoice number not next to its label, alone | 0 | 12 | 0 | 12 of 15 = 80% (55% to 93%) |
+| As it ran, plus the new signals and the label check | 15 | 0 | 3 | none accepted |
 | Confidence below 0.7, alone | 15 | 0 | 3 | none accepted |
 | Confidence below 0.8, alone | 15 | 0 | 3 | none accepted |
 | Confidence below 0.9, alone | 15 | 0 | 3 | none accepted |
@@ -44,6 +48,8 @@ A wrong document has at least one scored field wrong. A silent error is a wrong 
 | Line totals do not add up, alone | 0 | 20 | 0 | 20 of 30 = 67% (49% to 81%) |
 | Header value not found in the text, alone | 6 | 14 | 0 | 14 of 24 = 58% (39% to 76%) |
 | As it ran, plus all four new signals | 25 | 1 | 6 | 1 of 5 = 20% (4% to 62%) |
+| Invoice number not next to its label, alone | 4 | 16 | 0 | 16 of 26 = 62% (43% to 78%) |
+| As it ran, plus the new signals and the label check | 26 | 0 | 6 | 0 of 4 = 0% (0% to 49%) |
 | Confidence below 0.7, alone | 15 | 8 | 3 | 8 of 15 = 53% (30% to 75%) |
 | Confidence below 0.8, alone | 19 | 4 | 3 | 4 of 11 = 36% (15% to 65%) |
 | Confidence below 0.9, alone | 23 | 0 | 3 | 0 of 7 = 0% (0% to 35%) |
