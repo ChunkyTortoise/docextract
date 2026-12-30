@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import sqlite3
 import uuid
+from collections.abc import Iterator
 from datetime import UTC
 
 import fakeredis.aioredis
@@ -16,6 +17,10 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy import JSON, BigInteger, Integer, String
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool, StaticPool
+
+from tests import network_guard
+
+network_guard.install()
 
 # Register UUID adapter so sqlite3 can bind uuid.UUID objects as strings
 sqlite3.register_adapter(uuid.UUID, lambda u: str(u))
@@ -353,3 +358,12 @@ async def seed_stale_review_items(db_session):
         return record_ids
 
     return _seed
+
+
+@pytest.hookimpl(wrapper=True, tryfirst=True)
+def pytest_runtest_protocol(item: pytest.Item) -> Iterator[None]:
+    """Only e2e tests, with their fixtures, may reach other hosts."""
+    if item.get_closest_marker("e2e"):
+        with network_guard.network_allowed():
+            return (yield)
+    return (yield)
