@@ -200,7 +200,9 @@ async def _process(
     from app.services.embedder import embed_batch, format_piece
     from app.services.ingestion import UnsupportedMimeType
     from app.services.pii_sanitizer import redact_pii
+    from app.services.source_check import check_source
     from app.services.validator import ErrorSeverity, ValidationResult, validate
+    from app.services.validator import ValidationError as RuleError
     from app.services.webhook_sender import RETRY_DELAYS
     from app.utils.mime import detect_mime_type
     from worker.events import publish_event
@@ -298,6 +300,13 @@ async def _process(
         extraction_validation_errors = extraction_result.validation_errors or [
             "Extraction output failed schema validation"
         ]
+    if extraction_result.schema_valid:
+        # A header value printed nowhere in the text was made up, worked out or misread.
+        problems = check_source(extraction_result.data, extracted.text).problems
+        if problems:
+            validation_result.errors.extend(RuleError(p.field, p.rule, p.message) for p in problems)
+            validation_result.is_valid = False
+            validation_result.needs_review = True
     cut_notes = [*_page_cut_notes(extracted.metadata), *extraction_result.cut_notes]
     correction_notes = [
         note for note in extraction_result.review_notes if note not in extraction_result.cut_notes

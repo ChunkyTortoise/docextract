@@ -173,6 +173,11 @@
   Instructor does not use, so the job failed. API errors still fail the job.
 - **The recorded run checks its answer key first.** It refuses to start while a perfect answer
   could score below 1.0.
+- **A record with a value the document does not print goes to review.** Header identifiers, dates
+  and money amounts are looked up in the text. A value that is found may still come from the wrong
+  box. An invoice with no number or total, a receipt or purchase order with no total, and an invoice
+  whose lines do not add up go to review too. Records stored earlier are not changed
+  ([replay and false alarms](docs/evidence/2026-12-29-review-routing/README.md)).
 
 ### Changed
 

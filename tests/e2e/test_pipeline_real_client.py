@@ -28,6 +28,13 @@ from tests.e2e.test_pipeline_provider_mocks import (
 http = sys.modules[anthropic.DefaultAsyncHttpxClient.__mro__[-2].__module__.split(".")[0]]
 
 INVOICE = {"invoice_number": "INV-1", "subtotal": 100.0, "tax_amount": 20.0, "total_amount": 100.0}
+# The document those numbers come from, with the total that adds up.
+INVOICE_1_TEXT = """INVOICE
+Invoice Number: INV-1
+Subtotal: 100.00
+Tax: 20.00
+Total Due: 120.00
+"""
 ORDER = {"po_number": "PO-1", "line_items": [{"description": "Bolt", "quantity": 2}]}
 
 
@@ -130,7 +137,9 @@ async def test_number_corrected_as_text_is_stored_as_a_number(
     client, inline_worker, db_session, monkeypatch
 ):
     api = _client_class(INVOICE | {"extraction_confidence": 0.75}, {"total_amount": "120.00"})
-    job, record, errors = await _process_upload(client, db_session, monkeypatch, "invoice", api)
+    job, record, errors = await _process_upload(
+        client, db_session, monkeypatch, "invoice", api, INVOICE_1_TEXT
+    )
     assert record.extracted_data["total_amount"] == 120.0
     assert job.status == "completed"
     assert errors == []
@@ -188,7 +197,9 @@ async def test_correction_that_loses_rows_keeps_them_and_goes_to_review(
 ):
     first = INVOICE | {"total_amount": 120.0, "line_items": ROWS, "extraction_confidence": 0.75}
     api = _client_class(first, corrections, stop_reason)
-    job, record, errors = await _process_upload(client, db_session, monkeypatch, "invoice", api)
+    job, record, errors = await _process_upload(
+        client, db_session, monkeypatch, "invoice", api, INVOICE_1_TEXT
+    )
     stored = [row["description"] for row in record.extracted_data["line_items"]]
     assert stored == [row["description"] for row in ROWS]
     assert job.status == "needs_review"
@@ -203,7 +214,9 @@ async def test_correction_that_keeps_every_row_needs_no_review(
     first = INVOICE | {"total_amount": 120.0, "line_items": ROWS, "extraction_confidence": 0.75}
     corrected = [row | {"quantity": 2.0} for row in ROWS]
     api = _client_class(first, {"line_items": corrected})
-    job, record, errors = await _process_upload(client, db_session, monkeypatch, "invoice", api)
+    job, record, errors = await _process_upload(
+        client, db_session, monkeypatch, "invoice", api, INVOICE_1_TEXT
+    )
     assert [row["quantity"] for row in record.extracted_data["line_items"]] == [2.0] * 80
     assert job.status == "completed"
     assert errors == []

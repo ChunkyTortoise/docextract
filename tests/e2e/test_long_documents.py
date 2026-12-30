@@ -79,18 +79,35 @@ async def test_invoice_with_its_only_total_past_the_limit_goes_to_review(
     job, record, errors = await _process_upload(
         client, db_session, monkeypatch, "invoice", _reads_what_it_is_sent(seen), text
     )
-    assert len(seen) == 1  # the model is sure of itself, so nothing else starts a review
+    assert len(seen) == 1  # the model is sure of itself, so there is no correction pass
     assert TOTAL_LINE not in seen[0]
     assert record.extracted_data["total_amount"] is None
     assert record.validation_status == "pending_review"
     assert job.status == "needs_review"
     reason = f"Only the first {LIMIT:,} of {len(text):,} characters were read"
     assert reason in record.review_reason
-    assert [e.rule_name for e in errors] == ["DOCUMENT_CUT"]
-    assert reason in errors[0].message
+    by_rule = {e.rule_name: e for e in errors}
+    assert len(errors) == 2 and set(by_rule) == {"MISSING_REQUIRED", "DOCUMENT_CUT"}
+    assert by_rule["MISSING_REQUIRED"].field_name == "total_amount"
+    assert reason in by_rule["DOCUMENT_CUT"].message
 
     api_record = (await client.get(f"/api/v1/jobs/{job.id}/record")).json()
     assert reason in api_record["review_reason"]
+
+
+async def test_cut_alone_starts_a_review_when_every_value_was_read(
+    client, inline_worker, db_session, monkeypatch
+):
+    """The total is before the limit, so no other rule has anything to report."""
+    text = HEADER + TOTAL_LINE + "\n" + "Terms and conditions apply.\n" * (LIMIT // 20)
+    assert len(text) > LIMIT
+    job, record, errors = await _process_upload(
+        client, db_session, monkeypatch, "invoice", _reads_what_it_is_sent([]), text
+    )
+    assert record.extracted_data["total_amount"] == 4321.0
+    assert job.status == "needs_review"
+    assert record.validation_status == "pending_review"
+    assert [e.rule_name for e in errors] == ["DOCUMENT_CUT"]
 
 
 async def test_invoice_that_ends_at_the_limit_needs_no_review(
