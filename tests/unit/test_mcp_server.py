@@ -6,6 +6,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
+from app.schemas.document_types import DOCUMENT_TYPE_MAP
+
 
 @pytest.fixture
 def mock_env(monkeypatch):
@@ -38,6 +40,8 @@ class TestListTools:
         assert "file_url" in extract_tool.inputSchema["properties"]
         assert "file_url" in extract_tool.inputSchema["required"]
         assert "doc_type_hint" in extract_tool.inputSchema["properties"]
+        hint = extract_tool.inputSchema["properties"]["doc_type_hint"]
+        assert set(hint["enum"]) == set(DOCUMENT_TYPE_MAP)
 
     @pytest.mark.asyncio
     async def test_search_records_tool_has_required_query(self, mock_env):

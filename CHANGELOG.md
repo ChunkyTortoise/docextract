@@ -58,6 +58,13 @@
 
 ### Fixed
 
+- **The document type chosen at upload is now used.** `document_type_override`, the type menu on the
+  upload page and the MCP `doc_type_hint` were saved on the job, but the worker never read them and
+  always classified the document itself. A chosen type now decides the schema and skips the
+  classifier call. With no choice, or no text in the document, it still classifies. An unrecognized
+  type is refused with 422 and the list of valid names; before, it was accepted and ignored.
+  Uploading a file that is already stored still returns its existing job, whatever type is chosen,
+  unless `force=true` is set.
 - **An invoice number that may come from another box goes to review.** The number is looked up in the
   document text. The record is flagged when no place that prints it has an invoice-number label, or
   when such a label stands next to a different number. On the 15 invoices of the live run, now used

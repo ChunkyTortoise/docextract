@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import sys
+import time
 import uuid
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -63,6 +64,7 @@ def mock_job(job_id):
     job.progress_pct = 0
     job.stage_detail = None
     job.document_type_detected = None
+    job.document_type_override = None
     job.error_message = None
     return job
 
@@ -277,6 +279,92 @@ class TestProcessPipeline:
         finally:
             for p in patches:
                 p.stop()
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "Total 5",
+            "\n\n---PAGE 2---\n\nTotal 5",
+            "\n--- ATTACHMENT: a.pdf ---\nTotal 5\n--- ATTACHMENT: b.pdf ---\n",
+        ],
+    )
+    async def test_chosen_document_type_is_used_instead_of_classifying(
+        self, job_id, mock_job, mock_redis, pipeline_mocks, text
+    ):
+        """The type picked at upload decides the schema, and no classifier call is paid for."""
+        from app.schemas.document_types import ReceiptSchema
+
+        mock_db, patches, started = pipeline_mocks
+        parse, classify, extract = started[2], started[3], started[4]
+        parse.return_value.text = text
+        mock_job.document_type_override = "receipt"
+        try:
+            from worker.tasks import _process
+            result = await _process(mock_db, mock_redis, job_id)
+        finally:
+            for p in patches:
+                p.stop()
+
+        assert result["document_type"] == "receipt"
+        assert mock_job.document_type_detected == "receipt"
+        assert extract.await_args.args[1:3] == ("receipt", ReceiptSchema)
+        classify.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "",
+            " \n ",
+            "\n\n---PAGE 2---\n\n\n\n---PAGE 3---\n\n",
+            "\n\n--- ATTACHMENT: scan --- 1.pdf ---\n\n\n---PAGE 2---\n\n",
+            "\n\n--- TABLES ---\n\n|  |  |\n| --- | --- |\n|  |  |",
+            "\n\n--- ATTACHMENT: a\nb.pdf ---\n\n\n---PAGE 2---\n\n",
+        ],
+    )
+    async def test_document_with_no_text_goes_to_review_even_with_a_chosen_type(
+        self, job_id, mock_job, mock_redis, pipeline_mocks, text
+    ):
+        """There is nothing to extract from a blank page, so the choice must not finish the job."""
+        from app.services.classifier import ClassificationResult
+
+        mock_db, patches, started = pipeline_mocks
+        parse, classify, extract = started[2], started[3], started[4]
+        parse.return_value.text = text
+        classify.return_value = ClassificationResult(
+            doc_type="unknown", confidence=0.0, reasoning="Blank"
+        )
+        extract.side_effect = real_extract
+        mock_job.document_type_override = "invoice"
+        try:
+            from worker.tasks import _process
+            result = await _process(mock_db, mock_redis, job_id)
+        finally:
+            for p in patches:
+                p.stop()
+
+        assert result["status"] == "needs_review"
+        assert result["document_type"] == "unknown"
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("stored", [None, "", "unknown", "Receipt", "tax_form"])
+    async def test_document_is_classified_when_no_usable_type_was_stored(
+        self, job_id, mock_job, mock_redis, pipeline_mocks, stored
+    ):
+        """Jobs saved before uploads were checked can hold any text."""
+        mock_db, patches, started = pipeline_mocks
+        classify = started[3]
+        mock_job.document_type_override = stored
+        try:
+            from worker.tasks import _process
+            result = await _process(mock_db, mock_redis, job_id)
+        finally:
+            for p in patches:
+                p.stop()
+
+        assert result["document_type"] == "invoice"
+        classify.assert_awaited_once()
 
     @pytest.mark.asyncio
     async def test_worker_entrypoint_completes_valid_extraction(
@@ -1012,3 +1100,11 @@ class TestTaskSpan:
             assert result["status"] == "completed"
         finally:
             session_p.stop()
+
+
+def test_blank_check_stays_fast_on_a_text_full_of_open_markers():
+    from worker.tasks import _has_text
+
+    start = time.monotonic()
+    assert _has_text("\n--- ATTACHMENT: x\n" * 20_000)
+    assert time.monotonic() - start < 5

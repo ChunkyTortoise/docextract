@@ -164,6 +164,15 @@ def _parse_raw_text(response_text: str) -> str:
     return response_text
 
 
+def _has_value(answer: object) -> bool:
+    """Whether the model's answer holds anything it read, beside its own ``_`` fields."""
+    if isinstance(answer, dict):
+        return any(_has_value(v) for k, v in answer.items() if not str(k).startswith("_"))
+    if isinstance(answer, list):
+        return any(_has_value(item) for item in answer)
+    return answer is not None and bool(str(answer).strip())
+
+
 def _sanitize_extracted(extracted_text: str, raw_response: str) -> dict:
     """Sanitize the parsed extraction result through the injection guard.
 
@@ -196,6 +205,9 @@ def _sanitize_extracted(extracted_text: str, raw_response: str) -> dict:
         cleaned, removed = injection_guard.sanitize_output(structured)
         if cleaned.get("_raw_text"):
             parsed["text"] = str(cleaned["_raw_text"])
+        elif not _has_value(cleaned):
+            # A blank photo. The key names of the answer are not text of the document.
+            parsed["text"] = ""
         else:
             # No _raw_text in the model's JSON: serialize the sanitized object.
             # Falling back to the raw response here would put stripped forbidden

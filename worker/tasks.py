@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import re
 import time
 import uuid
 from datetime import UTC, datetime
@@ -260,13 +261,18 @@ async def _process(
     extracted.text = _without_nul(extracted.text)
     extracted.tables = _without_nul(extracted.tables)
 
-    # 5. Classify -> CLASSIFYING
+    # 5. Classify -> CLASSIFYING, unless the uploader already chose a type
     await _update_job_status(db, redis, job, JobStatus.CLASSIFYING)
-    classification = await classify(extracted.text, db=db)
-    if classification.error is not None:
-        # No model read the document, so this is an outage or a bad setting, not a review case.
-        raise classification.error
-    doc_type = classification.doc_type
+    chosen_type = job.document_type_override
+    # A blank document is still classified, so it ends as unknown and in review.
+    if chosen_type and chosen_type in DOCUMENT_TYPE_MAP and _has_text(extracted.text):
+        doc_type = chosen_type
+    else:
+        classification = await classify(extracted.text, db=db)
+        if classification.error is not None:
+            # No model read the document, so this is an outage or a bad setting, not a review case.
+            raise classification.error
+        doc_type = classification.doc_type
 
     # 6. Extract with Claude -> EXTRACTING_DATA
     await _update_job_status(db, redis, job, JobStatus.EXTRACTING_DATA)
@@ -577,6 +583,21 @@ async def _finished_result(db: AsyncSession, job: Any) -> dict[str, Any]:
     }
 
 
+# The lines the PDF and email parsers add between the parts of a document.
+# An attachment's file name can hold a line break. Its length is capped to keep the search fast.
+_PARSER_MARKER = re.compile(
+    r"^(?:---PAGE \d+|--- (?:OCR OF PAGE \d+|TABLES|ATTACHMENT: (?s:.{0,500}?)) )---$", re.M
+)
+
+
+def _has_text(text: str) -> bool:
+    """Whether the document itself has a letter or digit.
+
+    The parser's markers and the borders of an empty table are not its text.
+    """
+    return any(c.isalnum() for c in _PARSER_MARKER.sub("", text))
+
+
 def _without_nul(value: Any) -> Any:
     """*value* with NUL characters removed from every string in it, keys included."""
     if isinstance(value, str):
@@ -593,8 +614,6 @@ async def _emit_page_events(
 ) -> None:
     """Emit EXTRACTING_PAGE SSE events for each page of a multi-page document."""
     # Split text on page markers emitted by pdf_extractor (---PAGE N---)
-    import re
-
     from worker.events import publish_event
 
     page_pattern = re.compile(r"---PAGE \d+---")
