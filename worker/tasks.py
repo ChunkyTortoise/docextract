@@ -263,7 +263,8 @@ async def _process(
     # 5. Classify -> CLASSIFYING, unless the uploader already chose a type
     await _update_job_status(db, redis, job, JobStatus.CLASSIFYING)
     chosen_type = job.document_type_override
-    if chosen_type and chosen_type in DOCUMENT_TYPE_MAP:
+    # A blank document is still classified, so it ends as unknown and in review.
+    if chosen_type and chosen_type in DOCUMENT_TYPE_MAP and extracted.text.strip():
         doc_type = chosen_type
     else:
         classification = await classify(extracted.text, db=db)

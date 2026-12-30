@@ -302,6 +302,32 @@ class TestProcessPipeline:
         classify.assert_not_awaited()
 
     @pytest.mark.asyncio
+    @pytest.mark.parametrize("text", ["", " \n "])
+    async def test_document_with_no_text_goes_to_review_even_with_a_chosen_type(
+        self, job_id, mock_job, mock_redis, pipeline_mocks, text
+    ):
+        """There is nothing to extract from a blank page, so the choice must not finish the job."""
+        from app.services.classifier import ClassificationResult
+
+        mock_db, patches, started = pipeline_mocks
+        parse, classify, extract = started[2], started[3], started[4]
+        parse.return_value.text = text
+        classify.return_value = ClassificationResult(
+            doc_type="unknown", confidence=0.0, reasoning="Blank"
+        )
+        extract.side_effect = real_extract
+        mock_job.document_type_override = "invoice"
+        try:
+            from worker.tasks import _process
+            result = await _process(mock_db, mock_redis, job_id)
+        finally:
+            for p in patches:
+                p.stop()
+
+        assert result["status"] == "needs_review"
+        assert result["document_type"] == "unknown"
+
+    @pytest.mark.asyncio
     @pytest.mark.parametrize("stored", [None, "", "unknown", "Receipt", "tax_form"])
     async def test_document_is_classified_when_no_usable_type_was_stored(
         self, job_id, mock_job, mock_redis, pipeline_mocks, stored
