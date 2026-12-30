@@ -20,6 +20,12 @@ class JobStatus(StrEnum):
     CANCELLED = "cancelled"
 
 
+# A job in one of these states gets no further work. frontend/job_status.py keeps a copy.
+TERMINAL_STATUSES = frozenset(
+    {JobStatus.COMPLETED, JobStatus.NEEDS_REVIEW, JobStatus.FAILED, JobStatus.CANCELLED}
+)
+
+
 JOB_STATUS_PROGRESS: dict[str, int] = {
     JobStatus.QUEUED: 0,
     JobStatus.PREPROCESSING: 5,
