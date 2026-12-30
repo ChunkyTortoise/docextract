@@ -187,8 +187,65 @@ def _text_tilt(gray: np.ndarray) -> float:
     return max((coarse[best] + tenth / 10 for tenth in range(-4, 5)), key=row_contrast)
 
 
+# Set on 15 receipt photos. _PHOTO_SIDE is the middle of the range that was tried
+# (1600 to 2600 pixels), all of which read more amounts than the untreated photos on average.
+_EVEN_LIGHT = 0.9
+_PHOTO_SIDE = 2000
+# Darker than this share of the brightest paper is the table, not a shadow on the paper.
+_TABLE = 0.15
+
+
+def _resize(gray: np.ndarray, scale: float) -> np.ndarray:
+    h, w = gray.shape
+    return cv2.resize(
+        gray,
+        (max(1, round(w * scale)), max(1, round(h * scale))),
+        interpolation=cv2.INTER_AREA if scale < 1 else cv2.INTER_CUBIC,
+    )
+
+
+def _paper_brightness(gray: np.ndarray) -> np.ndarray:
+    """Small map of how bright the paper is around each point, with the print removed."""
+    small = _resize(gray, min(1.0, 500 / max(gray.shape)))
+    size = max(3, max(small.shape) // 15 | 1)
+    closed = cv2.morphologyEx(small, cv2.MORPH_CLOSE, np.ones((size, size), np.uint8))
+    return cv2.medianBlur(closed, size)
+
+
+def flatten_photo(image: np.ndarray) -> np.ndarray | None:
+    """Even out the light of a photo for OCR. None when the light is already even.
+
+    Tesseract splits a whole picture into ink and paper at one brightness. A shadow or a
+    dark table around the paper moves that point, and faint print is lost. Dividing by the
+    brightness of the paper nearby leaves only the print. A scan has even light and does
+    not need it.
+    """
+    gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY) if image.ndim == 3 else image
+    if min(gray.shape) < 10:
+        return None
+    paper = _paper_brightness(gray)
+    if np.percentile(paper, 10) > _EVEN_LIGHT * np.percentile(paper, 90):
+        return None
+
+    page = _deskew(_resize(gray, _PHOTO_SIDE / max(gray.shape)))
+    page = cv2.GaussianBlur(page, (0, 0), 1.5)  # camera noise, which dividing makes stronger
+    paper = cv2.resize(
+        _paper_brightness(page), (page.shape[1], page.shape[0]), interpolation=cv2.INTER_LINEAR
+    )
+    flat: np.ndarray = cv2.divide(page, paper, scale=255)
+    # Dividing by almost no light turns the noise of a dark table into specks, and Tesseract
+    # then drops whole columns of the paper beside it.
+    flat[paper < _TABLE * np.percentile(paper, 90)] = 255
+    return flat
+
+
 def preprocess_bytes(image_bytes: bytes, max_pixels: int | None = None) -> np.ndarray:
-    """Preprocess image from raw bytes.
+    """Preprocess image from raw bytes."""
+    return preprocess_image(decode_image(image_bytes, max_pixels))
+
+
+def decode_image(image_bytes: bytes, max_pixels: int | None = None) -> np.ndarray:
+    """Decode raw image bytes.
 
     When max_pixels is set, the declared header dimensions are checked before
     decoding so an oversized image fails fast instead of allocating first.
@@ -208,4 +265,4 @@ def preprocess_bytes(image_bytes: bytes, max_pixels: int | None = None) -> np.nd
         raise ParserBudgetError(
             f"Decoded image {image.shape[1]}x{image.shape[0]} exceeds pixel budget {max_pixels}"
         )
-    return preprocess_image(image)
+    return image

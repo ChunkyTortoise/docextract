@@ -65,6 +65,18 @@
   type is refused with 422 and the list of valid names; before, it was accepted and ignored.
   Uploading a file that is already stored still returns its existing job, whatever type is chosen,
   unless `force=true` is set.
+- **An invoice number that may come from another box goes to review.** The number is looked up in the
+  document text. The record is flagged when no place that prints it has an invoice-number label, or
+  when such a label stands next to a different number. On the 15 invoices of the live run, now used
+  for development, this flags the 4 with a wrong number and none of the 11 with a right one.
+- **Words on one line of a scan or photo stay in their printed order.** Words were sorted by their top
+  edge, so a tall letter or a low comma moved a word forward. The lines Tesseract reports are now
+  kept, and a price that stands apart is joined to the line of its item.
+- **Photos with shadows or a dark table around the paper lose less text.** Tesseract splits a picture
+  into ink and paper at one brightness, and uneven light moves that point. Such a photo is now read a
+  second time with the light evened out, and the reading with more confident letters is kept. On the
+  15 receipts of the live run, now used for development, 243 of 377 printed words are read, up from
+  178, and 3 receipts still give almost no text. No model was called, so accuracy is not measured.
 - **A running job shows its stage, and a cancel no longer waits for it.** The worker kept one database
   transaction and the lock on the job row open across every model call. Each stage is now committed on
   its own, and a PostgreSQL advisory lock per job keeps out a second delivery and a delete. A

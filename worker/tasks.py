@@ -294,7 +294,12 @@ async def _process(
     await _update_job_status(db, redis, job, JobStatus.VALIDATING)
     extraction_validation_errors: list[str] = []
     if extraction_result.schema_valid:
-        validation_result = validate(doc_type, extraction_result.data, extraction_result.confidence)
+        validation_result = validate(
+            doc_type,
+            extraction_result.data,
+            extraction_result.confidence,
+            text=extracted.text,
+        )
     else:
         # The rules read typed values, and output that fails the schema has no known types.
         # It is stored as it came back, for a person to check.
