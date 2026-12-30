@@ -274,3 +274,65 @@ def test_the_second_pass_counts_against_itself_when_it_costs_and_does_not_help()
     assert result["net_fields"] == -1 and result["counts_against_second_pass"] is True
     fixed = scoring.compare({"r": entry()}, [row({})], [row(RIGHT, calls=paid, second_pass=True)])
     assert fixed["net_fields"] == 2 and fixed["counts_against_second_pass"] is False
+
+
+def test_publish_of_a_run_with_no_finished_document_says_so_and_writes_nothing(case, tmp_path):
+    docs, _ = case
+    work, out = tmp_path / "run", tmp_path / "out"
+    assert run(docs, work, Fake(case[1]), max_usd=Decimal("0.01")) == 3
+    with pytest.raises(SystemExit, match="no document finished.*cap:.*nothing was published"):
+        runner.publish(work, out, [], FAKE_KEY)
+    assert not out.exists()
+
+
+@pytest.mark.parametrize("rows", [None, "[]"])
+def test_publish_with_nothing_run_says_so(tmp_path, rows):
+    work, out = tmp_path / "run", tmp_path / "out"
+    work.mkdir()
+    if rows:
+        (work / "two_pass.json").write_text(rows)
+    with pytest.raises(SystemExit, match="no document finished"):
+        runner.publish(work, out, [], None)
+    assert not out.exists()
+
+
+@pytest.mark.parametrize("replayed", [None, 1])
+def test_publish_without_a_matching_replay_says_so(case, tmp_path, replayed):
+    """A run that crashed after its first document has no replay, or one from before."""
+    docs, key = case
+    work, out = tmp_path / "run", tmp_path / "out"
+    run(docs[:2], work, Fake(key))
+    if replayed:
+        rows = asyncio.run(runner.replay_one_pass(docs[:2], work))
+        (work / "one_pass.json").write_text(json.dumps(rows[:replayed]))
+    with pytest.raises(SystemExit, match="one_pass.json.*nothing was published"):
+        runner.publish(work, out, [], FAKE_KEY)
+    assert not out.exists()
+
+
+def test_publish_of_a_partial_run_says_it_is_partial(case, tmp_path, capsys):
+    docs, key = case
+    work, out = tmp_path / "run", tmp_path / "out"
+    run(docs[:1], work, Fake(key))
+    asyncio.run(runner.replay_one_pass(docs[:1], work))
+    runner.publish(work, out, [], FAKE_KEY, expected=list(key))
+    assert "PARTIAL run: 1 of 3 documents finished" in capsys.readouterr().out
+    assert runner.score(out, key)["not_run"] == ["doc2", "doc3"]
+
+
+def test_the_publish_command_checks_the_run_against_the_document_list(
+    case, tmp_path, capsys, monkeypatch
+):
+    docs, key = case
+    work = tmp_path / "run"
+    run(docs[:1], work, Fake(key))
+    asyncio.run(runner.replay_one_pass(docs[:1], work))
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data" / "redactions.json").write_text("[]")
+    monkeypatch.setattr(runner, "HERE", tmp_path)
+    monkeypatch.setattr(runner, "WORK", work)
+    monkeypatch.setattr(runner, "EVIDENCE", tmp_path / "out")
+    monkeypatch.setattr(runner, "load_documents", lambda: docs)
+    monkeypatch.setattr(runner, "load_key", lambda: key)
+    assert runner.main(["publish"]) == 0
+    assert "PARTIAL run: 1 of 3 documents finished" in capsys.readouterr().out
