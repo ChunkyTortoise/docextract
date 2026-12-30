@@ -42,6 +42,7 @@ def test_number_beside_another_label_goes_to_review(number, text):
         ("PX778", "Your invoice PX778\nFacture N° 4410"),
         ("PX778", "Your invoice PX778\nInv: 4410"),
         ("PX778", "Your invoice PX778\nInvoiceNo: 4410"),
+        ("1NV-1001", "Your invoice 1NV-1001\nInvoice No: 1NV-1002"),
         ("PX778", "Your invoice PX778\n1nvoice-No: 4410"),
         ("CM-41", "Invoice No: 1001\nCredit Memo # CM-41"),
         ("PX778", "Your invoice PX778\nInvoice\u00a0No 4410"),
@@ -112,6 +113,12 @@ def test_part_of_a_longer_number_goes_to_review():
         ("1001", "1nvoice 1001"),
         ("1001", "Acme Ltd\n1nvoice No\n1001"),
         ("1001", "Order # 77 1nvoice No: 1001"),
+        # The number itself can start with a misread I, in the text, in the answer, or in both.
+        ("1NV-1001", "Invoice No: 1NV-1001"),
+        ("1nv 1001", "Invoice No: 1nv 1001"),
+        ("INV-1001", "Invoice No: 1NV-1001"),
+        ("1NV-1001", "Invoice No: INV-1001"),
+        ("1NV-1001", "Acme Ltd\n1NV-1001\nNet 30"),
         # The number of a credit memo is what the invoice number field holds for one.
         ("CM-41", "CREDIT MEMO  #CM-41\nDate: 2026-03-01"),
         ("CM-41", "Credit Note No: CM-41"),

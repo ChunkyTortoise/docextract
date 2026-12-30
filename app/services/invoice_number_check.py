@@ -54,7 +54,8 @@ def invoice_number_problems(number: str, text: str) -> list[tuple[str, str]]:
     Empty when the number is not in the text, because there is nothing to compare. Messages
     leave out what the document says: they are stored without redaction.
     """
-    number = " ".join(number.split())
+    # A word that starts with "1nv" is put right here and in the text, so both stay comparable.
+    number = _ONE_FOR_I.sub("I", " ".join(number.split()))
     if not number:
         return []
     # A PDF can print a no-break space or a wide gap between "Invoice" and "No".
