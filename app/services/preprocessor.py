@@ -191,6 +191,8 @@ def _text_tilt(gray: np.ndarray) -> float:
 # (1600 to 2600 pixels), all of which read more amounts than the untreated photos on average.
 _EVEN_LIGHT = 0.9
 _PHOTO_SIDE = 2000
+# Darker than this share of the brightest paper is the table, not a shadow on the paper.
+_TABLE = 0.15
 
 
 def _resize(gray: np.ndarray, scale: float) -> np.ndarray:
@@ -221,8 +223,8 @@ def flatten_photo(image: np.ndarray) -> np.ndarray | None:
     gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY) if image.ndim == 3 else image
     if min(gray.shape) < 10:
         return None
-    dark, bright = np.percentile(_paper_brightness(gray), (10, 90))
-    if dark > _EVEN_LIGHT * bright:
+    paper = _paper_brightness(gray)
+    if np.percentile(paper, 10) > _EVEN_LIGHT * np.percentile(paper, 90):
         return None
 
     page = _deskew(_resize(gray, _PHOTO_SIDE / max(gray.shape)))
@@ -231,6 +233,9 @@ def flatten_photo(image: np.ndarray) -> np.ndarray | None:
         _paper_brightness(page), (page.shape[1], page.shape[0]), interpolation=cv2.INTER_LINEAR
     )
     flat: np.ndarray = cv2.divide(page, paper, scale=255)
+    # Dividing by almost no light turns the noise of a dark table into specks, and Tesseract
+    # then drops whole columns of the paper beside it.
+    flat[paper < _TABLE * np.percentile(paper, 90)] = 255
     return flat
 
 

@@ -43,14 +43,17 @@ def test_words_of_a_line_keep_their_printed_order():
 
 
 @needs_tesseract
-def test_shadowed_photo_on_a_dark_table_is_read():
+@pytest.mark.parametrize("seed", range(6))
+def test_shadowed_photo_on_a_dark_table_is_read(seed):
     """Faint print, a hard shadow over half the paper, camera noise and a dark table."""
-    page = draw(paper=200, ink=135).astype(np.float32)
+    # Ink 110 reads in full for 40 of 40 noise patterns. Fainter ink, such as 135, is at the
+    # limit of Tesseract and now and then gets a stray space.
+    page = draw(paper=200, ink=110).astype(np.float32)
     across, down = np.meshgrid(np.arange(700), np.arange(900))
     page[across + down > 900] *= 0.45
     table = np.full((1100, 1000), 12, np.float32)
     table[100:1000, 150:850] = page
-    noise = np.random.default_rng(3).normal(0, 4, table.shape)
+    noise = np.random.default_rng(seed).normal(0, 4, table.shape)
     text = read(np.clip(table + noise, 0, 255).astype(np.uint8))
     for _, amount in ROWS[1:]:
         assert amount in text

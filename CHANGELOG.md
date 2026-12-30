@@ -68,7 +68,7 @@
 - **Photos with shadows or a dark table around the paper lose less text.** Tesseract splits a picture
   into ink and paper at one brightness, and uneven light moves that point. Such a photo is now read a
   second time with the light evened out, and the reading with more confident letters is kept. On the
-  15 receipts of the live run, now used for development, 242 of 377 printed words are read, up from
+  15 receipts of the live run, now used for development, 243 of 377 printed words are read, up from
   178, and 3 receipts still give almost no text. No model was called, so accuracy is not measured.
 - **A running job shows its stage, and a cancel no longer waits for it.** The worker kept one database
   transaction and the lock on the job row open across every model call. Each stage is now committed on
