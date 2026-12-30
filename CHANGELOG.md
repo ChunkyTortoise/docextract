@@ -58,6 +58,12 @@
 
 ### Fixed
 
+- **Corrected values are what the API returns.** The record list, record search, single record and
+  job record responses showed the value from before a review correction. `extracted_data` now has
+  the corrections applied, as the JSON export already did. The extraction as it was is in the new
+  `original_data` field, which is null for a record with no correction, and the list, search and job
+  record responses now carry `corrected_data` too. With PII redaction on, a correction is redacted
+  before it is read as a number, in the export as well.
 - **The document type chosen at upload is now used.** `document_type_override`, the type menu on the
   upload page and the MCP `doc_type_hint` were saved on the job, but the worker never read them and
   always classified the document itself. A chosen type now decides the schema and skips the
