@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import logging
 import threading
+import time
+from statistics import median
+from typing import Any
 
 import numpy as np
 
@@ -23,8 +26,13 @@ except ImportError:
     HAS_PADDLE = False
 
 from app.services.pdf_extractor import ExtractedContent
+from app.services.preprocessor import decode_image, flatten_photo, preprocess_image
 
 logger = logging.getLogger(__name__)
+
+# Tesseract gives each word 0 to 100. Words below this are left out when two readings of
+# one photo are compared, because noise read as letters scores low.
+_SURE_WORD = 60
 
 # Lazy-initialized PaddleOCR instance (heavy model load). The lock keeps the
 # singleton init race-free: DX3 moved extract_image into asyncio.to_thread, so
@@ -40,6 +48,36 @@ def _get_paddle_ocr() -> PaddleOCR:
         if _paddle_instance is None:
             _paddle_instance = PaddleOCR(use_angle_cls=True, lang="en")
     return _paddle_instance
+
+
+def extract_photo(
+    image_bytes: bytes,
+    engine: str = "tesseract",
+    max_pixels: int | None = None,
+    deadline: float | None = None,
+) -> ExtractedContent:
+    """Extract text from the bytes of an uploaded picture.
+
+    A picture with uneven light is read a second time with the light evened out, and the
+    reading with more letters and digits in confident words is kept. The second reading
+    never fails the upload: it stops one second before *deadline* (time.monotonic).
+    """
+    picture = decode_image(image_bytes, max_pixels)
+    first = extract_image(preprocess_image(picture), engine=engine)
+    if first.metadata["engine"] != "tesseract":
+        return first
+    flat = flatten_photo(picture)
+    if flat is None:
+        return first
+    left = 0.0 if deadline is None else deadline - time.monotonic() - 1
+    if deadline is not None and left <= 0:
+        return first
+    try:
+        second = extract_image(flat, engine="tesseract", timeout=left)
+    except (TimeoutError, RuntimeError):
+        logger.warning("Second reading of the photo failed, keeping the first", exc_info=True)
+        return first
+    return max(first, second, key=lambda reading: reading.metadata.get("sure_letters", 0))
 
 
 def extract_image(
@@ -60,73 +98,83 @@ def extract_image(
         RuntimeError: If the requested engine is not installed
         TimeoutError: If Tesseract did not finish within *timeout*
     """
+    sure_letters = None
     if engine == "paddle" and HAS_PADDLE:
         text = _extract_with_paddle(image)
     elif engine == "paddle" and not HAS_PADDLE:
         logger.warning("PaddleOCR not installed, falling back to tesseract")
-        text = _extract_with_tesseract(image, timeout)
+        text, sure_letters = _extract_with_tesseract(image, timeout)
     elif HAS_TESSERACT:
-        text = _extract_with_tesseract(image, timeout)
+        text, sure_letters = _extract_with_tesseract(image, timeout)
     else:
         raise RuntimeError("No OCR engine available. Install pytesseract or paddleocr.")
 
     actual_engine = engine if (engine == "paddle" and HAS_PADDLE) else "tesseract"
 
+    metadata: dict[str, Any] = {"engine": actual_engine}
+    if sure_letters is not None:
+        metadata["sure_letters"] = sure_letters
     return ExtractedContent(
         text=text,
-        metadata={"engine": actual_engine},
+        metadata=metadata,
         page_count=1,
     )
 
 
-def _extract_with_tesseract(image: np.ndarray, timeout: float = 0) -> str:
-    """Extract text using pytesseract with reading-order reconstruction."""
+def _extract_with_tesseract(image: np.ndarray, timeout: float = 0) -> tuple[str, int]:
+    """Text with one printed line per line, and its letters and digits in confident words."""
     try:
         data = pytesseract.image_to_data(image, output_type=Output.DICT, timeout=timeout)
     except OSError:
         # Catches TesseractNotFoundError (subclass of EnvironmentError/OSError),
         # FileNotFoundError, and other OS-level failures
         logger.warning("Tesseract unavailable, returning empty text")
-        return ""
+        return "", 0
     except RuntimeError as exc:
         # pytesseract has no exception type of its own for a timeout.
         if timeout and "timeout" in str(exc):
             raise TimeoutError(f"Tesseract did not finish in {timeout:.1f}s") from exc
         raise
 
-    # Build word entries with positions for reading-order sorting
-    entries: list[tuple[int, int, str]] = []
-    n_items = len(data["text"])
-    for i in range(n_items):
-        text = data["text"][i].strip()
-        if not text:
-            continue
-        top = data["top"][i]
-        left = data["left"][i]
-        entries.append((top, left, text))
+    sure_letters = sum(
+        sum(c.isalnum() for c in text)
+        for text, confidence in zip(data["text"], data["conf"], strict=True)
+        if float(confidence) >= _SURE_WORD
+    )
+    return "\n".join(" ".join(line) for line in _printed_lines(data)), sure_letters
 
-    # Sort top-to-bottom, then left-to-right for reading order
-    entries.sort(key=lambda e: (e[0], e[1]))
 
-    # Group words into lines (words within 10px vertical distance)
-    if not entries:
-        return ""
+def _printed_lines(data: dict[str, list[Any]]) -> list[list[str]]:
+    """Words of each printed line from left to right, lines from top to bottom.
 
-    lines: list[list[str]] = []
-    current_line: list[str] = [entries[0][2]]
-    current_top = entries[0][0]
+    Tesseract already knows which words share a line, so its lines are kept whole. The top
+    edge of a word is no guide: a "t" or a comma moves it. Tesseract splits a wide gap, such
+    as the one before a price, into two lines. Those are joined when their middles are level.
+    """
+    found: dict[tuple[int, ...], list[int]] = {}
+    for i, text in enumerate(data["text"]):
+        if text.strip():
+            line = (data["block_num"][i], data["par_num"][i], data["line_num"][i])
+            found.setdefault(line, []).append(i)
 
-    for top, _left, text in entries[1:]:
-        if abs(top - current_top) <= 10:
-            current_line.append(text)
+    # Medians, so that one mark read as a very tall word does not move its line.
+    parts = []
+    for words in found.values():
+        height = median(data["height"][i] for i in words)
+        middle = median(data["top"][i] + data["height"][i] / 2 for i in words)
+        parts.append((middle, height, words))
+    parts.sort(key=lambda part: part[0])
+
+    rows: list[tuple[float, float, list[int]]] = []
+    for middle, height, words in parts:
+        if rows and middle - rows[-1][0] < min(height, rows[-1][1]) / 2:
+            rows[-1][2].extend(words)
         else:
-            lines.append(current_line)
-            current_line = [text]
-            current_top = top
-
-    lines.append(current_line)
-
-    return "\n".join(" ".join(line) for line in lines)
+            rows.append((middle, height, words))
+    return [
+        [data["text"][i].strip() for i in sorted(words, key=lambda i: data["left"][i])]
+        for _, _, words in rows
+    ]
 
 
 def _extract_with_paddle(image: np.ndarray) -> str:

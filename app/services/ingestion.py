@@ -8,9 +8,8 @@ import time
 
 from app.config import settings
 from app.services.email_extractor import extract_eml, extract_msg_file
-from app.services.image_extractor import extract_image
+from app.services.image_extractor import extract_photo
 from app.services.pdf_extractor import ExtractedContent, extract_pdf
-from app.services.preprocessor import preprocess_bytes
 
 logger = logging.getLogger(__name__)
 
@@ -26,6 +25,16 @@ IMAGE_MIME_TYPES = {
 
 class UnsupportedMimeType(Exception):  # noqa: N818
     pass
+
+
+async def _read_photo(file_bytes: bytes, deadline: float | None) -> ExtractedContent:
+    return await asyncio.to_thread(
+        extract_photo,
+        file_bytes,
+        engine=settings.ocr_engine,
+        max_pixels=settings.parser_max_image_pixels,
+        deadline=deadline,
+    )
 
 
 async def ingest(
@@ -74,15 +83,9 @@ async def ingest(
                     tables=vision_result.tables,
                 )
             else:
-                image = await asyncio.to_thread(
-                    preprocess_bytes, file_bytes, max_pixels=settings.parser_max_image_pixels
-                )
-                result = await asyncio.to_thread(extract_image, image, engine=settings.ocr_engine)
+                result = await _read_photo(file_bytes, deadline)
         else:
-            image = await asyncio.to_thread(
-                preprocess_bytes, file_bytes, max_pixels=settings.parser_max_image_pixels
-            )
-            result = await asyncio.to_thread(extract_image, image, engine=settings.ocr_engine)
+            result = await _read_photo(file_bytes, deadline)
     elif mime_type == "message/rfc822":
         result = await asyncio.to_thread(extract_eml, file_bytes, deadline=deadline)
     elif mime_type == "application/vnd.ms-outlook":

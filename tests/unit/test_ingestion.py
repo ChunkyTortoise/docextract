@@ -1,7 +1,6 @@
 """Tests for ingestion router — mocks all extractors."""
 from unittest.mock import MagicMock, patch
 
-import numpy as np
 import pytest
 
 from app.config import settings
@@ -26,37 +25,31 @@ async def test_pdf_routing(mock_extract: MagicMock) -> None:
 
 
 @pytest.mark.asyncio
-@patch("app.services.ingestion.extract_image")
-@patch("app.services.ingestion.preprocess_bytes")
-async def test_jpeg_routing(
-    mock_preprocess: MagicMock, mock_extract: MagicMock
-) -> None:
-    """JPEG MIME type routes through preprocess_bytes + extract_image."""
-    mock_preprocess.return_value = np.zeros((100, 100), dtype=np.uint8)
+@patch("app.services.ingestion.extract_photo")
+async def test_jpeg_routing(mock_extract: MagicMock) -> None:
+    """JPEG MIME type routes to extract_photo."""
     mock_extract.return_value = _mock_result("image text")
 
     result = await ingest(b"jpeg-bytes", "image/jpeg", "photo.jpg")
 
-    mock_preprocess.assert_called_once_with(
-        b"jpeg-bytes", max_pixels=settings.parser_max_image_pixels
+    mock_extract.assert_called_once_with(
+        b"jpeg-bytes",
+        engine=settings.ocr_engine,
+        max_pixels=settings.parser_max_image_pixels,
+        deadline=None,
     )
-    mock_extract.assert_called_once()
     assert result.text == "image text"
 
 
 @pytest.mark.asyncio
-@patch("app.services.ingestion.extract_image")
-@patch("app.services.ingestion.preprocess_bytes")
-async def test_png_routing(
-    mock_preprocess: MagicMock, mock_extract: MagicMock
-) -> None:
-    """PNG MIME type routes through preprocess_bytes + extract_image."""
-    mock_preprocess.return_value = np.zeros((100, 100), dtype=np.uint8)
+@patch("app.services.ingestion.extract_photo")
+async def test_png_routing(mock_extract: MagicMock) -> None:
+    """PNG MIME type routes to extract_photo."""
     mock_extract.return_value = _mock_result("png text")
 
     result = await ingest(b"png-bytes", "image/png", "scan.png")
 
-    mock_preprocess.assert_called_once()
+    mock_extract.assert_called_once()
     assert result.text == "png text"
 
 

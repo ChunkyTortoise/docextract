@@ -288,11 +288,14 @@ def _process_attachment(
             return result.text
         elif mime in _IMAGE_MIMES:
             from app.config import settings
-            from app.services.image_extractor import extract_image
-            from app.services.preprocessor import preprocess_bytes
+            from app.services.image_extractor import extract_photo
 
-            image = preprocess_bytes(payload, max_pixels=settings.parser_max_image_pixels)
-            result = extract_image(image, engine=settings.ocr_engine)
+            result = extract_photo(
+                payload,
+                engine=settings.ocr_engine,
+                max_pixels=settings.parser_max_image_pixels,
+                deadline=deadline,
+            )
             return result.text
     except (ParserBudgetError, TimeoutError):
         raise

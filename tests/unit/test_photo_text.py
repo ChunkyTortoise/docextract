@@ -1,0 +1,56 @@
+"""Text read from photos by the real Tesseract, on pages drawn here."""
+
+import asyncio
+import shutil
+
+import cv2
+import numpy as np
+import pytest
+
+from app.services.ingestion import ingest
+
+needs_tesseract = pytest.mark.skipif(shutil.which("tesseract") is None, reason="needs tesseract")
+
+ROWS = [
+    ("Vendor Harbor Supply", ""),
+    ("Widget A 2 x", "12.00"),
+    ("Paper cups", "17,500"),
+    ("Green tea, large", "26,000"),
+    ("Subtotal", "43,500"),
+    ("Total", "47,850"),
+]
+
+
+def draw(paper: int = 255, ink: int = 0) -> np.ndarray:
+    page = np.full((900, 700), paper, np.uint8)
+    for n, (name, amount) in enumerate(ROWS):
+        y = 200 + 90 * n
+        cv2.putText(page, name, (60, y), cv2.FONT_HERSHEY_SIMPLEX, 1.0, ink, 2, cv2.LINE_AA)
+        cv2.putText(page, amount, (500, y), cv2.FONT_HERSHEY_SIMPLEX, 1.0, ink, 2, cv2.LINE_AA)
+    return page
+
+
+def read(page: np.ndarray) -> str:
+    png = cv2.imencode(".png", page)[1].tobytes()
+    return asyncio.run(ingest(png, "image/png", "photo.png")).text
+
+
+@needs_tesseract
+def test_words_of_a_line_keep_their_printed_order():
+    lines = read(draw()).splitlines()
+    assert "Vendor Harbor Supply" in lines
+    assert "Widget A 2 x 12.00" in lines
+
+
+@needs_tesseract
+def test_shadowed_photo_on_a_dark_table_is_read():
+    """Faint print, a hard shadow over half the paper, camera noise and a dark table."""
+    page = draw(paper=200, ink=135).astype(np.float32)
+    across, down = np.meshgrid(np.arange(700), np.arange(900))
+    page[across + down > 900] *= 0.45
+    table = np.full((1100, 1000), 12, np.float32)
+    table[100:1000, 150:850] = page
+    noise = np.random.default_rng(3).normal(0, 4, table.shape)
+    text = read(np.clip(table + noise, 0, 255).astype(np.uint8))
+    for _, amount in ROWS[1:]:
+        assert amount in text
