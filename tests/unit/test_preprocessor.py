@@ -4,7 +4,7 @@ import cv2
 import numpy as np
 import pytest
 
-from app.services.preprocessor import _deskew, preprocess_bytes, preprocess_image
+from app.services.preprocessor import _deskew, flatten_photo, preprocess_bytes, preprocess_image
 
 
 def make_test_image(h: int = 100, w: int = 200, gray: bool = False) -> np.ndarray:
@@ -71,6 +71,29 @@ def test_deskew_preserves_dimensions():
     img = make_test_image(h=100, w=200)
     result = preprocess_image(img)
     assert result.shape == (100, 200)
+
+
+def test_flatten_photo_leaves_even_light_alone():
+    page = np.full((400, 300), 240, np.uint8)
+    cv2.putText(page, "Total 43,500", (20, 200), cv2.FONT_HERSHEY_SIMPLEX, 1, 0, 2)
+    assert flatten_photo(page) is None
+
+
+def test_flatten_photo_evens_out_a_shadow():
+    page = np.full((400, 300, 3), 220, np.uint8)
+    page[:, 150:] = 90
+    flat = flatten_photo(page)
+    assert flat is not None
+    # Paper on both sides of the edge is now equally bright.
+    assert flat[:, 200].min() > 240
+    assert flat[:, -200].min() > 240
+
+
+@pytest.mark.parametrize("shape", [(1, 1), (9, 400), (10, 10), (12, 3000), (3000, 12)])
+def test_flatten_photo_accepts_any_size(shape):
+    photo = np.zeros(shape, np.uint8)
+    photo[:, shape[1] // 2 :] = 200
+    flatten_photo(photo)
 
 
 # --- deskew: which way is up ---------------------------------------------------

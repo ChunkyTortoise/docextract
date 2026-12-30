@@ -699,6 +699,32 @@ class TestProcessPipeline:
             for p in patches:
                 p.stop()
 
+    @pytest.mark.asyncio
+    async def test_invoice_number_from_another_box_is_queued_for_review(
+        self, job_id, mock_job, mock_redis, pipeline_mocks
+    ):
+        from app.models.record import ExtractedRecord
+        from app.services.pdf_extractor import ExtractedContent
+
+        mock_db, patches, _ = pipeline_mocks
+        parsed = ExtractedContent(text="Purchase Order # 12345\nTotal: $500.00", page_count=1)
+        try:
+            with (
+                patch("app.services.validator.validate", new=real_validate),
+                patch("worker.tasks.run_parse_subprocess", return_value=parsed),
+            ):
+                from worker.tasks import _process
+
+                result = await _process(mock_db, mock_redis, job_id)
+
+            assert result["status"] == "needs_review"
+            added = [call.args[0] for call in mock_db.add.call_args_list]
+            (record,) = (r for r in added if isinstance(r, ExtractedRecord))
+            assert "not printed next to an invoice-number label" in record.review_reason
+        finally:
+            for p in patches:
+                p.stop()
+
     def _pii_overrides(self):
         from app.services.claude_extractor import ExtractionResult
         from app.services.pdf_extractor import ExtractedContent
