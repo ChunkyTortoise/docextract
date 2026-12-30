@@ -4,7 +4,10 @@ from __future__ import annotations
 
 import asyncio
 import socket
+import subprocess
+import sys
 import threading
+from pathlib import Path
 
 import httpx
 import pytest
@@ -75,3 +78,15 @@ def test_guard_returns_after_allowed_block():
         raise ValueError
     with pytest.raises(NetworkBlockedError):
         socket.create_connection(OUTSIDE, timeout=1)
+
+
+def test_importing_conftest_does_not_install_the_guard():
+    """scripts/held_out_live.py imports conftest outside pytest and needs the network."""
+    code = (
+        "import socket; before = (socket.socket.connect, socket.socket.connect_ex); "
+        "import tests.conftest; "
+        "assert (socket.socket.connect, socket.socket.connect_ex) == before"
+    )
+    root = Path(__file__).resolve().parents[2]
+    done = subprocess.run([sys.executable, "-c", code], cwd=root, capture_output=True, text=True, timeout=120)
+    assert done.returncode == 0, done.stderr

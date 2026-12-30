@@ -20,8 +20,6 @@ from sqlalchemy.pool import NullPool, StaticPool
 
 from tests import network_guard
 
-network_guard.install()
-
 # Register UUID adapter so sqlite3 can bind uuid.UUID objects as strings
 sqlite3.register_adapter(uuid.UUID, lambda u: str(u))
 
@@ -358,6 +356,11 @@ async def seed_stale_review_items(db_session):
         return record_ids
 
     return _seed
+
+
+def pytest_configure() -> None:
+    # Not at import: scripts/held_out_live.py imports this module and needs the network.
+    network_guard.install()
 
 
 @pytest.hookimpl(wrapper=True, tryfirst=True)

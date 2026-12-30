@@ -1,7 +1,7 @@
 """Keep tests off the network: only this machine is reachable unless a test is marked e2e.
 
 The guard replaces socket.socket.connect itself, so it needs no plugin and cannot be
-missing. It is on from the moment conftest loads, which covers imports and shared fixtures.
+missing. conftest turns it on in pytest_configure, before any test module is imported.
 """
 
 from __future__ import annotations
