@@ -298,3 +298,20 @@ class TestParseRawText:
         text = '```json\n{"_raw_text": "extracted text"}\n```'
         result = _parse_raw_text(text)
         assert result == "extracted text"
+
+
+class TestBlankPhoto:
+    @pytest.mark.parametrize(
+        ("answer", "text"),
+        [
+            ({"_raw_text": "", "_confidence": 0.1}, ""),
+            ({"_raw_text": None, "tables": [], "invoice": {"number": None, "to": " "}}, ""),
+            ({"_raw_text": "", "total": 0}, '{"_raw_text": "", "total": 0}'),
+            ({"_raw_text": "", "invoice": {"number": "7"}}, '{"_raw_text": "", "invoice": {"number": "7"}}'),
+        ],
+    )
+    def test_text_is_empty_only_when_the_answer_holds_no_value(self, answer, text):
+        from app.services.vision_extractor import _parse_raw_text, _sanitize_extracted
+
+        for raw in (json.dumps(answer), f"```json\n{json.dumps(answer)}\n```"):
+            assert _sanitize_extracted(_parse_raw_text(raw), raw)["text"] == text

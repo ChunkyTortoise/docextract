@@ -584,12 +584,18 @@ async def _finished_result(db: AsyncSession, job: Any) -> dict[str, Any]:
 
 
 # The lines the PDF and email parsers add between the parts of a document.
-_PARSER_MARKER = re.compile(r"^--- ?(?:PAGE \d+|OCR OF PAGE \d+|TABLES|ATTACHMENT: .*) ?---$", re.M)
+# An attachment's file name can hold a line break. Its length is capped to keep the search fast.
+_PARSER_MARKER = re.compile(
+    r"^(?:---PAGE \d+|--- (?:OCR OF PAGE \d+|TABLES|ATTACHMENT: (?s:.{0,500}?)) )---$", re.M
+)
 
 
 def _has_text(text: str) -> bool:
-    """Whether the document itself has text, not only the parser's markers."""
-    return bool(_PARSER_MARKER.sub("", text).strip())
+    """Whether the document itself has a letter or digit.
+
+    The parser's markers and the borders of an empty table are not its text.
+    """
+    return any(c.isalnum() for c in _PARSER_MARKER.sub("", text))
 
 
 def _without_nul(value: Any) -> Any:

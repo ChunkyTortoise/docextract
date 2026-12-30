@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import sys
+import time
 import uuid
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -280,7 +281,14 @@ class TestProcessPipeline:
                 p.stop()
 
     @pytest.mark.asyncio
-    @pytest.mark.parametrize("text", ["Total 5", "\n\n---PAGE 2---\n\nTotal 5"])
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "Total 5",
+            "\n\n---PAGE 2---\n\nTotal 5",
+            "\n--- ATTACHMENT: a.pdf ---\nTotal 5\n--- ATTACHMENT: b.pdf ---\n",
+        ],
+    )
     async def test_chosen_document_type_is_used_instead_of_classifying(
         self, job_id, mock_job, mock_redis, pipeline_mocks, text
     ):
@@ -311,6 +319,8 @@ class TestProcessPipeline:
             " \n ",
             "\n\n---PAGE 2---\n\n\n\n---PAGE 3---\n\n",
             "\n\n--- ATTACHMENT: scan --- 1.pdf ---\n\n\n---PAGE 2---\n\n",
+            "\n\n--- TABLES ---\n\n|  |  |\n| --- | --- |\n|  |  |",
+            "\n\n--- ATTACHMENT: a\nb.pdf ---\n\n\n---PAGE 2---\n\n",
         ],
     )
     async def test_document_with_no_text_goes_to_review_even_with_a_chosen_type(
@@ -1090,3 +1100,11 @@ class TestTaskSpan:
             assert result["status"] == "completed"
         finally:
             session_p.stop()
+
+
+def test_blank_check_stays_fast_on_a_text_full_of_open_markers():
+    from worker.tasks import _has_text
+
+    start = time.monotonic()
+    assert _has_text("\n--- ATTACHMENT: x\n" * 20_000)
+    assert time.monotonic() - start < 5
