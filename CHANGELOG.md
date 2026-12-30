@@ -65,6 +65,11 @@
   type is refused with 422 and the list of valid names; before, it was accepted and ignored.
   Uploading a file that is already stored still returns its existing job, whatever type is chosen,
   unless `force=true` is set.
+- **Long documents are read up to 60,000 characters, not 8,000.** Six of the 15 invoices in the held-out
+  run were longer than 8,000 characters, and three lost their total that way. The longest had 23,865. A document
+  over 8,000 characters also gets room for a longer answer. Shorter documents send the same request as before,
+  and all 72 recorded requests still match. Not yet measured on a live model.
+- **An answer that reaches the output limit goes to review.** Before, it failed the whole job.
 - **An invoice number that may come from another box goes to review.** The number is looked up in the
   document text. The record is flagged when no place that prints it has an invoice-number label, or
   when such a label stands next to a different number. On the 15 invoices of the live run, now used

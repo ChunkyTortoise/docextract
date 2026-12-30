@@ -94,7 +94,10 @@ def _retry_failure(error: Exception) -> str | None:
 
     Instructor raises InstructorRetryException for output that never validated, but also for
     any API error. Only the first is a bad extraction; the second has to fail the job.
+    An answer that reached the output limit is raised as it is, after one attempt.
     """
+    if type(error).__name__ == "IncompleteOutputException":
+        return "The answer was cut off at the output limit, so none of it was kept"
     if type(error).__name__ not in ("InstructorRetryException", "InstructorRetryError"):
         return None
     attempts = getattr(error, "failed_attempts", None)
@@ -131,6 +134,17 @@ CORRECTION_TOOL = {
         "required": ["corrections"],
     },
 }
+
+
+# Room for the answer. A document over LONG_TEXT_CHARS can list more rows than 4,096 tokens hold.
+# Shorter ones keep the request that the recorded runs were made with.
+LONG_TEXT_CHARS = 8000
+ANSWER_TOKENS = 4096
+LONG_ANSWER_TOKENS = 8192  # two answers of this length still fit in job_timeout_seconds
+
+
+def _answer_tokens(text: str) -> int:
+    return LONG_ANSWER_TOKENS if len(text) > LONG_TEXT_CHARS else ANSWER_TOKENS
 
 
 def _cut_notes(text: str) -> list[str]:
@@ -251,7 +265,7 @@ async def extract(
 
             response = await client.messages.create(
                 model=model,
-                **request_kwargs(model, max_tokens=4096, typed=True),
+                **request_kwargs(model, max_tokens=_answer_tokens(text), typed=True),
                 system=system_blocks,
                 messages=[{"role": "user", "content": user_content}],
                 response_model=response_model,
@@ -445,9 +459,10 @@ async def _apply_corrections_pass(
         review_notes = []
 
     # A corrected list replaces the whole list, so this pass must read at least what pass 1 read.
-    text_limit = max(
-        prompt_config.params.correction_text_limit, prompt_config.params.extract_text_limit
-    )
+    # The prompt states the limit, so a text that fits the smaller one is described by that one.
+    text_limit = prompt_config.params.correction_text_limit
+    if len(text) > text_limit:
+        text_limit = max(text_limit, prompt_config.params.extract_text_limit)
     correction_prompt = prompt_config.correction_prompt.format(
         doc_type=doc_type,
         confidence=confidence,
@@ -463,7 +478,7 @@ async def _apply_corrections_pass(
                 response = await client.messages.create(
                     model=model,
                     # As much room as pass 1: a corrected list comes back whole.
-                    **request_kwargs(model, max_tokens=4096),
+                    **request_kwargs(model, max_tokens=_answer_tokens(text)),
                     system=[
                         {
                             "type": "text",
