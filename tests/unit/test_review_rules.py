@@ -84,6 +84,8 @@ def test_malformed_values_do_not_crash_the_rules():
         invoice(60.0, 40.0, tax_amount=8.0, total_amount=108.0),
         invoice(64.8, 43.2, subtotal=100.0, tax_amount=8.0, total_amount=108.0),  # tax in lines
         invoice(64.8, 43.2, tax_amount=8.0, total_amount=108.0),
+        # Lines after the discount and with the tax, so they add up to the total.
+        invoice(58.8, 39.2, subtotal=100.0, tax_amount=8.0, discount_amount=10.0, total_amount=98.0),
         invoice(60.0, 40.0, subtotal=100.0, discount_amount=10.0, total_amount=90.0),
         invoice(60.0, 40.0, subtotal=90.0, discount_amount=10.0, total_amount=90.0),
         invoice(60.0, 40.0, subtotal=90.0, discount_amount=-10.0, total_amount=100.0),
@@ -110,6 +112,11 @@ def test_lines_that_add_up_or_cannot_be_added_pass(data):
         invoice(60.0, tax_amount=8.0, total_amount=108.0),
         invoice(60.0, subtotal=100.0, discount_amount=10.0, total_amount=90.0),
         invoice(60.0, discount_amount=10.0, total_amount=90.0),
+        # The same kind of lines with one lost, and with one invented.
+        invoice(58.8, subtotal=100.0, tax_amount=8.0, discount_amount=10.0, total_amount=98.0),
+        invoice(
+            58.8, 39.2, 25.0, subtotal=100.0, tax_amount=8.0, discount_amount=10.0, total_amount=98.0
+        ),
     ],
 )
 def test_a_lost_or_invented_line_is_not_hidden(data):

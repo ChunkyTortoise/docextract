@@ -304,9 +304,10 @@ def _validate_line_sum(
     tax, discount = abs(tax), abs(discount)
     gaps: tuple[float, ...]
     if subtotal is not None:
-        # The last one is for a discount listed as a line, under a subtotal taken before it.
+        # Lines after the discount and with the tax add up to the total: discount - tax. The last
+        # one is for a discount listed as a line, under a subtotal taken before it.
         name, target = "subtotal", subtotal
-        gaps = (0, -tax, -discount, -tax - discount, discount)
+        gaps = (0, -tax, -discount, -tax - discount, discount - tax, discount)
     elif total is not None:
         name, target = "total_amount", total
         gaps = (0, tax, -discount, tax - discount)

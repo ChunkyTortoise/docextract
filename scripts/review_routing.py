@@ -237,7 +237,8 @@ def report() -> str:
         "",
         "A wrong document has at least one scored field wrong. A silent error is a wrong "
         "document that is not sent to review. The interval is the 95% Wilson interval for the "
-        "share of wrong documents among those accepted.",
+        "share of wrong documents among those accepted. The label check is a separate rule, added "
+        "after the run, that doubts an invoice number printed next to another label.",
     ]
     for title, group in (("Invoices", invoices), ("Receipts", receipts), ("All", documents)):
         wrong = sum(not d["right"] for d in group)
@@ -319,8 +320,8 @@ def report() -> str:
         "",
         "## False-alarm cost on synthetic records",
         "",
-        "Records that the earlier rules accept and a new signal sends to review. The text is the "
-        "case's own input text.",
+        "Records that the earlier rules accept and a new signal sends to review. The earlier rules "
+        "include the label check. The text is the case's own input text.",
     ]
     for title, predictions, conf in (
         ("72 recorded cases", RECORDED / "predictions", confidences),
@@ -356,12 +357,14 @@ def report() -> str:
         "Right records that still go to review: a statement period that prints the year once "
         "(`March 1 - March 31, 2024`), dates such as `March 15,2024`, `15MAR2024` and `20240315`, "
         "a tax printed as two parts, amounts such as `1,23,456` and `RM12.50`, an identifier "
-        "that is masked in print or whose separators the model dropped, a purchase order without "
+        "that is masked in print or whose separators the model dropped or changed, a purchase order without "
         "prices, line totals that miss the subtotal by more than 0.02 through rounding, and an "
         "invoice with shipping but no subtotal.",
         "",
         "Wrong records that still pass: a day and month swapped in an all-number date, 1.25 "
-        "read from a printed `1,250`, and `1234` read from two columns `12 34`.",
+        "read from a printed `1,250`, and `1234` read from two columns `12 34`. When the vision "
+        "path returns no raw text, the text searched is the model's own answer, so almost every "
+        "value passes.",
     ]
     return "\n".join(out) + "\n"
 
