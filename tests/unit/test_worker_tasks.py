@@ -280,14 +280,16 @@ class TestProcessPipeline:
                 p.stop()
 
     @pytest.mark.asyncio
+    @pytest.mark.parametrize("text", ["Total 5", "\n\n---PAGE 2---\n\nTotal 5"])
     async def test_chosen_document_type_is_used_instead_of_classifying(
-        self, job_id, mock_job, mock_redis, pipeline_mocks
+        self, job_id, mock_job, mock_redis, pipeline_mocks, text
     ):
         """The type picked at upload decides the schema, and no classifier call is paid for."""
         from app.schemas.document_types import ReceiptSchema
 
         mock_db, patches, started = pipeline_mocks
-        classify, extract = started[3], started[4]
+        parse, classify, extract = started[2], started[3], started[4]
+        parse.return_value.text = text
         mock_job.document_type_override = "receipt"
         try:
             from worker.tasks import _process
@@ -302,7 +304,15 @@ class TestProcessPipeline:
         classify.assert_not_awaited()
 
     @pytest.mark.asyncio
-    @pytest.mark.parametrize("text", ["", " \n "])
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "",
+            " \n ",
+            "\n\n---PAGE 2---\n\n\n\n---PAGE 3---\n\n",
+            "\n\n--- ATTACHMENT: scan --- 1.pdf ---\n\n\n---PAGE 2---\n\n",
+        ],
+    )
     async def test_document_with_no_text_goes_to_review_even_with_a_chosen_type(
         self, job_id, mock_job, mock_redis, pipeline_mocks, text
     ):
