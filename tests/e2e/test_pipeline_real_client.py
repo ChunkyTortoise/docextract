@@ -27,7 +27,12 @@ from tests.e2e.test_pipeline_provider_mocks import (
 # The HTTP library this SDK version was built on (httpx before 1.0, httpx2 since).
 http = sys.modules[anthropic.DefaultAsyncHttpxClient.__mro__[-2].__module__.split(".")[0]]
 
-INVOICE = {"invoice_number": "INV-1", "subtotal": 100.0, "tax_amount": 20.0, "total_amount": 100.0}
+INVOICE = {
+    "invoice_number": "INV-2024-00842",  # as printed in INVOICE_TEXT
+    "subtotal": 100.0,
+    "tax_amount": 20.0,
+    "total_amount": 100.0,
+}
 ORDER = {"po_number": "PO-1", "line_items": [{"description": "Bolt", "quantity": 2}]}
 
 
