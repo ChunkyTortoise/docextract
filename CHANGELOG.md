@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- **Agent search tells an outage apart from nothing found.** A model that is down, refuses or replies
+  with nothing gives `degraded` with reason `model_unavailable`, not the answer `{}`. A search that
+  errors and leaves no passages gives `search_unavailable`, not "nothing found". Passages already
+  retrieved are still shown when the model fails. Error text from a failed tool is no longer put in
+  the reasoning trace, and the Agent Trace page shows a degraded answer as a warning.
+
 ### Added
 
 - **Invoice and purchase order comparison.** `scripts/compare_invoice_po.py` lists price, quantity

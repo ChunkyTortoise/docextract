@@ -83,6 +83,18 @@ class _IterationState:
     accumulated_cost_usd: Decimal = field(default_factory=lambda: Decimal("0"))
     degraded: bool = False
     degradation_reason: str | None = None
+    search_failed: bool = False
+
+
+_SEARCH_ACTIONS = frozenset({"search_vectors", "search_bm25", "search_hybrid", "search_graph"})
+
+
+class _ModelUnavailableError(Exception):
+    """No model gave a usable reply."""
+
+    def __init__(self, operation: str) -> None:
+        super().__init__(operation)
+        self.operation = operation
 
 
 # ---------------------------------------------------------------------------
@@ -127,6 +139,7 @@ class AgenticRAG:
         self._router = model_router
         self._cost_tracker = CostTracker()
         self._client: Any = None
+        self._tool_errors = 0
 
     # ------------------------------------------------------------------
     # Public API
@@ -216,6 +229,56 @@ class AgenticRAG:
         db: AsyncSession | None = None,
     ) -> None:
         """Execute one Think → Act → Observe cycle, mutating *state* in place."""
+        try:
+            await self._think_act_observe(
+                iteration, max_iterations, question, doc_ids, state=state, db=db
+            )
+        except _ModelUnavailableError as exc:
+            await self._answer_without_planning(question, state, db, exc)
+
+    async def _answer_without_planning(
+        self,
+        question: str,
+        state: _IterationState,
+        db: AsyncSession | None,
+        failure: _ModelUnavailableError,
+    ) -> None:
+        """End the search after a model failure, with a written answer if one can still be had.
+
+        Planning and answering use different models, so passages already found can be answered
+        from when only planning failed.
+        """
+        from app.config import settings
+
+        reason = "model_unavailable"
+        if state.accumulated_results and failure.operation != "rag_answer":
+            over_ceiling = await self._check_spend_ceiling(state, db)
+            if over_ceiling:
+                reason = over_ceiling
+            else:
+                try:
+                    state.final_answer = await self._generate_answer(
+                        question,
+                        state.accumulated_results,
+                        models=settings.extraction_models,
+                        state=state,
+                        db=db,
+                    )
+                    state.should_stop = True
+                    return
+                except _ModelUnavailableError:
+                    pass
+        self._apply_degradation(state, reason)
+
+    async def _think_act_observe(
+        self,
+        iteration: int,
+        max_iterations: int,
+        question: str,
+        doc_ids: list[str] | None,
+        state: _IterationState,
+        db: AsyncSession | None = None,
+    ) -> None:
         from app.config import settings
 
         # ---- THINK: which tool to call? ----
@@ -238,12 +301,19 @@ class AgenticRAG:
             action_input["doc_ids"] = list(doc_ids)
 
         # ---- ACT: execute the tool ----
+        failures_before = self._search_failures()
         tool_results, observation = await self._execute_tool(
             action,
             action_input,
             accumulated_results=state.accumulated_results,
             scope_doc_ids=doc_ids,
         )
+        if self._search_failures() > failures_before:
+            state.search_failed = True
+            if not tool_results:
+                observation = f"Tool '{action}' failed."
+        elif action in _SEARCH_ACTIONS:
+            state.search_failed = False
 
         if tool_results:
             state.accumulated_results = _merge_results(state.accumulated_results, tool_results)
@@ -258,18 +328,25 @@ class AgenticRAG:
             return
 
         # ---- OBSERVE: self-assess confidence ----
-        evaluate_response = await self._call_llm(
-            system=_EVALUATE_SYSTEM + injection_guard.DEFENSE_SYSTEM_CLAUSE,
-            user=self._build_evaluate_prompt(question, state.accumulated_results),
-            models=settings.classification_models,
-            operation="rag_evaluate",
-            state=state,
-            db=db,
-        )
+        evaluate_failure: _ModelUnavailableError | None = None
+        try:
+            evaluate_response = await self._call_llm(
+                system=_EVALUATE_SYSTEM + injection_guard.DEFENSE_SYSTEM_CLAUSE,
+                user=self._build_evaluate_prompt(question, state.accumulated_results),
+                models=settings.classification_models,
+                operation="rag_evaluate",
+                state=state,
+                db=db,
+            )
+        except _ModelUnavailableError as exc:
+            evaluate_failure, evaluate_response = exc, ""
         eval_data, eval_parse_ok = _parse_json_safe(evaluate_response)
         if eval_parse_ok:
             confidence = float(eval_data.get("confidence", 0.0))
-            candidate_answer = str(eval_data.get("final_answer", ""))
+            raw_answer = eval_data.get("final_answer")
+            candidate_answer = "" if isinstance(raw_answer, dict | list | None) else str(raw_answer)
+            if candidate_answer.strip() in ("", "{}"):
+                candidate_answer = ""
         else:
             confidence = 0.0
             candidate_answer = ""
@@ -286,11 +363,14 @@ class AgenticRAG:
             )
         )
         state.final_confidence = confidence
+        if evaluate_failure is not None:
+            raise evaluate_failure  # after the step is recorded
 
         has_results = bool(state.accumulated_results)
         if (confidence >= CONFIDENCE_THRESHOLD and has_results) or iteration == max_iterations:
             if not has_results:
-                self._apply_degradation(state, "empty_retrieval")
+                reason = "search_unavailable" if state.search_failed else "empty_retrieval"
+                self._apply_degradation(state, reason)
             elif candidate_answer:
                 state.final_answer = candidate_answer
             else:
@@ -312,11 +392,25 @@ class AgenticRAG:
         """Best-effort answer to return when the loop stops early degraded."""
         if state.final_answer:
             return state.final_answer
+        model_down = state.degradation_reason == "model_unavailable"
         if state.accumulated_results:
             top = state.accumulated_results[0]
+            cause = (
+                "The language model became unavailable" if model_down else "Spend ceiling reached"
+            )
             return (
-                "Spend ceiling reached before a confident answer could be generated. "
+                f"{cause} before a confident answer could be generated. "
                 f"Best-effort context: {top.content[:300]}"
+            )
+        if model_down:
+            return (
+                "The language model is unavailable, so no answer could be generated. "
+                "Please try again later."
+            )
+        if state.degradation_reason == "search_unavailable":
+            return (
+                "Document search is unavailable, so the documents could not be searched. "
+                "Please try again later."
             )
         if state.degradation_reason == "empty_retrieval":
             return "No relevant passages were retrieved; unable to produce a grounded answer."
@@ -392,7 +486,11 @@ class AgenticRAG:
         state: _IterationState | None = None,
         db: AsyncSession | None = None,
     ) -> str:
-        """Route an LLM call through ModelRouter for fallback support."""
+        """Route an LLM call through ModelRouter for fallback support.
+
+        Raises:
+            _ModelUnavailableError: If the call fails, or the reply is refused or empty.
+        """
         from anthropic import AsyncAnthropic
 
         from app.config import settings
@@ -439,10 +537,14 @@ class AgenticRAG:
                 chain=models,
                 call_fn=_call,
             )
-            return result
         except Exception as exc:
             logger.warning("LLM call failed for operation=%s: %s", operation, exc)
-            return "{}"
+            raise _ModelUnavailableError(operation) from exc
+        # "{}" is a parseable reply for the JSON steps but says nothing as an answer.
+        if result.strip() in (("", "{}") if operation == "rag_answer" else ("",)):
+            logger.warning("LLM reply was empty for operation=%s", operation)
+            raise _ModelUnavailableError(operation)
+        return result
 
     def _record_cost(
         self,
@@ -473,6 +575,10 @@ class AgenticRAG:
             logger.debug("No pricing data for model=%s; skipping cost accounting", model)
             return
         state.accumulated_cost_usd += cost.total_cost_usd
+
+    def _search_failures(self) -> int:
+        """Failed searches so far, raised here or caught inside RagTools."""
+        return self._tool_errors + getattr(self._tools, "failures", 0)
 
     async def _execute_tool(
         self,
@@ -541,7 +647,9 @@ class AgenticRAG:
 
         except Exception as exc:
             logger.warning("Tool execution failed action=%s: %s", action, exc)
-            return [], f"Tool '{action}' failed: {exc}"
+            self._tool_errors += 1
+            # The observation reaches the API caller, so it carries no exception text.
+            return [], f"Tool '{action}' failed."
 
     async def _generate_answer(
         self,
