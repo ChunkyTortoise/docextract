@@ -33,6 +33,10 @@ logger = logging.getLogger(__name__)
 # Tesseract gives each word 0 to 100. Words below this are left out when two readings of
 # one photo are compared, because noise read as letters scores low.
 _SURE_WORD = 60
+# The second reading of a photo is not started with fewer seconds than this left. Evening out
+# the light cannot be stopped half way. It took 0.6 s for 40 megapixels, so this leaves room
+# for a busy machine.
+_SECOND_READING_NEEDS = 10.0
 
 # Lazy-initialized PaddleOCR instance (heavy model load). The lock keeps the
 # singleton init race-free: DX3 moved extract_image into asyncio.to_thread, so
@@ -58,23 +62,44 @@ def extract_photo(
 ) -> ExtractedContent:
     """Extract text from the bytes of an uploaded picture.
 
-    A picture with uneven light is read a second time with the light evened out, and the
-    reading with more letters and digits in confident words is kept. The second reading
-    never fails the upload: it stops one second before *deadline* (time.monotonic).
+    A picture with uneven light is read a second time, see read_photo_again.
     """
-    picture = decode_image(image_bytes, max_pixels)
-    first = extract_image(preprocess_image(picture), engine=engine)
+    first = read_photo(image_bytes, engine=engine, max_pixels=max_pixels)
+    return read_photo_again(first, image_bytes, max_pixels=max_pixels, deadline=deadline)
+
+
+def read_photo(
+    image_bytes: bytes, engine: str = "tesseract", max_pixels: int | None = None
+) -> ExtractedContent:
+    """Read the bytes of a picture once."""
+    return extract_image(preprocess_image(decode_image(image_bytes, max_pixels)), engine=engine)
+
+
+def read_photo_again(
+    first: ExtractedContent,
+    image_bytes: bytes,
+    max_pixels: int | None = None,
+    deadline: float | None = None,
+) -> ExtractedContent:
+    """Read a picture with uneven light again with the light evened out.
+
+    Returns the reading with more letters and digits in confident words. *first* is already
+    a result, so no error leaves this function, and it stops one second before *deadline*
+    (time.monotonic).
+    """
     if first.metadata["engine"] != "tesseract":
         return first
-    flat = flatten_photo(picture)
-    if flat is None:
-        return first
-    left = 0.0 if deadline is None else deadline - time.monotonic() - 1
-    if deadline is not None and left <= 0:
+    if deadline is not None and deadline - time.monotonic() < _SECOND_READING_NEEDS:
         return first
     try:
+        flat = flatten_photo(decode_image(image_bytes, max_pixels))
+        if flat is None:
+            return first
+        left = 0.0 if deadline is None else deadline - time.monotonic() - 1
+        if deadline is not None and left <= 0:
+            return first
         second = extract_image(flat, engine="tesseract", timeout=left)
-    except (TimeoutError, RuntimeError):
+    except Exception:
         logger.warning("Second reading of the photo failed, keeping the first", exc_info=True)
         return first
     return max(first, second, key=lambda reading: reading.metadata.get("sure_letters", 0))

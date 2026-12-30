@@ -6,24 +6,34 @@ import re
 
 # OCR reads a capital I as l, 1 or |.
 _INVOICE = r"(?:[il1|]nvoice|facture|factura)"
-# "Invoice #", "Inv. No", "Tax Invoice Number", "Bill No". Not "Invoice Date".
+# "#", "No", "Nbr", and the "N°" or "Nº" of French and Spanish invoices.
+_NO = r"(?:#|n[°º]|(?:no|nr|nbr|num|number)\b)"
+# "Invoice #", "Inv. No", "Inv:", "Tax Invoice Number", "Bill No". Not "Invoice Date".
 _LABEL = re.compile(
-    rf"(?<!\w)(?:{_INVOICE}|inv|bill)\b\.?[ \t]{{0,3}}(?:#|(?:no|nr|num|number|id|ref|reference)\b\.?)",
+    rf"(?<!\w)(?:(?:{_INVOICE}|inv|bill)\b\.? ?(?:{_NO}|(?:id|ref|reference)\b)\.?|inv\b\.? ?:)",
     re.IGNORECASE,
 )
 # The word "Invoice" with nothing after it. It is also a page title, so it only counts right
 # next to a number.
 _BARE_LABEL = re.compile(rf"(?<!\w){_INVOICE}[\s:|]{{0,3}}$", re.IGNORECASE)
 # "No:" or "#" alone, which says what it counts only through the line above.
-_NO_ALONE = re.compile(r"[\s|]*(?:#|(?:no|nr|num|number)\b)[\s.:|#]*", re.IGNORECASE)
+_NO_ALONE = re.compile(rf"[\s|]*{_NO}[\s.:|#]*", re.IGNORECASE)
 # A label for some number: "Order #", "Job No", "Account number", "Customer Ref".
 _NUMBER_LABEL = re.compile(
-    r"#|\b(?:no|nr|num|number|id|ref|reference|code|order|po|contract|estimate|account|job"
+    r"#|\bn[°º]|\b(?:no|nr|nbr|num|number|id|ref|reference|code|order|po|contract|estimate|account|job"
     r"|quote|customer|client)\b",
     re.IGNORECASE,
 )
 _NUMBER = re.compile(r"[\s:|.#]{0,20}([a-z0-9][\w/.\-]{0,60})", re.IGNORECASE)
-_DATE_OR_AMOUNT = re.compile(r"\d{1,4}([/.\-])\d{1,2}\1\d{1,4}|[\d.,]*\d[.,]\d\d")
+_MONTH = r"(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]{0,6}"
+# 01/02/2024, 1,250.00, 27,500, 02-Jan-2024, Jan-02-2024
+_DATE_OR_AMOUNT = re.compile(
+    r"\d{1,4}([/.\-])\d{1,2}\1\d{1,4}"
+    r"|(?:[\d.,]*\d[.,]\d\d|\d{1,3}(?:[.,]\d{3})+)[€$£¥]?"
+    rf"|\d{{1,2}}[/.\-]?{_MONTH}[/.,\-]*(?:\d\d|\d{{4}})"
+    rf"|{_MONTH}[/.\-]\d{{1,2}}[/.,\-]+(?:\d\d|\d{{4}})",
+    re.IGNORECASE,
+)
 _NAMES_ITSELF = re.compile(r"inv(?:oice)?[^a-z]*\d", re.IGNORECASE)
 
 # Labels and values can be read as two separate blocks. This is how far up a label may be.
@@ -38,10 +48,11 @@ def invoice_number_problems(number: str, text: str) -> list[tuple[str, str]]:
     Empty when the number is not in the text, because there is nothing to compare. Messages
     leave out what the document says: they are stored without redaction.
     """
-    number = number.strip()
+    number = " ".join(number.split())
     if not number:
         return []
-    lines = [line.strip() for line in text.splitlines()]
+    # A PDF can print a no-break space or a wide gap between "Invoice" and "No".
+    lines = [" ".join(line.split()) for line in text.splitlines()]
     lines = [line for line in lines if any(c.isalnum() for c in line)]
 
     problems = []
@@ -52,7 +63,7 @@ def invoice_number_problems(number: str, text: str) -> list[tuple[str, str]]:
                 "The invoice number is not printed next to an invoice-number label",
             )
         )
-    if any(_plain(other) != _plain(number) for other in _labelled_numbers(lines)):
+    if _other_labelled_numbers(number, lines):
         problems.append(
             (
                 "INVOICE_NUMBER_CONFLICT",
@@ -114,21 +125,35 @@ def _is_value(line: str) -> bool:
     return any(c.isdigit() for c in line)
 
 
-def _labelled_numbers(lines: list[str]) -> list[str]:
-    """Numbers that directly follow an invoice-number label, on its line or the next."""
+def _other_labelled_numbers(number: str, lines: list[str]) -> list[str]:
+    """Numbers other than *number* right after an invoice-number label, on its line or the next."""
     found = []
     for at, line in enumerate(lines):
         after = [line[label.end() : label.end() + 100] for label in _LABEL.finditer(line)]
         ends_with_label = any(not any(c.isalnum() for c in rest) for rest in after)
-        # As a label, the bare word stands alone on its line. In a longer line it is a title.
-        if (ends_with_label or _BARE_LABEL.match(line)) and at + 1 < len(lines):
-            below = lines[at + 1]
-            # One or two characters under a label are a page number, not an invoice number.
-            if len(below.split()) == 1 and len(_plain(below)) > 2:
+        below = lines[at + 1] if at + 1 < len(lines) else ""
+        # One or two characters under a label are a page number, not an invoice number.
+        if len(below.split()) == 1 and len(_plain(below)) > 2:
+            # The bare word alone on its line can be a label or the title of the page. Under a
+            # title stand order numbers and phone numbers, so there only digits count.
+            if ends_with_label or (_BARE_LABEL.match(line) and below.isdecimal()):
                 after.append(below)
         for rest in after:
             match = _NUMBER.match(rest)
-            number = match[1].rstrip(".-/") if match else ""
-            if _is_value(number) and not _DATE_OR_AMOUNT.fullmatch(number):
-                found.append(number)
+            if not match or _starts_with(rest, number):
+                continue
+            other = match[1].rstrip(".-/")
+            whole = rest[match.start(1) :].split()[0].rstrip(".,;")
+            if _is_value(other) and not _DATE_OR_AMOUNT.fullmatch(whole):
+                found.append(other)
     return found
+
+
+def _starts_with(text: str, number: str) -> bool:
+    """True when the first words of *text* are *number*, which can be printed with spaces."""
+    start = ""
+    for word in text.split():
+        start += _plain(word)
+        if len(start) >= len(_plain(number)):
+            break
+    return start == _plain(number)

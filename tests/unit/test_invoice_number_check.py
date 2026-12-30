@@ -21,6 +21,9 @@ def result(number, text):
         # The header of the column says what it is.
         ("2002", "| Invoice # | Order # |\n| --- | --- |\n| 1001 | 2002 |"),
         ("1001", ":-\n1001\nAlt Order#\n"),
+        ("PX778", "Facture N°\nCommande N° PX778"),
+        # The model can return the no-break space that the page prints.
+        ("PX\u00a0778", "Order No: PX 778"),
     ],
 )
 def test_number_beside_another_label_goes_to_review(number, text):
@@ -35,6 +38,17 @@ def test_number_beside_another_label_goes_to_review(number, text):
         ("1001", "Order # 1001\nInvoice # 1001-2"),
         ("PX778", "Your invoice PX778\nInvoice Number: 4410"),
         ("PX778", "Invoice No PX778\nInvoice\n4410\nAgency"),
+        ("PX778", "Your invoice PX778\nFacture N° 4410"),
+        ("PX778", "Your invoice PX778\nInv: 4410"),
+        ("PX778", "Your invoice PX778\nInvoice\u00a0No 4410"),
+        # Only the whole number counts as the same one.
+        ("2024 001", "Your invoice 2024 001\nInvoice No: 2024 002"),
+        ("2024 001", "Your invoice 2024 001\nInvoice No: 2024"),
+        ("1001", "Your invoice 1001\nInvoice No: 10015"),
+        # These look like a date or an amount, and are not.
+        ("PX778", "Your invoice PX778\nInvoice #\n2024-MAR-001"),
+        ("PX778", "Your invoice PX778\nInvoice #\nDEC1001"),
+        ("PX778", "Your invoice PX778\nInvoice #\n1001,1002"),
     ],
 )
 def test_another_labelled_invoice_number_goes_to_review(number, text):
@@ -69,6 +83,28 @@ def test_part_of_a_longer_number_goes_to_review():
         ("1001", "INVOICE 1001\nInvoice\n01/02/2024\nInvoice\n50.00"),
         # So is a page number under a label at the end of a page.
         ("1001", "INVOICE 1001\nInvoice #\n4\nTotal 50.00"),
+        # Other ways to write the label.
+        ("1001", "Facture N° 1001"),
+        ("1001", "Factura Nº 1001"),
+        ("1001", "FACTURE\nN° 1001"),
+        ("1001", "Invoice Nbr: 1001"),
+        ("1001", "Inv: 1001"),
+        ("1001", "Invoice\u00a0No:\u00a01001"),
+        ("1001", "Invoice\u00a0Number\n1001"),
+        ("1001", "Invoice     No: 1001"),
+        # A number printed with a space is not another number.
+        ("2024 001", "Invoice No: 2024 001"),
+        ("2024 001", "Invoice No: 2024\u00a0001"),
+        ("2024001", "Invoice No: 2024 001"),
+        # An amount or a date under the label is not another number.
+        ("1001", "INVOICE 1001\nInvoice #\n1,250.00"),
+        ("1001", "INVOICE 1001\nInvoice #\n1.250,00€"),
+        ("1001", "INVOICE 1001\nInvoice #\n27,500"),
+        ("1001", "INVOICE 1001\nInvoice #\n02-Jan-2024"),
+        ("1001", "INVOICE 1001\nInvoice #\nJan-02-2024"),
+        # Nor is what stands under the title of the page.
+        ("1001", "INVOICE\nPO-778\nInvoice No: 1001"),
+        ("1001", "INVOICE\n555-1234\nInvoice No: 1001"),
         # The number names itself.
         ("INV-2024-7", "Acme Ltd\nINV-2024-7\nNet 30"),
         # Nothing to compare with.

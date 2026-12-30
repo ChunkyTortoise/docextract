@@ -1,7 +1,7 @@
 """Tests for image extractor with mocked OCR engines."""
 import sys
 import time
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 import cv2
 import numpy as np
@@ -168,6 +168,31 @@ def test_photo_keeps_the_first_reading_when_time_runs_out() -> None:
     # With no time left the second reading is not started.
     _mock_pytesseract.image_to_data.side_effect = [reply]
     assert extract_photo(_shadowed_photo(), deadline=time.monotonic()).text == "Total"
+
+    # With little time left neither the light is evened out nor the photo read again.
+    _mock_pytesseract.image_to_data.side_effect = [reply]
+    with patch("app.services.image_extractor.flatten_photo") as flatten:
+        assert extract_photo(_shadowed_photo(), deadline=time.monotonic() + 5).text == "Total"
+    flatten.assert_not_called()
+
+
+def test_no_limit_is_never_passed_when_the_time_ran_out_while_the_light_was_evened_out() -> None:
+    """Tesseract takes a timeout of 0 as no limit."""
+    from app.services.image_extractor import extract_photo
+
+    _mock_pytesseract.image_to_data.side_effect = [_reply([("Total", 1, 10, 10, 12)])]
+    clock = iter([100.0, 119.0])
+    with patch("app.services.image_extractor.time.monotonic", side_effect=lambda: next(clock)):
+        assert extract_photo(_shadowed_photo(), deadline=120.0).text == "Total"
+
+
+@pytest.mark.parametrize("error", [cv2.error("bad"), MemoryError(), ValueError("bad")])
+def test_an_error_while_the_light_is_evened_out_keeps_the_first_reading(error) -> None:
+    from app.services.image_extractor import extract_photo
+
+    _mock_pytesseract.image_to_data.side_effect = [_reply([("Total", 1, 10, 10, 12)])]
+    with patch("app.services.image_extractor.flatten_photo", side_effect=error):
+        assert extract_photo(_shadowed_photo()).text == "Total"
 
 
 def test_picture_with_even_light_is_read_once() -> None:

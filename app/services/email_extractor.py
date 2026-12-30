@@ -8,7 +8,7 @@ import logging
 from email.message import EmailMessage
 from html.parser import HTMLParser
 from io import StringIO
-from typing import cast
+from typing import NamedTuple, cast
 
 from app.config import settings
 from app.services.pdf_extractor import ExtractedContent, TypedScans
@@ -26,6 +26,13 @@ logger = logging.getLogger(__name__)
 # MIME types for recursive attachment processing
 _PDF_MIME = "application/pdf"
 _IMAGE_MIMES = {"image/jpeg", "image/png", "image/tiff", "image/bmp", "image/gif", "image/webp"}
+
+
+class _Photo(NamedTuple):
+    """An attached picture that was read once."""
+
+    first: ExtractedContent
+    payload: bytes
 
 
 class _HTMLStripper(HTMLParser):
@@ -95,7 +102,8 @@ def extract_eml(data: bytes, deadline: float | None = None) -> ExtractedContent:
 
     # Process attachments under a shared decoded-resource budget (lane B B8):
     # attachment-heavy inputs must fail within explicit budgets.
-    attachment_texts: list[str] = []
+    attachment_texts: list[tuple[str, str]] = []
+    photos: list[tuple[int, _Photo]] = []
     typed_scans: list[tuple[int, str, TypedScans]] = []
     attachment_count = 0
     budget_used = 0
@@ -126,17 +134,25 @@ def extract_eml(data: bytes, deadline: float | None = None) -> ExtractedContent:
             )
 
         scans: list[TypedScans] = []
+        pictures: list[_Photo] = []
         extracted = _process_attachment(
-            payload, mime, filename, _depth=0, deadline=deadline, typed_scans=scans
+            payload,
+            mime,
+            filename,
+            _depth=0,
+            deadline=deadline,
+            typed_scans=scans,
+            photos=pictures,
         )
         typed_scans.extend((attachment_count, filename, scan) for scan in scans)
-        if extracted:
-            attachment_texts.append(f"\n--- ATTACHMENT: {filename} ---\n{extracted}")
+        photos.extend((len(attachment_texts), photo) for photo in pictures)
+        attachment_texts.append((filename, extracted or ""))
 
     # Combine
     parts = [body]
-    parts.extend(attachment_texts)
     ocr_texts, unread_notes = _read_attached_typed_scans(typed_scans, deadline)
+    _read_attached_photos_again(attachment_texts, photos, deadline)
+    parts.extend(f"\n--- ATTACHMENT: {name} ---\n{text}" for name, text in attachment_texts if text)
     parts.extend(ocr_texts)
     full_text = "\n".join(parts)
 
@@ -189,7 +205,8 @@ def extract_msg_file(data: bytes, deadline: float | None = None) -> ExtractedCon
         body = msg.body or ""
 
         # Process attachments
-        attachment_texts: list[str] = []
+        attachment_texts: list[tuple[str, str]] = []
+        photos: list[tuple[int, _Photo]] = []
         typed_scans: list[tuple[int, str, TypedScans]] = []
         attachment_count = len(msg.attachments) if msg.attachments else 0
 
@@ -212,20 +229,28 @@ def extract_msg_file(data: bytes, deadline: float | None = None) -> ExtractedCon
                             f"Email attachment decoded-resource budget exceeded at {att_name}"
                         )
                     scans: list[TypedScans] = []
+                    pictures: list[_Photo] = []
                     extracted = _process_attachment(
-                        att_data, mime, att_name, _depth=0, deadline=deadline, typed_scans=scans
+                        att_data,
+                        mime,
+                        att_name,
+                        _depth=0,
+                        deadline=deadline,
+                        typed_scans=scans,
+                        photos=pictures,
                     )
                     typed_scans.extend((number, str(att_name), scan) for scan in scans)
-                    if extracted:
-                        attachment_texts.append(f"\n--- ATTACHMENT: {att_name} ---\n{extracted}")
+                    photos.extend((len(attachment_texts), photo) for photo in pictures)
+                    attachment_texts.append((str(att_name), extracted or ""))
 
         msg.close()
     finally:
         os.unlink(tmp_path)
 
     parts = [body]
-    parts.extend(attachment_texts)
     ocr_texts, unread_notes = _read_attached_typed_scans(typed_scans, deadline)
+    _read_attached_photos_again(attachment_texts, photos, deadline)
+    parts.extend(f"\n--- ATTACHMENT: {name} ---\n{text}" for name, text in attachment_texts if text)
     parts.extend(ocr_texts)
     full_text = "\n".join(parts)
 
@@ -264,6 +289,27 @@ def _read_attached_typed_scans(
     return texts, notes
 
 
+def _read_attached_photos_again(
+    attachment_texts: list[tuple[str, str]],
+    photos: list[tuple[int, _Photo]],
+    deadline: float | None,
+) -> None:
+    """Put the better reading of each photo with uneven light in its place in the texts.
+
+    Call it after everything else is read, so this optional OCR takes no time from the rest.
+    """
+    from app.services.image_extractor import read_photo_again
+
+    for place, photo in photos:
+        better = read_photo_again(
+            photo.first,
+            photo.payload,
+            max_pixels=settings.parser_max_image_pixels,
+            deadline=deadline,
+        )
+        attachment_texts[place] = (attachment_texts[place][0], better.text)
+
+
 def _process_attachment(
     payload: bytes,
     mime: str,
@@ -271,10 +317,12 @@ def _process_attachment(
     _depth: int = 0,
     deadline: float | None = None,
     typed_scans: list[TypedScans] | None = None,
+    photos: list[_Photo] | None = None,
 ) -> str | None:
     """Recursively process a PDF or image attachment.
 
-    Scans with typed text in a PDF are added to *typed_scans*, to be read later.
+    Scans with typed text in a PDF are added to *typed_scans*, and pictures to *photos*, to
+    be read (again) later.
     """
     if _depth >= 3:
         logger.warning("Max email attachment depth (3) reached, skipping deeper attachments")
@@ -288,14 +336,15 @@ def _process_attachment(
             return result.text
         elif mime in _IMAGE_MIMES:
             from app.config import settings
-            from app.services.image_extractor import extract_photo
+            from app.services.image_extractor import read_photo
 
-            result = extract_photo(
+            result = read_photo(
                 payload,
                 engine=settings.ocr_engine,
                 max_pixels=settings.parser_max_image_pixels,
-                deadline=deadline,
             )
+            if photos is not None:
+                photos.append(_Photo(result, payload))
             return result.text
     except (ParserBudgetError, TimeoutError):
         raise
