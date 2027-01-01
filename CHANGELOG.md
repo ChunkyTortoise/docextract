@@ -70,6 +70,9 @@
   over 8,000 characters also gets room for a longer answer. Shorter documents send the same request as before,
   and all 72 recorded requests still match. Not yet measured on a live model.
 - **An answer that reaches the output limit goes to review.** Before, it failed the whole job.
+- **An extraction that runs out of time goes to review.** Both passes, with their retries, end at 80% of
+  `job_timeout_seconds` (240 of 300 seconds). Before, the job was stopped by its limit, stored nothing,
+  and was run and paid for again.
 - **An invoice number that may come from another box goes to review.** The number is looked up in the
   document text. The record is flagged when no place that prints it has an invoice-number label, or
   when such a label stands next to a different number. On the 15 invoices of the live run, now used

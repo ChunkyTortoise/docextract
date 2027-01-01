@@ -2,17 +2,24 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
+import time
 from pathlib import Path
 
+import anthropic
 import pytest
 import yaml
 
 from app.config import Settings
-from app.services import claude_extractor
+from app.services import claude_extractor, llm_tracer
 from app.services.prompt_config import config as prompt_config
-from tests.unit.test_extraction_failures_real_client import tool_answer, use_api  # noqa: F401
-from worker.tasks import SECONDS_TO_FINISH
+from tests.unit.test_extraction_failures_real_client import (  # noqa: F401
+    http,
+    tool_answer,
+    use_api,
+)
+from worker.tasks import EXTRACTION_SHARE, SECONDS_TO_FINISH
 
 TOTAL = "Total Due: 4321.00"
 ROW = "Bolt, box of 100, see the attached delivery note for details\n"
@@ -104,3 +111,71 @@ def test_two_long_answers_fit_in_the_time_limit_of_a_job():
     tokens_per_second = 75  # the held-out run of 2026-12-29 averaged 79 over both passes
     seconds = 2 * claude_extractor.LONG_ANSWER_TOKENS / tokens_per_second
     assert seconds < Settings.model_fields["job_timeout_seconds"].default - SECONDS_TO_FINISH
+
+
+def test_two_long_answers_fit_in_the_time_for_extraction():
+    """More than that ends at the deadline, and what was read by then goes to review."""
+    tokens_per_second = 75
+    seconds = 2 * claude_extractor.LONG_ANSWER_TOKENS / tokens_per_second
+    assert seconds < Settings.model_fields["job_timeout_seconds"].default * EXTRACTION_SHARE
+
+
+def slow_client(monkeypatch, answer):
+    """Like use_api, but *answer* is awaited, so it can take time."""
+
+    async def handle(request):
+        payload = json.loads(request.content)
+        return tool_answer(payload, await answer(payload))
+
+    def client(**_kwargs):
+        return anthropic.AsyncAnthropic(
+            api_key="test-key",
+            max_retries=0,
+            http_client=anthropic.DefaultAsyncHttpxClient(transport=http.MockTransport(handle)),
+        )
+
+    monkeypatch.setattr(claude_extractor, "AsyncAnthropic", client)
+
+
+async def test_invalid_answers_stop_at_the_deadline(monkeypatch):
+    """Each retry is another long answer. Past the job limit the job is run and paid for again."""
+    calls = []
+
+    async def invalid(payload):
+        calls.append(payload)
+        await asyncio.sleep(0.2)
+        return {"extraction_confidence": 7}
+
+    slow_client(monkeypatch, invalid)
+    started = time.monotonic()
+    result = await claude_extractor.extract("x" * 8001, "invoice", deadline=started + 0.3)
+    assert time.monotonic() - started < 0.5
+    assert len(calls) == 2
+    assert result.schema_valid is False
+    assert "did not finish in time" in "; ".join(result.validation_errors)
+    assert llm_tracer._in_memory_traces[-1]["status"] == "error"
+
+
+async def test_a_correction_past_the_deadline_keeps_the_first_answer(monkeypatch):
+    async def answer(payload):
+        if payload["tools"][0]["name"] == "apply_corrections":
+            await asyncio.sleep(5)
+            return {"corrections": {"invoice_number": "INV-2"}}
+        return {"extraction_confidence": 0.1, "invoice_number": "INV-1"}
+
+    slow_client(monkeypatch, answer)
+    started = time.monotonic()
+    result = await claude_extractor.extract("INVOICE", "invoice", deadline=started + 0.3)
+    assert time.monotonic() - started < 1
+    assert result.data["invoice_number"] == "INV-1"
+    assert "did not finish in time" in "; ".join(result.review_notes)
+
+
+async def test_without_a_deadline_a_slow_answer_is_waited_for(monkeypatch):
+    async def answer(_payload):
+        await asyncio.sleep(0.2)
+        return {"extraction_confidence": 0.95, "invoice_number": "INV-1"}
+
+    slow_client(monkeypatch, answer)
+    result = await claude_extractor.extract("INVOICE", "invoice")
+    assert result.data["invoice_number"] == "INV-1"

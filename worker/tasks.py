@@ -30,6 +30,9 @@ TRANSIENT_ERRORS = (httpx.TimeoutException, ConnectionError, OSError)
 EXTRACTION_MAX_TRIES = 3
 # Kept free at the end of a job to send the last embedding request and store the record.
 SECONDS_TO_FINISH = 30
+# Extraction ends here, as a part of the job's time limit, so the record can still be stored. A job
+# that its limit stops stores nothing, and recover_stale_jobs runs it, and pays for it, again.
+EXTRACTION_SHARE = 0.8
 # A worker leaves a job in one of these states alone.
 FINISHED_STATUSES = (
     JobStatus.COMPLETED.value,
@@ -282,7 +285,14 @@ async def _process(
     if extracted.page_count > 5:
         await _emit_page_events(redis, job_id, extracted.text, extracted.page_count)
 
-    extraction_result = await extract(extracted.text, doc_type, schema_class, db=db)
+    started = time.monotonic() if start is None else start
+    extraction_result = await extract(
+        extracted.text,
+        doc_type,
+        schema_class,
+        db=db,
+        deadline=started + settings.job_timeout_seconds * EXTRACTION_SHARE,
+    )
 
     # Merge structured tables from ingestion into extraction result
     if extracted.tables:
@@ -350,7 +360,6 @@ async def _process(
     chunks = [stored_text[start:end] for start, end in spans]
     # A job cut off by its timeout is not marked failed: it is run, and paid for, again later.
     # So a wait for the rate limit has to end while there is time left.
-    started = time.monotonic() if start is None else start
     deadline = started + settings.job_timeout_seconds - SECONDS_TO_FINISH
     # Only the embedded text has the title. The rows keep the plain piece.
     title = title_for_index(stored_text)
