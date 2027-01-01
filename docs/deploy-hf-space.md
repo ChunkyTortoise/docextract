@@ -20,7 +20,7 @@ The page should show a replay score of 0.8622 and 474/482 values grounded.
 scripts/build_hf_space.sh /tmp/docextract-space
 ```
 
-This copies `space_app.py`, `LICENSE`, the scorer modules, `eval_dataset_72.json`, `baseline.json` and `autoresearch/golden_responses/` into a new folder, and writes a `requirements.txt` (Streamlit only) and a `README.md` with the Space front matter (`sdk: streamlit`, `app_file: space_app.py`). The folder is about 37 files and under 1 MB. It contains no client data beyond what is already committed to this repository.
+This copies `space_app.py`, `LICENSE`, the scorer modules and `app/text_match.py`, `eval_dataset_72.json`, `baseline.json` and `autoresearch/golden_responses/` into a new folder, and writes a `requirements.txt` (Streamlit only) and a `README.md` with the Space front matter (`sdk: streamlit`, `app_file: space_app.py`). The folder is about 39 files and under 1 MB. It contains no client data beyond what is already committed to this repository.
 
 ## 3. Create the Space and push
 

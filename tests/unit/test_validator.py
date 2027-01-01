@@ -82,6 +82,7 @@ class TestPurchaseOrderValidation:
             "order_date": "2025-01-01",
             "delivery_date": "2025-02-01",
             "line_items": [{"quantity": 5, "description": "Widget"}],
+            "total_amount": 50.0,
         }
         result = validate("purchase_order", data)
         assert result.is_valid

@@ -51,6 +51,17 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import Any
 
+from app.text_match import (
+    NUM_TOKEN_RE,
+    OCR_NUM_TOKEN_RE,
+    date_readings,
+    mk_date,
+    ocr_date_text,
+    ocr_digits,
+    parse_number,
+    value_as_date,
+)
+
 # Leaf field names whose values are normalized labels, not verbatim spans.
 NORMALIZED_FIELDS = frozenset(
     {
@@ -66,33 +77,6 @@ NORMALIZED_FIELDS = frozenset(
 
 MAX_TOKEN_MATCH_WORDS = 4
 
-_MONTHS = {
-    m: i
-    for i, names in enumerate(
-        [
-            ("jan", "january"),
-            ("feb", "february"),
-            ("mar", "march"),
-            ("apr", "april"),
-            ("may",),
-            ("jun", "june"),
-            ("jul", "july"),
-            ("aug", "august"),
-            ("sep", "sept", "september"),
-            ("oct", "october"),
-            ("nov", "november"),
-            ("dec", "december"),
-        ],
-        start=1,
-    )
-    for m in names
-}
-_MONTH_ALT = "|".join(sorted(_MONTHS, key=len, reverse=True))
-
-_NUM_TOKEN_RE = re.compile(r"(?<![\w])[-+]?\d[\d.,]*")
-_OCR_NUM_TOKEN_RE = re.compile(r"(?<![A-Za-z0-9])[0-9OoIl|][0-9OoIl|.,]*(?![A-Za-z])")
-_ISO_VALUE_RE = re.compile(r"^(\d{4})-(\d{2})-(\d{2})(?:[T ][\d:.]+Z?)?$")
-_DMY_VALUE_RE = re.compile(r"^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$")
 _WORD_RE = re.compile(r"[a-z0-9]+(?:['.\-][a-z0-9]+)*")
 
 _OCR_FOLD = str.maketrans({"0": "o", "1": "l", "|": "l", "i": "l", "3": "e", "4": "a", "5": "s"})
@@ -147,44 +131,6 @@ def _ocr_fold(s: str) -> str:
     return _norm_text(s).replace("rn", "m").translate(_OCR_FOLD)
 
 
-def _parse_number(tok: str) -> list[float]:
-    """Return every reading of a printed number (US and EU separators)."""
-    tok = tok.strip(".,")
-    if not tok or not re.search(r"\d", tok):
-        return []
-    seps = [c for c in tok if c in ",."]
-    if not seps:
-        styles = [("", ".")]
-    elif len(set(seps)) == 2:
-        # Both separators present: the last one is the decimal mark.
-        styles = [(",", ".")] if seps[-1] == "." else [(".", ",")]
-    elif re.fullmatch(r"[-+]?\d{1,3}([.,]\d{3})+", tok):
-        # "1,250" / "1.250": a thousands separator, or (single group) a decimal mark.
-        styles = [(seps[0], "#")] + ([("#", seps[0])] if len(seps) == 1 else [])
-    else:
-        # One kind of separator, not grouping thousands: it is the decimal mark.
-        styles = [("#", seps[0])]
-    readings: set[float] = set()
-    for thousands, decimal in styles:
-        t = tok.replace(thousands, "") if thousands else tok
-        t = t.replace(decimal, ".") if decimal != "." else t
-        try:
-            readings.add(float(t))
-        except ValueError:
-            continue
-    return sorted(readings)
-
-
-def _ocr_digits(tok: str) -> str:
-    return (
-        tok.replace("O", "0")
-        .replace("o", "0")
-        .replace("I", "1")
-        .replace("l", "1")
-        .replace("|", "1")
-    )
-
-
 class SourceIndex:
     """Pre-computed views of one source document."""
 
@@ -193,60 +139,19 @@ class SourceIndex:
         self.norm = _norm_text(source)
         self.folded = _ocr_fold(source)
         self.words = set(_WORD_RE.findall(self.norm))
-        self.numbers = {n for tok in _NUM_TOKEN_RE.findall(source) for n in _parse_number(tok)}
+        self.numbers = {n for tok in NUM_TOKEN_RE.findall(source) for n in parse_number(tok)}
         self.ocr_numbers = {
             n
-            for tok in _OCR_NUM_TOKEN_RE.findall(source)
+            for tok in OCR_NUM_TOKEN_RE.findall(source)
             if re.search(r"\d", tok)
-            for n in _parse_number(_ocr_digits(tok))
+            for n in parse_number(ocr_digits(tok))
         }
         self.dates = _source_dates(source)
-        ocr_src = re.sub(r"(?<=[\d/.\-])[Oo]|[Oo](?=[\d/.\-])", "0", source)
-        self.ocr_dates = _source_dates(ocr_src) - self.dates
-
-
-def _mk_date(y: int, m: int, d: int) -> date | None:
-    if y < 100:
-        y += 2000
-    try:
-        return date(y, m, d)
-    except ValueError:
-        return None
+        self.ocr_dates = _source_dates(ocr_date_text(source)) - self.dates
 
 
 def _source_dates(source: str) -> set[date]:
-    found: set[date] = set()
-    s = source.lower()
-    for y, m, d in re.findall(r"\b(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})\b", s):
-        if dt := _mk_date(int(y), int(m), int(d)):
-            found.add(dt)
-    for a, b, y in re.findall(r"\b(\d{1,2})[-/.](\d{1,2})[-/.](\d{4}|\d{2})\b", s):
-        a_i, b_i, y_i = int(a), int(b), int(y)
-        for m, d in ((a_i, b_i), (b_i, a_i)):  # month-first and day-first both accepted
-            if dt := _mk_date(y_i, m, d):
-                found.add(dt)
-    for mon, d, y in re.findall(
-        rf"\b({_MONTH_ALT})\.?\s+(\d{{1,2}})(?:st|nd|rd|th)?,?\s+(\d{{4}})\b", s
-    ):
-        if dt := _mk_date(int(y), _MONTHS[mon], int(d)):
-            found.add(dt)
-    for d, mon, y in re.findall(
-        rf"\b(\d{{1,2}})(?:st|nd|rd|th)?[\s\-]+({_MONTH_ALT})\.?,?[\s\-]+(\d{{4}})\b", s
-    ):
-        if dt := _mk_date(int(y), _MONTHS[mon], int(d)):
-            found.add(dt)
-    return found
-
-
-def _value_as_date(value: str) -> list[date]:
-    v = value.strip()
-    if m := _ISO_VALUE_RE.match(v):
-        dt = _mk_date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
-        return [dt] if dt else []
-    if m := _DMY_VALUE_RE.match(v):
-        a, b, y = int(m.group(1)), int(m.group(2)), int(m.group(3))
-        return [dt for dt in (_mk_date(y, b, a), _mk_date(y, a, b)) if dt]
-    return []
+    return {dt for y, m, d, _, _ in date_readings(source) if (dt := mk_date(int(y), m, d))}
 
 
 # ---------------------------------------------------------------------------
@@ -279,7 +184,7 @@ def _match_string(text: str, idx: SourceIndex, key: str = "") -> str | None:
         return "exact"
     if _ocr_fold(text) in idx.folded:
         return "ocr"
-    dates = _value_as_date(text)
+    dates = value_as_date(text)
     if dates:
         if any(d in idx.dates for d in dates):
             return "exact"
@@ -313,7 +218,7 @@ def check_claim(key: str, value: Any, idx: SourceIndex) -> tuple[str, bool | Non
             return "number", True, "ocr"
         return "number", False, None
     text = str(value)
-    kind = "date" if _value_as_date(text) else "string"
+    kind = "date" if value_as_date(text) else "string"
     match = _match_string(text, idx, key)
     return kind, match is not None, match
 

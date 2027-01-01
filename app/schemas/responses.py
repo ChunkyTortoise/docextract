@@ -51,7 +51,9 @@ class RecordItem(BaseModel):
     job_id: str
     document_id: str
     document_type: str
-    extracted_data: dict
+    extracted_data: dict  # with any corrections applied
+    corrected_data: dict | None = None  # the corrected fields only
+    original_data: dict | None = None  # the extraction before correction
     confidence_score: float
     needs_review: bool
     review_reason: str | None = None
@@ -66,6 +68,7 @@ def record_item_from_db(r: Any) -> RecordItem:
     """Build a RecordItem from a DB ExtractedRecord, extracting guardrail metadata."""
     from app.config import settings
     from app.services.pii_sanitizer import redact_pii
+    from app.services.record_data import current_data
 
     guardrails_data = (r.extracted_data or {}).get("_guardrails")
     if guardrails_data and settings.pii_redaction_enabled:
@@ -88,10 +91,14 @@ def record_item_from_db(r: Any) -> RecordItem:
             grounding_issues=ungrounded,
         )
 
-    extracted_data = r.extracted_data
+    extracted_data = current_data(r, redact=settings.pii_redaction_enabled)
+    corrected_data = original_data = None
+    if getattr(r, "corrected_data", None):
+        corrected_data, original_data = r.corrected_data, r.extracted_data
     review_reason = getattr(r, "review_reason", None)
     if settings.pii_redaction_enabled:
-        extracted_data = redact_pii(extracted_data)
+        corrected_data = redact_pii(corrected_data)
+        original_data = redact_pii(original_data)
         review_reason = redact_pii(review_reason) if review_reason else None
 
     return RecordItem(
@@ -100,6 +107,8 @@ def record_item_from_db(r: Any) -> RecordItem:
         document_id=str(r.document_id),
         document_type=r.document_type,
         extracted_data=extracted_data,
+        corrected_data=corrected_data,
+        original_data=original_data,
         confidence_score=r.confidence_score,
         needs_review=r.needs_review,
         review_reason=review_reason,

@@ -10,6 +10,7 @@ STAGE_LABELS = {
     "validating": "Validating extracted data...",
     "embedding": "Creating search index...",
     "completed": "Processing complete!",
+    "needs_review": "Processing complete, needs review",
     "failed": "Processing failed",
     "cancelled": "Cancelled",
 }
@@ -22,6 +23,7 @@ STATUS_PROGRESS = {
     "validating": 60,
     "embedding": 80,
     "completed": 100,
+    "needs_review": 100,
     "failed": -1,
     "cancelled": -1,
 }
@@ -52,7 +54,7 @@ def display_progress(job: dict) -> None:
     # Stage metrics
     col1, col2, col3 = st.columns(3)
     with col1:
-        st.metric("Status", status.title())
+        st.metric("Status", status.replace("_", " ").title())
     with col2:
         st.metric("Progress", f"{progress}%")
     with col3:

@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- **Agent search tells an outage apart from nothing found.** A model that is down, refuses or replies
+  with nothing gives `degraded` with reason `model_unavailable`, not the answer `{}`. A search that
+  errors and leaves no passages gives `search_unavailable`, not "nothing found". Passages already
+  retrieved are still shown when the model fails. Error text from a failed tool is no longer put in
+  the reasoning trace, and the Agent Trace page shows a degraded answer as a warning.
+
 ### Added
 
 - **Invoice and purchase order comparison.** `scripts/compare_invoice_po.py` lists price, quantity
@@ -58,6 +66,12 @@
 
 ### Fixed
 
+- **Corrected values are what the API returns.** The record list, record search, single record and
+  job record responses showed the value from before a review correction. `extracted_data` now has
+  the corrections applied, as the JSON export already did. The extraction as it was is in the new
+  `original_data` field, which is null for a record with no correction, and the list, search and job
+  record responses now carry `corrected_data` too. With PII redaction on, a correction is redacted
+  before it is read as a number, in the export as well.
 - **The document type chosen at upload is now used.** `document_type_override`, the type menu on the
   upload page and the MCP `doc_type_hint` were saved on the job, but the worker never read them and
   always classified the document itself. A chosen type now decides the schema and skips the
@@ -65,6 +79,14 @@
   type is refused with 422 and the list of valid names; before, it was accepted and ignored.
   Uploading a file that is already stored still returns its existing job, whatever type is chosen,
   unless `force=true` is set.
+- **Long documents are read up to 60,000 characters, not 8,000.** Six of the 15 invoices in the held-out
+  run were longer than 8,000 characters, and three lost their total that way. The longest had 23,865. A document
+  over 8,000 characters also gets room for a longer answer. Shorter documents send the same request as before,
+  and all 72 recorded requests still match. Not yet measured on a live model.
+- **An answer that reaches the output limit goes to review.** Before, it failed the whole job.
+- **An extraction that runs out of time goes to review.** Both passes, with their retries, end at 80% of
+  `job_timeout_seconds` (240 of 300 seconds). Before, the job was stopped by its limit, stored nothing,
+  and was run and paid for again.
 - **An invoice number that may come from another box goes to review.** The number is looked up in the
   document text. The record is flagged when no place that prints it has an invoice-number label, or
   when such a label stands next to a different number. On the 15 invoices of the live run, now used
@@ -192,6 +214,11 @@
   Instructor does not use, so the job failed. API errors still fail the job.
 - **The recorded run checks its answer key first.** It refuses to start while a perfect answer
   could score below 1.0.
+- **A record with a value the document does not print goes to review.** Header identifiers, dates
+  and money amounts are looked up in the text. A value that is found may still come from the wrong
+  box. An invoice with no number or total, a receipt or purchase order with no total, and an invoice
+  whose lines do not add up go to review too. Records stored earlier are not changed
+  ([replay and false alarms](docs/evidence/2026-12-29-review-routing/README.md)).
 
 ### Changed
 

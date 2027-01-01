@@ -16,6 +16,7 @@ from app.models.record import ExtractedRecord
 from app.schemas.requests import ReviewRequest
 from app.schemas.responses import PaginatedRecords, record_item_from_db
 from app.services.pii_sanitizer import redact_pii
+from app.services.record_data import current_data
 
 router = APIRouter(prefix="/records", tags=["records"])
 
@@ -218,28 +219,29 @@ async def get_record(
     record = result.scalar_one_or_none()
     if not record:
         raise HTTPException(404, "Record not found")
-    if settings.pii_redaction_enabled:
-        # Build a redacted copy; never mutate the ORM row or the response
-        # would get flushed back to the database.
-        return {
-            "id": str(record.id),
-            "job_id": str(record.job_id),
-            "document_id": str(record.document_id),
-            "document_type": record.document_type,
-            "extracted_data": redact_pii(record.extracted_data),
-            "raw_text": redact_pii(record.raw_text),
-            "confidence_score": record.confidence_score,
-            "validation_status": record.validation_status,
-            "needs_review": record.needs_review,
-            "review_reason": record.review_reason,
-            "reviewed_by": record.reviewed_by,
-            "reviewed_at": record.reviewed_at,
-            "corrected_data": redact_pii(record.corrected_data),
-            "reviewer_notes": redact_pii(record.reviewer_notes),
-            "created_at": record.created_at,
-            "updated_at": record.updated_at,
-        }
-    return record
+    redact = settings.pii_redaction_enabled
+    clean = redact_pii if redact else (lambda value: value)
+    # Build a copy; never mutate the ORM row or the response
+    # would get flushed back to the database.
+    return {
+        "id": str(record.id),
+        "job_id": str(record.job_id),
+        "document_id": str(record.document_id),
+        "document_type": record.document_type,
+        "extracted_data": current_data(record, redact=redact),
+        "original_data": clean(record.extracted_data) if record.corrected_data else None,
+        "raw_text": clean(record.raw_text),
+        "confidence_score": record.confidence_score,
+        "validation_status": record.validation_status,
+        "needs_review": record.needs_review,
+        "review_reason": clean(record.review_reason),
+        "reviewed_by": record.reviewed_by,
+        "reviewed_at": record.reviewed_at,
+        "corrected_data": clean(record.corrected_data),
+        "reviewer_notes": clean(record.reviewer_notes),
+        "created_at": record.created_at,
+        "updated_at": record.updated_at,
+    }
 
 
 @router.patch("/{record_id}/review", status_code=200)

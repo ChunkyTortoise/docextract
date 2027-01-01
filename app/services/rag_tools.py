@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import uuid
 from typing import TYPE_CHECKING
 
 from pydantic import BaseModel
@@ -93,6 +94,17 @@ class RagTools:
     ) -> None:
         self._db = db
         self._anthropic_client = anthropic_client
+        # Searches and lookups that errored. They return empty, so callers read this to
+        # tell an outage from nothing found.
+        self.failures = 0
+
+    def _note_failure(self, doc_ids: list[str] | None) -> None:
+        try:
+            for doc_id in doc_ids or []:
+                uuid.UUID(str(doc_id))
+        except ValueError:
+            return  # a malformed id sent by the model, not an outage
+        self.failures += 1
 
     # ------------------------------------------------------------------
     # Vector search
@@ -136,6 +148,7 @@ class RagTools:
             ]
         except Exception as exc:
             logger.warning("search_vectors failed: %s", exc)
+            self._note_failure(doc_ids)
             return []
 
     # ------------------------------------------------------------------
@@ -204,6 +217,7 @@ class RagTools:
             ]
         except Exception as exc:
             logger.warning("search_bm25 failed: %s", exc)
+            self._note_failure(doc_ids)
             return []
 
     # ------------------------------------------------------------------
@@ -266,6 +280,7 @@ class RagTools:
             ]
         except Exception as exc:
             logger.warning("search_graph failed: %s", exc)
+            self._note_failure(doc_ids)
             return []
 
     # ------------------------------------------------------------------
@@ -320,6 +335,7 @@ class RagTools:
             ]
         except Exception as exc:
             logger.warning("search_hybrid failed: %s", exc)
+            self._note_failure(doc_ids)
             return []
 
     # ------------------------------------------------------------------
@@ -339,14 +355,12 @@ class RagTools:
             logger.warning("lookup_metadata called without DB session")
             return {}
 
-        import uuid as uuid_mod
-
         from sqlalchemy import select
 
         from app.models.record import ExtractedRecord
 
         try:
-            uid = uuid_mod.UUID(doc_id)
+            uid = uuid.UUID(doc_id)
             result = await self._db.execute(
                 select(ExtractedRecord).where(ExtractedRecord.document_id == uid).limit(1)
             )
@@ -363,6 +377,7 @@ class RagTools:
             }
         except Exception as exc:
             logger.warning("lookup_metadata failed for doc_id=%s: %s", doc_id, exc)
+            self._note_failure([doc_id])
             return {}
 
     # ------------------------------------------------------------------

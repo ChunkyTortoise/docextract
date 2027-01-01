@@ -4,8 +4,8 @@ version: 1
 params:
   max_chunk_tokens: 4000
   overlap_chars: 200
-  extract_text_limit: 8000
-  correction_text_limit: 8000  # the correction pass always reads at least extract_text_limit
+  extract_text_limit: 60000  # caps what one long document can cost
+  correction_text_limit: 8000  # a longer text is read up to extract_text_limit in this pass too
   classify_text_limit: 2000
   extraction_confidence_threshold: 0.8
   classification_confidence_threshold: 0.6
