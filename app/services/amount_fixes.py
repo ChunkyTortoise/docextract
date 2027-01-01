@@ -28,11 +28,21 @@ def _beside(label: str) -> re.Pattern[str]:
 
 # "Net amount due in 30 days" is a payment term, not the label of an amount.
 _NET_DUE = _beside(
-    r"net (?:amount|amt) (?:due|payable)(?! (?:in|within|by|on|upon)\b| \d+ days?\b)"
+    r"net (?:amount|amt) (?:due|payable)"
+    r"(?!\W{0,5}(?:(?:in|within|by|on|upon|before|after|date)\b|\d+ days?\b))"
 )
 _REDUCTION = _beside(r"(?:commission|discount)")
 _TAX = re.compile(
-    r"\b(?:tax|vat|gst|hst)\b(?:\W{0,3}\d[\d.,]* ?%)?\W{0,20}(\d[\d.,]*)", re.IGNORECASE
+    r"\b(?:tax(?:es)?|vat|gst|hst|pst|qst|tva|iva|mwst|v\.a\.t|t\.v\.a|i\.v\.a)\b"
+    r"(?:\W{0,3}\d[\d.,]* ?%)?\W{0,20}(\d[\d.,]*)",
+    re.IGNORECASE,
+)
+# A reduction that depends on when the invoice is paid: the full amount is still the total.
+_IF_PAID_EARLY = re.compile(
+    r"\b(?:early|prompt)[ -]?pay|\b(?:cash|settlement) discount\b"
+    r"|\b(?:if|when|unless|once)(?: \w+){0,3}? (?:paid|payment|received)\b"
+    r"|\b\d{1,3},? net \d{1,3}\b",
+    re.IGNORECASE,
 )
 # Another sum to pay: tax or an old balance can come on top of the net amount.
 _OTHER_DUE = re.compile(r"(?<!net )\b(?:amount|amt|total|balance) (?:due|payable)\b", re.IGNORECASE)
@@ -76,6 +86,8 @@ def _net_and_gross_swapped(data: dict[str, Any], text: str) -> bool:
     if data.get("tax_amount") or round(net + discount - gross, 4) != 0:
         return False
     if _OTHER_DUE.search(text) or any(_printed(_TAX, text)):
+        return False
+    if _IF_PAID_EARLY.search(text):
         return False
     # The difference has to be printed as a reduction: tax or freight would be added to the net.
     if discount not in _printed(_REDUCTION, text):

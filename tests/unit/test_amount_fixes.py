@@ -140,6 +140,41 @@ def test_invoice_text_that_does_not_prove_the_swap_changes_nothing(text):
     assert unchanged("invoice", SWAPPED, text)
 
 
+@pytest.mark.parametrize(
+    "line",
+    [
+        "Early payment discount applied",
+        "Prompt-payment discount",
+        "Cash discount",
+        "Net Amount Due $986.00 if paid by 01/10",
+        "Commission is lost unless paid within 30 days",
+        "Discount valid when payment is received before 01/10",
+        "Terms 2% 10, net 30",
+        "Terms 2/10 net 30",
+    ],
+)
+def test_a_discount_that_depends_on_the_payment_date_proves_nothing(line):
+    assert unchanged("invoice", SWAPPED, f"{NET_TEXT}\n{line}")
+
+
+@pytest.mark.parametrize(
+    "term",
+    [": 30 days", " - 30 days", " (in 30 days)", ": within 30 days", " date 02/02", " before 02/02"],
+)
+def test_a_payment_term_is_not_the_label_of_an_amount(term):
+    text = f"Subtotal $986.00\nNet Amount Due{term}\nDiscount $174.00\nTotal $1,160.00"
+    assert unchanged("invoice", SWAPPED, text)
+
+
+@pytest.mark.parametrize(
+    "line",
+    ["Taxes $38.49", "T.V.A. 20% 38.49", "TVA 38.49", "IVA 21% 38.49", "MwSt. 19% 38.49",
+     "PST $38.49", "QST $38.49", "V.A.T. $38.49"],
+)
+def test_other_words_for_tax_stop_the_exchange(line):
+    assert unchanged("invoice", SWAPPED, f"{NET_TEXT}\n{line}")
+
+
 # --- Receipts: 40.000 read as 40 ---
 
 
@@ -237,7 +272,7 @@ def test_other_document_types_stay(doc_type):
 
 
 def test_a_long_text_is_searched_quickly():
-    for text in ("1" * 200_000, "1." * 100_000, "1 " * 100_000, "net amount due " * 15_000):
+    for text in ("1" * 200_000, "1." * 100_000, "1 " * 100_000, "net amount due " * 15_000, "if paid " * 25_000):
         assert unchanged("invoice", SWAPPED, text)
         assert unchanged("receipt", SMALL, text)
 
