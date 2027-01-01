@@ -20,6 +20,7 @@ from app.config import settings
 from app.schemas.citations import CitationGrounding, ExtractionCitation
 from app.schemas.document_types import DOCUMENT_TYPE_MAP
 from app.services import injection_guard
+from app.services.amount_fixes import correct_amounts
 from app.services.llm_response import request_kwargs, text_of, tool_instruction
 from app.services.prompt_config import config as prompt_config
 from app.services.response_validator import validation_messages
@@ -51,6 +52,8 @@ class ExtractionResult:
     review_notes: list[str] = field(default_factory=list)
     # The ones among them that say part of the document was not read.
     cut_notes: list[str] = field(default_factory=list)
+    # The ones among them that say an amount was changed after the model's answer.
+    amount_notes: list[str] = field(default_factory=list)
 
     def require_valid(self) -> ExtractionResult:
         """Return self, or raise when the data does not fit the schema.
@@ -393,6 +396,11 @@ async def extract(
         schema_valid = final.schema_valid
         validation_errors = final.validation_errors
 
+    amount_notes: list[str] = []
+    if schema_valid:
+        extracted, amount_notes = correct_amounts(doc_type, extracted, text)
+        review_notes.extend(amount_notes)
+
     grounding: CitationGrounding | None = None
     if citations:
         grounding = await _ground_with_citations(
@@ -415,6 +423,7 @@ async def extract(
         reflection_applied=reflection_applied,
         review_notes=review_notes,
         cut_notes=cut_notes,
+        amount_notes=amount_notes,
     )
 
 
