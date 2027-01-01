@@ -58,7 +58,7 @@ Open a private GitHub Security Advisory at [github.com/ChunkyTortoise/docextract
 - `DELETE /api/v1/documents/{document_id}` removes the document, its jobs, extracted records, embeddings, validation errors, corrections and feedback, then the stored file (kept if another document uses it). It returns 409 while the document is being processed. If removing the file raises an error, its path is logged. A delete leaves these behind:
   - audit log rows (a reviewed record's entries include the corrected values) and quality scores
   - `llm_traces.error_message`, the job result kept in Redis (one hour by default) and application logs. Error text in any of these can hold a piece of document text.
-  - the graph store file, when `graph_retrieval_enabled` is on (search no longer returns the text)
+  - entries in a graph store file that the API cannot reach. A delete removes the records from the file at `graph_store_path` as the API sees it, so the API and the worker must share that file (the provided `docker-compose.yml` does not share `data/`). If the file cannot be cleaned, the delete returns 503 and removes nothing. Entries of documents deleted before this cleanup existed stay in the file.
   - database backups and external traces
 
 ## Known limitations (internal audit, 2026-09-23)

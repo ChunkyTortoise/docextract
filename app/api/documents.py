@@ -312,8 +312,8 @@ async def batch_upload(
     return {"job_ids": job_ids, "duplicates": duplicates, "errors": errors, "deferred": deferred}
 
 
-async def _delete_document_rows(db: AsyncSession, document_id: str) -> None:
-    """Delete the rows that belong to a document. The caller commits.
+async def _delete_document_rows(db: AsyncSession, document_id: str) -> list[str]:
+    """Delete the rows that belong to a document and return its record ids. The caller commits.
 
     Deleting jobs and records cascades to content_embeddings and validation_errors.
     corrections and feedback name their record without a foreign key, so they are
@@ -357,6 +357,24 @@ async def _delete_document_rows(db: AsyncSession, document_id: str) -> None:
     await db.execute(delete(ExtractedRecord).where(ExtractedRecord.id.in_(record_ids)))
     await db.execute(delete(ExtractionJob).where(ExtractionJob.id.in_(job_ids)))
     await db.execute(delete(Document).where(Document.id == document_id))
+    return [str(record_id) for record_id in record_ids]
+
+
+async def _delete_graph_entries(db: AsyncSession, document_id: str, record_ids: list[str]) -> None:
+    """Take the records out of the graph store, or roll the delete back and answer 503.
+
+    Runs whatever graph_retrieval_enabled says: a file from when it was on still holds text.
+    """
+    from app.services.graph_rag.store import remove_documents
+
+    try:
+        await run_in_threadpool(remove_documents, record_ids)
+    except Exception as exc:
+        logger.error("Graph cleanup failed, document %s not deleted: %r", document_id, exc)
+        await db.rollback()
+        raise HTTPException(
+            503, "Could not remove the document from the search graph. Nothing was deleted."
+        ) from exc
 
 
 async def _delete_unshared_file(db: AsyncSession, storage: StorageBackend, key: str) -> None:
@@ -380,7 +398,8 @@ async def delete_document(
     """Delete a document, its jobs and records, then its stored file.
 
     The file is kept if another document uses it. Returns 409 while a worker is
-    processing the document. SECURITY.md lists what a delete leaves behind.
+    processing the document, and 503 if the graph store cannot be cleaned.
+    SECURITY.md lists what a delete leaves behind.
     """
     try:
         # Canonical text, the form ids are compared in elsewhere in the API.
@@ -399,7 +418,9 @@ async def delete_document(
         raise HTTPException(404, "Document not found")
     stored_path = doc.stored_path
 
-    await _delete_document_rows(db, doc_id)
+    record_ids = await _delete_document_rows(db, doc_id)
+    # Before the commit, so that a failure leaves the document there to delete again
+    await _delete_graph_entries(db, doc_id, record_ids)
     await db.commit()
 
     await _delete_unshared_file(db, storage, stored_path)
