@@ -26,7 +26,7 @@ OUTPUT_DIM = 768
 MAX_CHARS = 2200
 # Texts in one request. The live API accepted 100 on 2026-12-28, about 200,000 characters.
 MAX_BATCH = 100
-# Longest wait for the rate limit, for all the requests of one document together. A per-minute
+# Longest wait before sending again, for all the requests of one document together. A per-minute
 # quota is free again within 60 seconds. The worker also passes the time its job must be done.
 MAX_WAIT_SECONDS = 90.0
 
@@ -51,9 +51,14 @@ def _get_client() -> genai.Client:
     return genai.Client(api_key=settings.gemini_api_key.get_secret_value())
 
 
-def _rate_limit_delay(error: Exception, attempt: int) -> float | None:
-    """Seconds until the request may be sent again. None when waiting will not help."""
-    if getattr(error, "code", None) != 429:
+def _retry_delay(error: Exception, attempt: int) -> float | None:
+    """Seconds until the request may be sent again. None when waiting will not help.
+
+    A rate limit (429) and a server error (5xx) pass with time. Anything else, and an error
+    without a status code, does not.
+    """
+    code = getattr(error, "code", None)
+    if not isinstance(code, int) or not (code == 429 or 500 <= code < 600):
         return None
     text = str(error)  # the SDK puts the whole response body in it
     if re.search(r"per_?\s?day", text, re.IGNORECASE):
@@ -68,9 +73,9 @@ def _rate_limit_delay(error: Exception, attempt: int) -> float | None:
 async def _embed_content(
     contents: list, db: AsyncSession | None, max_wait: float, deadline: float | None = None
 ) -> tuple[list[list[float]], float]:
-    """Send one request. Wait and send it again while the rate limit refuses it.
+    """Send one request. Wait and send it again after a rate limit or a server error.
 
-    Returns the vectors and the seconds waited. Raises the refusal when the next wait would
+    Returns the vectors and the seconds waited. Raises the error when the next wait would
     take the total past *max_wait*, or end after *deadline* (a time.monotonic() value).
     """
     from app.services.llm_tracer import trace_llm_call
@@ -90,12 +95,16 @@ async def _embed_content(
                 )
             return [list(e.values) for e in result.embeddings], waited
         except Exception as error:
-            delay = _rate_limit_delay(error, attempt)
+            delay = _retry_delay(error, attempt)
             if delay is None or waited + delay > max_wait:
                 raise
             if deadline is not None and time.monotonic() + delay > deadline:
                 raise
-            logger.warning("Embedding rate limit reached, trying again in %.0f s", delay)
+            logger.warning(
+                "Embedding request failed with %s, trying again in %.0f s",
+                getattr(error, "code", None),
+                delay,
+            )
         await asyncio.sleep(delay)
         waited += delay
         attempt += 1
@@ -120,7 +129,7 @@ async def embed_batch(
 
     The texts are sent as they are. Pieces of a document go through format_piece first.
 
-    Waits up to MAX_WAIT_SECONDS in all when the rate limit refuses a request: the caller has
+    Waits up to MAX_WAIT_SECONDS in all after a rate limit or a server error: the caller has
     already paid for the extraction, and starting the job again would pay for it again. No wait
     ends after *deadline*, a time.monotonic() value.
 

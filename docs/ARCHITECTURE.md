@@ -169,7 +169,7 @@ characters of results, up from about 2,000.
 | Haiku unavailable | Circuit breaker opens | Failover to Sonnet for classification | Cost increases ~3x for classification |
 | Redis down | Connection error on queue/rate-limit | API returns 503; queued jobs survive only if Redis persistence is enabled (not set in `docker-compose.yml`) | No new jobs accepted; existing jobs resume on recovery |
 | PostgreSQL down | Connection pool exhaustion | API returns 503; worker retries with backoff | Full outage until DB recovery |
-| Gemini embedding down | API error on embed call | The `embed_batch` call in `worker/tasks.py` is not caught, so the job fails at the embed step, also when only the second request of a long document fails; errors classed as transient are retried (max 3 tries) | Document is not stored unless a retry succeeds |
+| Gemini embedding down | API error on embed call | The `embed_batch` call in `worker/tasks.py` is not caught, so the job fails at the embed step, also when only the second request of a long document fails. A 429 (other than a daily quota) or 5xx answer is first sent again by the embedder, without a second extraction, for at most 90 s of waiting per document; errors classed as transient by the worker are retried as a whole job (max 3 tries) | Document is not stored unless a retry succeeds |
 | Webhook target down | HTTP 4xx/5xx or timeout | 4-attempt exponential backoff; dead letter after exhaustion | Downstream notified late; SSE still works |
 | Storage backend down | I/O error on file write | Job fails; retryable via ARQ retry policy | Upload fails; client retries |
 
