@@ -336,3 +336,19 @@ def test_the_publish_command_checks_the_run_against_the_document_list(
     monkeypatch.setattr(runner, "load_key", lambda: key)
     assert runner.main(["publish"]) == 0
     assert "PARTIAL run: 1 of 3 documents finished" in capsys.readouterr().out
+
+
+def test_the_second_run_has_its_own_folders_and_a_lower_cap(case, tmp_path, monkeypatch):
+    for name in runner.SECOND:
+        monkeypatch.setattr(runner, name, getattr(runner, name))
+    first = {name: getattr(runner, name) for name in runner.SECOND}
+    monkeypatch.setattr(runner, "load_key", lambda: case[1])
+    monkeypatch.setattr(runner, "score", lambda out, key: {"out": str(out)})
+    assert runner.main(["score"]) == 0
+    assert {name: getattr(runner, name) for name in first} == first
+    assert runner.main(["score", "--second"]) == 0
+    assert all(getattr(runner, name) != first[name] for name in first)
+    with pytest.raises(ValueError, match="at most 3"):
+        run(case[0], tmp_path / "over", Fake(case[1]), max_usd=Decimal("3.01"))
+    monkeypatch.setattr(runner, "APPROVED_MAX_USD", Decimal("0.01"))
+    assert run(case[0], tmp_path / "run", Fake(case[1])) == 3  # the default is the cap in force

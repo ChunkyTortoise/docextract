@@ -1,0 +1,64 @@
+{
+ "call": 11,
+ "case_id": "vrdu-5d8e8c4f-86fb-51d0-c6f1-adee002055d8",
+ "sent_at": "2027-01-01T06:07:41.770335+00:00",
+ "request_body": {
+  "max_tokens": 256,
+  "messages": [
+   {
+    "role": "user",
+    "content": "Analyze this document and classify it into one of these types:\n- invoice: A bill from a vendor requesting payment\n- purchase_order: A buyer's order requesting goods/services\n- receipt: Proof of purchase/payment\n- bank_statement: Bank account transaction history\n- identity_document: Passport, driver's license, national ID\n- medical_record: Patient health record, visit notes, prescriptions\n- unknown: Cannot determine type\n\nDocument text (first 2000 chars):\n1\nPage\n\nAdvertiser\nProduct\nEstimate #\n8359\n544/580/8359/GREENFIELD 4 SENATE\n\nFlight Dates\n\nOrder #\n1400690\n\n05/25/20 - 06/01/20\n\nTheresa Greenfield for IA Senate-D\n\nGreer Margolis Mitchell Burns\n\nProperty\n\nSales Region\nSales Office\nAccount Executive\n\nHRP Philadelphia\nNational\n\nPhiladelphia HRP/PHL\n\nBilling Calendar\nBilling Type\n\nBroadcast\nCash\n\n3050 K St NW Ste 100\nWashington, DC  20007\n\nBilling Address:\n\nKMEG\n100 Gold Circle Dr\nDakota Dunes, SD  57049\nMain:   (712) 277-3554\nBilling: (712) 277-3554\n\nKMEG\n\nInvoice #\nInvoice Date\nInvoice Month\nJune 2020\n06/07/20\n1400690-2\n\nInvoice Period\n06/01/20 - 06/07/20\n\nREMIT TO Sinclair Broadcast Group Inc\nc/o KMEG\nPO Box 206270\nDallas, TX  75320-6270\n\nSend Payment To:\n\nKMEG\n\nINVOICE\n\nAlt Order #\n09828649\n\n2\nof\n\nSpecial Handling\n\nAttention: Accounts Payable\nAgency Code\nAdvertiser Code\n544\n9912856\n\nProduct 1\n580\n\nAgency Ref\nAdvertiser Ref\n\n9842\n9346000\n\nDeal #\n\nProduct 2\n\nLine Start Date \nEnd Date \nDescription\nStart/End Time\nMTWTFSS\nWeek\nRate \nType\nLength\n\nSpots/\n\n1 05/26/20\n06/01/20\nSiouxland News Sunrise 5a-6a\nMTWTF--\n:30\n5\n$20.00\nNM\n\nStart Date \nEnd Date\nMTWTFSS\nSpots/Week\nRate\nWeeks: \n\n05/26/20\n06/01/20\nMTWTF--\n5\n$20.00\n\nLength\nRate\nAir Date\nAir Time\nDay\nAd-ID\nSpots: #\nCh\nDescription\nStart/End Time\nType\n\nSiouxland News Sunrise\n5a-6a\n:30\n$20.00\nNM\n06/01/20\n5:10 AM\n20TGIA0001TH\nM\n2\nKMEG\n\n2 05/26/20\n06/01/20\nSiouxland News Sunrise 6a-7a\nMTWTF--\n:30\n5\n$20.00\nNM\n\nStart Date \nEnd Date\nMTWTFSS\nSpots/Week\nRate\nWeeks: \n\n05/26/20\n06/01/20\nMTWTF--\n5\n$20.00\n\nLength\nRate\nAir Date\nAir Time\nDay\nAd-ID\nSpots: #\nCh\nDescription\nStart/End Time\nType\n\nSiouxland News Sunrise\n6a-7a\n:30\n$20.00\nNM\n06/01/20\n6:54 AM\n20TGIA0003TH\nM\n1\nKMEG\n\n3 05/26/20\n06/01/20\nCBS This Morning\n7a-9a\nMTWTF--\n:30\n5\n$20.00\nNM\n\nStart Date \nEnd Date\nMTWTFSS\nSpots/Week\nRate\nWeeks: \n\n05/26/20\n06/01/20\nMTWTF--\n5\n$20.00\n\nLength\nRate\nAir Date\nAir Time\nDay\nAd-ID\nSpots: #\nCh\nDescription\nStart/End Time\nType\n\nCBS This Morning\n7a-9a\n:30\n$20.00\nNM\n06/01/20\n8:57 AM\n20TGIA0001TH\nM\n3\nKMEG\n\n\n\nRespond with JSON matching the schema.\n"
+   }
+  ],
+  "model": "claude-haiku-4-5-20251001",
+  "tool_choice": {
+   "type": "tool",
+   "name": "classify_document"
+  },
+  "tools": [
+   {
+    "name": "classify_document",
+    "description": "Classify a document into one of the supported types",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "document_type": {
+       "type": "string",
+       "enum": [
+        "invoice",
+        "purchase_order",
+        "receipt",
+        "bank_statement",
+        "identity_document",
+        "medical_record",
+        "unknown"
+       ],
+       "description": "The type of document"
+      },
+      "confidence": {
+       "type": "number",
+       "minimum": 0.0,
+       "maximum": 1.0,
+       "description": "Confidence score 0-1"
+      },
+      "reasoning": {
+       "type": "string",
+       "description": "Brief reasoning for the classification"
+      }
+     },
+     "required": [
+      "document_type",
+      "confidence",
+      "reasoning"
+     ]
+    }
+   }
+  ]
+ },
+ "counted_usd": "0.002697",
+ "measured_usd": "0.002697",
+ "status": 200,
+ "request_id": "req_011CibCLeEq5rJDgDTTFP1qN",
+ "response_body": "{\"model\":\"claude-haiku-4-5-20251001\",\"id\":\"msg_011CibCLehMzvBKZ73ZGXoa7\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01VvK82Pf5Z9pf2QoEwa2WZb\",\"name\":\"classify_document\",\"input\":{\"document_type\":\"invoice\",\"confidence\":0.95,\"reasoning\":\"This document is clearly an invoice from a broadcast media company (KMEG/Sinclair Broadcast Group). It contains key invoice elements: Invoice #, Invoice Date (06/07/20), Invoice Period (06/01/20 - 06/07/20), \\\"REMIT TO\\\" payment instructions, billing address, line items with rates and quantities (advertising spots), and is addressed to accounts payable for payment. This is a bill from a vendor (broadcast station) requesting payment for advertising services rendered.\"},\"caller\":{\"type\":\"direct\"}}],\"container\":null,\"stop_reason\":\"tool_use\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":1812,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":177,\"service_tier\":\"standard\",\"inference_geo\":\"not_available\",\"speed\":\"standard\"},\"diagnostics\":null}",
+ "received_at": "2027-01-01T06:07:43.958690+00:00"
+}

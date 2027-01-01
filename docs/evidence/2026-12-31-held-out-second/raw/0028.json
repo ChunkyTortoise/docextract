@@ -1,0 +1,64 @@
+{
+ "call": 28,
+ "case_id": "vrdu-9736d40e-73d7-121f-db69-3cdab0bba2ae",
+ "sent_at": "2027-01-01T06:12:16.504584+00:00",
+ "request_body": {
+  "max_tokens": 256,
+  "messages": [
+   {
+    "role": "user",
+    "content": "Analyze this document and classify it into one of these types:\n- invoice: A bill from a vendor requesting payment\n- purchase_order: A buyer's order requesting goods/services\n- receipt: Proof of purchase/payment\n- bank_statement: Bank account transaction history\n- identity_document: Passport, driver's license, national ID\n- medical_record: Patient health record, visit notes, prescriptions\n- unknown: Cannot determine type\n\nDocument text (first 2000 chars):\nREMIT TO Sinclair Broadcast Group Inc\nc/o WVAH\nPO Box 206270\nDallas, TX 75320-6270\n\nFP1 Strategies LLC\n3001 WASHINGTON BLVD 7TH FL\nARLINGTON, VA 22201-2247\n\nOFFICIAL BILLING INVOICE\n\nBuyer\nSalesperson\n\nProduct\nBrand\nAcct Types\nNational/Political Candidate Agency BRD\n\nComments\n\n263/ECR26836204\n\nInvoice\nInv Date\n\nTerms\n\nContract\n\nBill Type\nPeriod\n\n3/29/2020\nCIA\n\nWeekly/Irregular\n\nNo/Normal\nPackage\n\nGen. Date\n3/31/2020   8:02:37AM\n\nPOLITICAL CANDIDATE (ns) (1186)\n\nRyan,Gracy,\n\n12/12/263 (1359296)\n\nAgM\n\nLength\n\nCharleston WV (WVAH)\n\nA35+\nDemo\nRevision\n\nAir Time\nSchedule Days to Run\nScheduled\nType\nLine\nCopy/ISCI\nAmount\nRemarks\nProgram\n\n3/23/2020 - 3/29/2020\n\nCO-OP/Order Type\n\nAdvertiser\nAgency\nJim Justice for West Virginia Gove(133949)\nFP1 Strategies LLC (19867)\n7325760\n\n4294974\n\nCandidate           \ngarrett wellens\n\nEst/External #\n\nMillennium/DC, Washington DC (1108)\nph: (202) 955-5342 ,  fx: (202) 955-5348x\n\nSpecial Handling\nNone\n\n$35.00\nNews-Fox 11s Eyewitness News \nThis Morning\n\n00:30\n03/25/20  7:20AM (We)\nDay,W-1\n 7:00:00AM- 7:30:00AM\nNews\n1.0\nJJWVG0323H\n\n$35.00\nNews-Fox 11s Eyewitness News \nThis Morning\n\n00:30\n03/26/20  7:09AM (Th)\nDay,Th-2\n 7:00:00AM- 7:30:00AM\nNews\n2.0\nJJWVG0323H\n\n$35.00\nNews-Fox 11s Eyewitness News \nThis Morning\n\n00:30\n03/26/20  7:25AM (Th)\nDay,Th-2\n 7:00:00AM- 7:30:00AM\nNews\n2.0\nJJWVG0323H\n\n$35.00\nNews-Fox 11s Eyewitness News \nThis Morning\n\n00:30\n03/27/20  7:09AM (Fr)\nDay,F-2\n 7:00:00AM- 7:30:00AM\nNews\n3.0\nJJWVG0323H\n\n$35.00\nNews-Fox 11s Eyewitness News \nThis Morning\n\n00:30\n03/27/20  7:29AM (Fr)\nDay,F-2\n 7:00:00AM- 7:30:00AM\nNews\n3.0\nJJWVG0323H\n\n$35.00\nNews-Fox 11s Eyewitness News \nThis Morning\n\n00:30\n03/25/20  7:48AM (We)\nDay,W-1\n 7:30:00AM- 8:00:00AM\nNews\n6.0\nJJWVG0323H\n\n$35.00\nNews-Fox 11s Eyewitness News \nThis Morning\n\n00:30\n03/26/20  7:46AM (Th)\nDay,Th-1\n 7:30:00AM- 8:00:00AM\nNews\n7.0\nJJWVG0323H\n\n$35.00\nNews-Fox 11s Eyewitness News \nThis Morning\n\n00:30\n03/27/20  7:58AM (Fr)\nDay,F-1\n 7:30:00AM- 8:00:00AM\nNews\n8.0\nJJWVG0323H\n\n$200.00\nNews-Te\n\nRespond with JSON matching the schema.\n"
+   }
+  ],
+  "model": "claude-haiku-4-5-20251001",
+  "tool_choice": {
+   "type": "tool",
+   "name": "classify_document"
+  },
+  "tools": [
+   {
+    "name": "classify_document",
+    "description": "Classify a document into one of the supported types",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "document_type": {
+       "type": "string",
+       "enum": [
+        "invoice",
+        "purchase_order",
+        "receipt",
+        "bank_statement",
+        "identity_document",
+        "medical_record",
+        "unknown"
+       ],
+       "description": "The type of document"
+      },
+      "confidence": {
+       "type": "number",
+       "minimum": 0.0,
+       "maximum": 1.0,
+       "description": "Confidence score 0-1"
+      },
+      "reasoning": {
+       "type": "string",
+       "description": "Brief reasoning for the classification"
+      }
+     },
+     "required": [
+      "document_type",
+      "confidence",
+      "reasoning"
+     ]
+    }
+   }
+  ]
+ },
+ "counted_usd": "0.002791",
+ "measured_usd": "0.002791",
+ "status": 200,
+ "request_id": "req_011CibCgtpytRisYjSpKx3md",
+ "response_body": "{\"model\":\"claude-haiku-4-5-20251001\",\"id\":\"msg_011CibCgu4NPBqiRJqJhZV7o\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01A76dR6RKRCH6EuqgzxHScD\",\"name\":\"classify_document\",\"input\":{\"document_type\":\"invoice\",\"confidence\":0.95,\"reasoning\":\"This document is clearly labeled as \\\"OFFICIAL BILLING INVOICE\\\" with a remit address from Sinclair Broadcast Group Inc to FP1 Strategies LLC. It contains typical invoice elements including: invoice number (263/ECR26836204), invoice date (3/29/2020), itemized services (TV air time for political candidate advertising), individual line items with amounts ($35.00 each), and is requesting payment for broadcast services rendered. This is a vendor billing document requesting payment for advertising/media services.\"},\"caller\":{\"type\":\"direct\"}}],\"container\":null,\"stop_reason\":\"tool_use\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":1891,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":180,\"service_tier\":\"standard\",\"inference_geo\":\"not_available\",\"speed\":\"standard\"},\"diagnostics\":null}",
+ "received_at": "2027-01-01T06:12:18.739941+00:00"
+}

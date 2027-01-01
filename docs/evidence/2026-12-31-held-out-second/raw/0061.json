@@ -1,0 +1,64 @@
+{
+ "call": 61,
+ "case_id": "cord-v2-test-096",
+ "sent_at": "2027-01-01T06:16:23.520172+00:00",
+ "request_body": {
+  "max_tokens": 256,
+  "messages": [
+   {
+    "role": "user",
+    "content": "Analyze this document and classify it into one of these types:\n- invoice: A bill from a vendor requesting payment\n- purchase_order: A buyer's order requesting goods/services\n- receipt: Proof of purchase/payment\n- bank_statement: Bank account transaction history\n- identity_document: Passport, driver's license, national ID\n- medical_record: Patient health record, visit notes, prescriptions\n- unknown: Cannot determine type\n\nDocument text (first 2000 chars):\ni |\n|\n1 “Tidak BBQ Chicken Pedas we: 4 |\nih rae fe (| \\\\)|.1)\nAt)\nMATT ran MAMTUAMLATTY | ik I\nPay v4\n\nRespond with JSON matching the schema.\n"
+   }
+  ],
+  "model": "claude-haiku-4-5-20251001",
+  "tool_choice": {
+   "type": "tool",
+   "name": "classify_document"
+  },
+  "tools": [
+   {
+    "name": "classify_document",
+    "description": "Classify a document into one of the supported types",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "document_type": {
+       "type": "string",
+       "enum": [
+        "invoice",
+        "purchase_order",
+        "receipt",
+        "bank_statement",
+        "identity_document",
+        "medical_record",
+        "unknown"
+       ],
+       "description": "The type of document"
+      },
+      "confidence": {
+       "type": "number",
+       "minimum": 0.0,
+       "maximum": 1.0,
+       "description": "Confidence score 0-1"
+      },
+      "reasoning": {
+       "type": "string",
+       "description": "Brief reasoning for the classification"
+      }
+     },
+     "required": [
+      "document_type",
+      "confidence",
+      "reasoning"
+     ]
+    }
+   }
+  ]
+ },
+ "counted_usd": "0.001775",
+ "measured_usd": "0.001775",
+ "status": 200,
+ "request_id": "req_011CibD16uWZQNzNvLQHRea4",
+ "response_body": "{\"model\":\"claude-haiku-4-5-20251001\",\"id\":\"msg_011CibD17EMqo18XkLXBtwst\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01UxnKxXEwzs3DA96umaAi1X\",\"name\":\"classify_document\",\"input\":{\"document_type\":\"unknown\",\"confidence\":0.85,\"reasoning\":\"The document text is highly corrupted and illegible, containing only fragmented characters, OCR errors, and incomplete text. While there is a mention of \\\"BBQ Chicken Pedas\\\" which suggests a food/restaurant context, and \\\"Pay\\\" which could indicate a payment document, the text quality is too poor to reliably classify it as an invoice, receipt, or any other specific document type. The corruption makes it impossible to identify standard document features needed for accurate classification.\"},\"caller\":{\"type\":\"direct\"}}],\"container\":null,\"stop_reason\":\"tool_use\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":940,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":167,\"service_tier\":\"standard\",\"inference_geo\":\"not_available\",\"speed\":\"standard\"},\"diagnostics\":null}",
+ "received_at": "2027-01-01T06:16:25.416123+00:00"
+}

@@ -12,6 +12,9 @@ The rule was written before any document was opened and before any model call:
    After the plan is pushed nothing is skipped or replaced.
 
     python evals/held_out_live/select_documents.py
+    python evals/held_out_live/select_documents.py --second
+
+--second takes the next PER_SET of each set in the same order, for evals/held_out_second.
 """
 
 from __future__ import annotations
@@ -20,6 +23,7 @@ import gzip
 import hashlib
 import json
 import re
+import sys
 import urllib.request
 from pathlib import Path
 from typing import Any
@@ -28,6 +32,7 @@ HERE = Path(__file__).resolve().parent
 DATA = HERE / "data"
 SALT = "docextract-held-out-2026-12-29:"
 PER_SET = 15
+START = 0
 INVOICE_LABEL = re.compile(r"\binvoice\s*(#|no\b|num\b|number\b|date\b)", re.IGNORECASE)
 SKIPPED: dict[str, str] = {}
 
@@ -67,7 +72,7 @@ def pick_vrdu() -> tuple[list[dict[str, Any]], int]:
         if INVOICE_LABEL.search(row["ocr"]["text"][start:end]):
             candidates["vrdu-" + row["filename"].removesuffix(".pdf")] = row
     picked = []
-    for doc_id in ordered(list(candidates))[:PER_SET]:
+    for doc_id in ordered(list(candidates))[START : START + PER_SET]:
         row = candidates[doc_id]
         path = DATA / "docs" / f"{doc_id}.pdf"
         if not path.exists():
@@ -94,7 +99,7 @@ def pick_cord() -> tuple[list[dict[str, Any]], int]:
     rows = pq.read_table(source).to_pylist()
     by_id = {f"cord-v2-test-{index:03d}": row for index, row in enumerate(rows)}
     picked = []
-    for doc_id in ordered(list(by_id))[:PER_SET]:
+    for doc_id in ordered(list(by_id))[START : START + PER_SET]:
         image = by_id[doc_id]["image"]["bytes"]
         suffix = "png" if image.startswith(b"\x89PNG") else "jpg"
         path = DATA / "docs" / f"{doc_id}.{suffix}"
@@ -113,6 +118,10 @@ def pick_cord() -> tuple[list[dict[str, Any]], int]:
 
 
 def main() -> None:
+    global HERE, DATA, START
+    if sys.argv[1:] == ["--second"]:
+        HERE = HERE.parent / "held_out_second"
+        DATA, START = HERE / "data", PER_SET
     for name in ("docs", "labels"):
         (DATA / name).mkdir(parents=True, exist_ok=True)
     vrdu, vrdu_candidates = pick_vrdu()
@@ -120,6 +129,7 @@ def main() -> None:
     manifest = {
         "salt": SALT,
         "per_set": PER_SET,
+        **({"start": START} if START else {}),
         "invoice_label": INVOICE_LABEL.pattern,
         "skipped": SKIPPED,
         "sources": {

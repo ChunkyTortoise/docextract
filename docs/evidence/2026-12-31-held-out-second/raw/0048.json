@@ -1,0 +1,64 @@
+{
+ "call": 48,
+ "case_id": "cord-v2-test-024",
+ "sent_at": "2027-01-01T06:14:55.042712+00:00",
+ "request_body": {
+  "max_tokens": 256,
+  "messages": [
+   {
+    "role": "user",
+    "content": "Analyze this document and classify it into one of these types:\n- invoice: A bill from a vendor requesting payment\n- purchase_order: A buyer's order requesting goods/services\n- receipt: Proof of purchase/payment\n- bank_statement: Bank account transaction history\n- identity_document: Passport, driver's license, national ID\n- medical_record: Patient health record, visit notes, prescriptions\n- unknown: Cannot determine type\n\nDocument text (first 2000 chars):\n+ ee aoe\n> “lee:\nS001-Corn Flakes Cookies\nRin 56.000 vi Re: 56. 000\n3003-Chskorete Cookies\nRp .42,000 ut Rr 62,000\n£002~-Plastic Bag Medium\nRp.O = xh Rp.0\nTotal Item: 3\nTotal, Rp.118.000\nDebet Card » 118,000\n\nRespond with JSON matching the schema.\n"
+   }
+  ],
+  "model": "claude-haiku-4-5-20251001",
+  "tool_choice": {
+   "type": "tool",
+   "name": "classify_document"
+  },
+  "tools": [
+   {
+    "name": "classify_document",
+    "description": "Classify a document into one of the supported types",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "document_type": {
+       "type": "string",
+       "enum": [
+        "invoice",
+        "purchase_order",
+        "receipt",
+        "bank_statement",
+        "identity_document",
+        "medical_record",
+        "unknown"
+       ],
+       "description": "The type of document"
+      },
+      "confidence": {
+       "type": "number",
+       "minimum": 0.0,
+       "maximum": 1.0,
+       "description": "Confidence score 0-1"
+      },
+      "reasoning": {
+       "type": "string",
+       "description": "Brief reasoning for the classification"
+      }
+     },
+     "required": [
+      "document_type",
+      "confidence",
+      "reasoning"
+     ]
+    }
+   }
+  ]
+ },
+ "counted_usd": "0.001763",
+ "measured_usd": "0.001763",
+ "status": 200,
+ "request_id": "req_011CibCtaaxXMayAXG8QH4vs",
+ "response_body": "{\"model\":\"claude-haiku-4-5-20251001\",\"id\":\"msg_011CibCtb3EieQWSSFUq817y\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_012Ewe3qhHGeYeY9ipJsjaGf\",\"name\":\"classify_document\",\"input\":{\"document_type\":\"receipt\",\"confidence\":0.85,\"reasoning\":\"This document shows itemized product purchases (Corn Flakes Cookies, Chocolate Cookies, Plastic Bag) with quantities and prices in Rp (Indonesian Rupiah), a total amount (Rp.118,000), and payment method (Debet Card). This is consistent with a receipt showing proof of purchase and payment, rather than a request for payment or order placement.\"},\"caller\":{\"type\":\"direct\"}}],\"container\":null,\"stop_reason\":\"tool_use\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":998,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":153,\"service_tier\":\"standard\",\"inference_geo\":\"not_available\",\"speed\":\"standard\"},\"diagnostics\":null}",
+ "received_at": "2027-01-01T06:14:56.837819+00:00"
+}

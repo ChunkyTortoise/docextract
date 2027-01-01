@@ -1,6 +1,7 @@
-"""One live accuracy run on 30 real documents the project had not used, under a hard spend cap.
+"""A live accuracy run on 30 real documents the project had not used, under a hard spend cap.
 
-Paid. Read evals/held_out_live/PLAN.md first. Each document goes through the real upload route and
+Paid. Read evals/held_out_live/PLAN.md first, or evals/held_out_second/PLAN.md for the second run,
+which every command below does with --second. Each document goes through the real upload route and
 worker function. The two-pass setting runs live. The one-pass setting is then run offline on the
 saved replies, so both are scored on the same model output and the second costs nothing.
 
@@ -70,6 +71,13 @@ APPROVED_MAX_USD = Decimal("5")  # everything included: first document, retries,
 WORK = HERE / "data" / "run"
 EVIDENCE = REPO / "docs" / "evidence" / "2026-12-29-held-out"
 BRANCH = "origin/eval/held-out-live"
+SECOND = {
+    "HERE": REPO / "evals" / "held_out_second",
+    "WORK": REPO / "evals" / "held_out_second" / "data" / "run",
+    "EVIDENCE": REPO / "docs" / "evidence" / "2026-12-31-held-out-second",
+    "BRANCH": "origin/eval/held-out-second",
+    "APPROVED_MAX_USD": Decimal("3"),
+}
 MIME = {".pdf": "application/pdf", ".png": "image/png", ".jpg": "image/jpeg"}
 # Dry-run assumptions, printed with the estimate.
 BYTES_PER_TOKEN = Decimal("3.5")
@@ -340,12 +348,13 @@ async def run_two_pass(
     docs: list[dict[str, Any]],
     work: Path,
     manifest: dict[str, Any],
-    max_usd: Decimal = APPROVED_MAX_USD,
+    max_usd: Decimal | None = None,
     limit: int | None = None,
     inner: httpx2.AsyncBaseTransport | None = None,
     announce: Callable[[str], None] = lambda doc_id: None,
 ) -> int:
     """Run documents not finished yet. 0: all asked for are done. 3: the guard stopped the run."""
+    max_usd = APPROVED_MAX_USD if max_usd is None else max_usd
     if not 0 < max_usd <= APPROVED_MAX_USD:
         raise ValueError(f"the cap must be above 0 and at most {APPROVED_MAX_USD}")
     raw = work / "raw"
@@ -531,8 +540,8 @@ def build_manifest() -> dict[str, Any]:
             ["git", "-C", str(REPO), *args], check=True, capture_output=True, text=True
         ).stdout.strip()
 
-    git("ls-files", "--error-unmatch", "scripts/held_out_live.py", "evals/held_out_live/PLAN.md")
-    git("ls-files", "--error-unmatch", "evals/held_out_live/answer_key.json")
+    git("ls-files", "--error-unmatch", "scripts/held_out_live.py", str(HERE / "PLAN.md"))
+    git("ls-files", "--error-unmatch", str(HERE / "answer_key.json"))
     if git("status", "--porcelain", "--untracked-files=no"):
         raise SystemExit("uncommitted changes: commit first, so the manifest names the real code")
     commit = git("rev-parse", "HEAD")
@@ -649,7 +658,10 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     parser.add_argument("command", choices=("dry-run", "run", "publish", "score"))
     parser.add_argument("--limit", type=int, help="run: only the first N documents")
+    parser.add_argument("--second", action="store_true", help="the second run and its $3 cap")
     args = parser.parse_args(argv)
+    if args.second:
+        globals().update(SECOND)
     key = load_key()
     if args.command == "score":
         result = score(EVIDENCE, key)

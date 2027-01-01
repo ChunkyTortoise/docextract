@@ -53,6 +53,13 @@ metrics:
     artifact_path: "docs/evidence/2026-12-29-held-out/README.md"
     date: "2026-12-29"
     context: "33% of 30 real public documents had every scored field right, 95% interval 19% to 51%; 64 of 75 invoice fields and 30 of 60 receipt fields. One live run on the default models. The answer key was made by an AI agent and has not been checked by a person. Not a run of the held-out live protocol."
+  - id: 2026-12-31-held-out-second
+    value: "13 of 30"
+    status: measured
+    source_command: "python scripts/held_out_live.py score --second"
+    artifact_path: "docs/evidence/2026-12-31-held-out-second/README.md"
+    date: "2026-12-31"
+    context: "43% of 30 new real public documents had every scored field right, 95% interval 27% to 61%; 66 of 75 invoice fields and 36 of 60 receipt fields. No clear change from the 10 of 30 of 2026-12-29. One live run on the default models. The answer key was made by AI agents and has not been checked by a person. Not a run of the held-out live protocol."
   - id: avg_cost_per_document_usd
     value: "$0.03/doc"
     status: modeled

@@ -1,0 +1,64 @@
+{
+ "call": 17,
+ "case_id": "vrdu-109d2451-a80d-fdab-9f98-e0bdf2d42895",
+ "sent_at": "2027-01-01T06:09:10.602458+00:00",
+ "request_body": {
+  "max_tokens": 256,
+  "messages": [
+   {
+    "role": "user",
+    "content": "Analyze this document and classify it into one of these types:\n- invoice: A bill from a vendor requesting payment\n- purchase_order: A buyer's order requesting goods/services\n- receipt: Proof of purchase/payment\n- bank_statement: Bank account transaction history\n- identity_document: Passport, driver's license, national ID\n- medical_record: Patient health record, visit notes, prescriptions\n- unknown: Cannot determine type\n\nDocument text (first 2000 chars):\n1\nPage\n\nAdvertiser\nProduct\nEstimate #\n8196\nPolitical\n\nFlight Dates\n\nOrder #\n1456957\n\n12/24/19 - 12/30/19\n\nTom Steyer 2020\n\nBuying Time\n\nProperty\n\nSales Region\nSales Office\nAccount Executive\n\nAugusta Regional\nRegional\n\nAugusta House\n\nBilling Calendar\nBilling Type\n\nBroadcast\nCash\n\n650 Massachusetts Ave NW Ste 210\nWashington, DC  20001\n\nBilling Address:\n\nWAGT\nPO Box 1212\nAugusta, GA  30903\nSales T & C:  www.gray.tv/advertising\nMain:   (803) 278-1212\nBilling: (803) 278-1212\n\nWAGT\n\nInvoice #\nInvoice Date\nInvoice Month\nJanuary 2020\n01/26/20\n1456957-2\n\nInvoice Period\n12/30/19 - 12/30/19\n\nPO Box 14200\nTallahassee, FL  32317-4200\n\nSend Payment To:\n\nWAGT\n\nINVOICE\n\nAlt Order #\nWOC12331571\n\n2\nof\n\nSpecial Handling\n\nAttention: Accounts Payable\nAgency Code\nAdvertiser Code\n1232\n\nProduct 1\n1246\n\nAgency Ref\nAdvertiser Ref\n\n1058\n146666\n\nDeal #\n\nProduct 2\n\nLine Start Date \nEnd Date \nDescription\nStart/End Time\nMTWTFSS\nWeek\nRate \nType\nLength\n\nSpots/\n\n4 12/24/19\n12/30/19\nDays of Our Lives\n1p-2p\n1------\n:30\n1\n$45.00\nNM\n\nStart Date \nEnd Date\nMTWTFSS\nSpots/Week\nRate\nWeeks: \n\n12/24/19\n12/30/19\n1------\n1\n$45.00\n\nLength\nRate\nAir Date\nAir Time\nDay\nAd-ID\nSpots: #\nCh\nDescription\nStart/End Time\nType\n\nDays of Our Lives\n1p-2p\n:30\n$45.00\nNM\n12/30/19\n1:59 PM\nTS20TV1964AH\nM\n1\nWAGT\n\n13 12/24/19\n12/30/19\nM-F 430p-5p\n430p-5p\n1------\n:30\n1\n$45.00\nNM\n\nStart Date \nEnd Date\nMTWTFSS\nSpots/Week\nRate\nWeeks: \n\n12/24/19\n12/30/19\n1------\n1\n$45.00\n\nLength\nRate\nAir Date\nAir Time\nDay\nAd-ID\nSpots: #\nCh\nDescription\nStart/End Time\nType\n\nCredited\n\nM-F 430p-5p\n430p-5p\n:00\n$45.00\nNM\n12/30/19\nM\n1\nWAGT\n\n16 12/24/19\n12/30/19\nNBC 26 News @ 7p\n7p-730p\n1------\n:30\n1\n$90.00\nNM\n\nStart Date \nEnd Date\nMTWTFSS\nSpots/Week\nRate\nWeeks: \n\n12/24/19\n12/30/19\n1------\n1\n$90.00\n\nLength\nRate\nAir Date\nAir Time\nDay\nAd-ID\nSpots: #\nCh\nDescription\nStart/End Time\nType\n\nNBC 26 News @ 7p\n7p-730p\n:30\n$90.00\nNM\n12/30/19\n7:20 PM\nTS20TV1964AH\nM\n1\nWAGT\n\n18 12/24/19\n12/30/19\nM-F 6p-630p\n6p-630p\n1------\n:30\n1\n$60.00\nNM\n\nStart Date \nEnd Date\nMTWTFSS\nSpots/Week\n\n\nRespond with JSON matching the schema.\n"
+   }
+  ],
+  "model": "claude-haiku-4-5-20251001",
+  "tool_choice": {
+   "type": "tool",
+   "name": "classify_document"
+  },
+  "tools": [
+   {
+    "name": "classify_document",
+    "description": "Classify a document into one of the supported types",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "document_type": {
+       "type": "string",
+       "enum": [
+        "invoice",
+        "purchase_order",
+        "receipt",
+        "bank_statement",
+        "identity_document",
+        "medical_record",
+        "unknown"
+       ],
+       "description": "The type of document"
+      },
+      "confidence": {
+       "type": "number",
+       "minimum": 0.0,
+       "maximum": 1.0,
+       "description": "Confidence score 0-1"
+      },
+      "reasoning": {
+       "type": "string",
+       "description": "Brief reasoning for the classification"
+      }
+     },
+     "required": [
+      "document_type",
+      "confidence",
+      "reasoning"
+     ]
+    }
+   }
+  ]
+ },
+ "counted_usd": "0.002749",
+ "measured_usd": "0.002749",
+ "status": 200,
+ "request_id": "req_011CibCTBxUk8x3znCKYbsjz",
+ "response_body": "{\"model\":\"claude-haiku-4-5-20251001\",\"id\":\"msg_011CibCTCDr6mSwi2c9DRJQP\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01PNCskhYVCKr4jZLfYaskun\",\"name\":\"classify_document\",\"input\":{\"document_type\":\"invoice\",\"confidence\":0.95,\"reasoning\":\"This document is clearly labeled as an \\\"INVOICE\\\" at the top. It contains invoice-specific elements including: Invoice #1456957-2, Invoice Date 01/26/20, billing address, payment instructions (\\\"Send Payment To\\\"), and itemized services (advertising spots on broadcast television). The document shows charges for TV advertising time slots with rates, dates, and amounts, requesting payment from the advertiser (Tom Steyer 2020) through their agency. This is a bill from a vendor (WAGT broadcast station) requesting payment for services rendered.\"},\"caller\":{\"type\":\"direct\"}}],\"container\":null,\"stop_reason\":\"tool_use\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":1819,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":186,\"service_tier\":\"standard\",\"inference_geo\":\"not_available\",\"speed\":\"standard\"},\"diagnostics\":null}",
+ "received_at": "2027-01-01T06:09:12.954204+00:00"
+}

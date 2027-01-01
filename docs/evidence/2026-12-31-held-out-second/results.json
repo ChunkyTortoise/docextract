@@ -1,0 +1,1348 @@
+{
+ "commit": "cd3d2b5b4eb38b69193b39541d300f32da4e6370",
+ "stopped": null,
+ "not_run": [],
+ "counted_usd": "1.06939575",
+ "two_pass": {
+  "documents": 30,
+  "documents_fully_right": 13,
+  "documents_fully_right_interval": [
+   0.27377485469947366,
+   0.60802693126872
+  ],
+  "fields_right": 102,
+  "fields": 135,
+  "fields_right_interval": [
+   0.6397058823529411,
+   0.8581560283687943
+  ],
+  "per_field": {
+   "invoice.invoice_number": {
+    "right": 14,
+    "of": 15,
+    "printed_right": 14,
+    "printed_of": 15
+   },
+   "invoice.invoice_date": {
+    "right": 15,
+    "of": 15,
+    "printed_right": 15,
+    "printed_of": 15
+   },
+   "invoice.vendor_name": {
+    "right": 10,
+    "of": 15,
+    "printed_right": 10,
+    "printed_of": 15
+   },
+   "invoice.customer_name": {
+    "right": 14,
+    "of": 15,
+    "printed_right": 14,
+    "printed_of": 15
+   },
+   "invoice.total_amount": {
+    "right": 13,
+    "of": 15,
+    "printed_right": 13,
+    "printed_of": 15
+   },
+   "receipt.item_totals": {
+    "right": 9,
+    "of": 15,
+    "printed_right": 9,
+    "printed_of": 15
+   },
+   "receipt.subtotal": {
+    "right": 7,
+    "of": 15,
+    "printed_right": 4,
+    "printed_of": 9
+   },
+   "receipt.tax_amount": {
+    "right": 10,
+    "of": 15,
+    "printed_right": 3,
+    "printed_of": 5
+   },
+   "receipt.total": {
+    "right": 10,
+    "of": 15,
+    "printed_right": 10,
+    "printed_of": 15
+   }
+  },
+  "failed_jobs": {},
+  "wrong_type": {
+   "cord-v2-test-096": "unknown",
+   "cord-v2-test-012": "unknown",
+   "cord-v2-test-065": "unknown"
+  },
+  "sent_to_review": 24,
+  "wrong_and_not_sent_to_review": [
+   "vrdu-26815c68-2001-c434-a086-f56cfc52b5a9"
+  ],
+  "usd": "1.06939575",
+  "usd_per_document": "0.035646525",
+  "seconds_median": 23.94,
+  "seconds_max": 49.51,
+  "documents_detail": {
+   "vrdu-d0af75ac-1258-3235-7f52-b3bf4fbaeb31": {
+    "invoice_number": true,
+    "invoice_date": true,
+    "vendor_name": true,
+    "customer_name": true,
+    "total_amount": true
+   },
+   "vrdu-37d58dcd-aab1-4d83-8a0c-035cf3b3925b": {
+    "invoice_number": true,
+    "invoice_date": true,
+    "vendor_name": true,
+    "customer_name": true,
+    "total_amount": true
+   },
+   "vrdu-e8afd93c-9910-0551-6596-b6b8567dd01b": {
+    "invoice_number": true,
+    "invoice_date": true,
+    "vendor_name": true,
+    "customer_name": true,
+    "total_amount": true
+   },
+   "vrdu-7e00d875-a0c3-6dc1-c2df-8f924a0a159a": {
+    "invoice_number": true,
+    "invoice_date": true,
+    "vendor_name": false,
+    "customer_name": true,
+    "total_amount": true
+   },
+   "vrdu-c0aae421-020d-0251-6d9f-772823594e3d": {
+    "invoice_number": true,
+    "invoice_date": true,
+    "vendor_name": true,
+    "customer_name": true,
+    "total_amount": false
+   },
+   "vrdu-5d8e8c4f-86fb-51d0-c6f1-adee002055d8": {
+    "invoice_number": true,
+    "invoice_date": true,
+    "vendor_name": false,
+    "customer_name": true,
+    "total_amount": true
+   },
+   "vrdu-130d63b8-d072-a734-189a-807e0500a7d0": {
+    "invoice_number": true,
+    "invoice_date": true,
+    "vendor_name": true,
+    "customer_name": true,
+    "total_amount": true
+   },
+   "vrdu-d112d83b-a0ab-724f-3fab-6fecff30358d": {
+    "invoice_number": true,
+    "invoice_date": true,
+    "vendor_name": false,
+    "customer_name": true,
+    "total_amount": false
+   },
+   "vrdu-109d2451-a80d-fdab-9f98-e0bdf2d42895": {
+    "invoice_number": true,
+    "invoice_date": true,
+    "vendor_name": true,
+    "customer_name": true,
+    "total_amount": true
+   },
+   "vrdu-03b1539b-681c-7223-6f4f-307e6e08d4e3": {
+    "invoice_number": true,
+    "invoice_date": true,
+    "vendor_name": true,
+    "customer_name": true,
+    "total_amount": true
+   },
+   "vrdu-35805840-c73f-51f1-b177-153bea46e4fd": {
+    "invoice_number": true,
+    "invoice_date": true,
+    "vendor_name": false,
+    "customer_name": false,
+    "total_amount": true
+   },
+   "vrdu-1f1cc382-92b4-4499-31d9-92ea3bcaf6e8": {
+    "invoice_number": true,
+    "invoice_date": true,
+    "vendor_name": true,
+    "customer_name": true,
+    "total_amount": true
+   },
+   "vrdu-b34fc957-b080-594f-589d-d923cc152a1b": {
+    "invoice_number": true,
+    "invoice_date": true,
+    "vendor_name": true,
+    "customer_name": true,
+    "total_amount": true
+   },
+   "vrdu-9736d40e-73d7-121f-db69-3cdab0bba2ae": {
+    "invoice_number": false,
+    "invoice_date": true,
+    "vendor_name": true,
+    "customer_name": true,
+    "total_amount": true
+   },
+   "vrdu-26815c68-2001-c434-a086-f56cfc52b5a9": {
+    "invoice_number": true,
+    "invoice_date": true,
+    "vendor_name": false,
+    "customer_name": true,
+    "total_amount": true
+   },
+   "cord-v2-test-052": {
+    "item_totals": false,
+    "subtotal": false,
+    "tax_amount": true,
+    "total": false
+   },
+   "cord-v2-test-001": {
+    "item_totals": true,
+    "subtotal": true,
+    "tax_amount": true,
+    "total": true
+   },
+   "cord-v2-test-090": {
+    "item_totals": true,
+    "subtotal": true,
+    "tax_amount": true,
+    "total": true
+   },
+   "cord-v2-test-040": {
+    "item_totals": true,
+    "subtotal": false,
+    "tax_amount": true,
+    "total": true
+   },
+   "cord-v2-test-092": {
+    "item_totals": false,
+    "subtotal": false,
+    "tax_amount": true,
+    "total": false
+   },
+   "cord-v2-test-024": {
+    "item_totals": true,
+    "subtotal": true,
+    "tax_amount": true,
+    "total": true
+   },
+   "cord-v2-test-048": {
+    "item_totals": true,
+    "subtotal": false,
+    "tax_amount": false,
+    "total": true
+   },
+   "cord-v2-test-093": {
+    "item_totals": true,
+    "subtotal": true,
+    "tax_amount": false,
+    "total": true
+   },
+   "cord-v2-test-000": {
+    "item_totals": true,
+    "subtotal": false,
+    "tax_amount": true,
+    "total": true
+   },
+   "cord-v2-test-096": {
+    "item_totals": false,
+    "subtotal": false,
+    "tax_amount": false,
+    "total": false
+   },
+   "cord-v2-test-036": {
+    "item_totals": true,
+    "subtotal": true,
+    "tax_amount": true,
+    "total": true
+   },
+   "cord-v2-test-051": {
+    "item_totals": false,
+    "subtotal": true,
+    "tax_amount": true,
+    "total": true
+   },
+   "cord-v2-test-062": {
+    "item_totals": true,
+    "subtotal": true,
+    "tax_amount": true,
+    "total": true
+   },
+   "cord-v2-test-012": {
+    "item_totals": false,
+    "subtotal": false,
+    "tax_amount": false,
+    "total": false
+   },
+   "cord-v2-test-065": {
+    "item_totals": false,
+    "subtotal": false,
+    "tax_amount": false,
+    "total": false
+   }
+  }
+ },
+ "one_pass": {
+  "documents": 30,
+  "documents_fully_right": 13,
+  "documents_fully_right_interval": [
+   0.27377485469947366,
+   0.60802693126872
+  ],
+  "fields_right": 99,
+  "fields": 135,
+  "fields_right_interval": [
+   0.6102941176470589,
+   0.8444444444444444
+  ],
+  "per_field": {
+   "invoice.invoice_number": {
+    "right": 14,
+    "of": 15,
+    "printed_right": 14,
+    "printed_of": 15
+   },
+   "invoice.invoice_date": {
+    "right": 15,
+    "of": 15,
+    "printed_right": 15,
+    "printed_of": 15
+   },
+   "invoice.vendor_name": {
+    "right": 10,
+    "of": 15,
+    "printed_right": 10,
+    "printed_of": 15
+   },
+   "invoice.customer_name": {
+    "right": 14,
+    "of": 15,
+    "printed_right": 14,
+    "printed_of": 15
+   },
+   "invoice.total_amount": {
+    "right": 13,
+    "of": 15,
+    "printed_right": 13,
+    "printed_of": 15
+   },
+   "receipt.item_totals": {
+    "right": 8,
+    "of": 15,
+    "printed_right": 8,
+    "printed_of": 15
+   },
+   "receipt.subtotal": {
+    "right": 7,
+    "of": 15,
+    "printed_right": 4,
+    "printed_of": 9
+   },
+   "receipt.tax_amount": {
+    "right": 9,
+    "of": 15,
+    "printed_right": 2,
+    "printed_of": 5
+   },
+   "receipt.total": {
+    "right": 9,
+    "of": 15,
+    "printed_right": 9,
+    "printed_of": 15
+   }
+  },
+  "failed_jobs": {},
+  "wrong_type": {
+   "cord-v2-test-096": "unknown",
+   "cord-v2-test-012": "unknown",
+   "cord-v2-test-065": "unknown"
+  },
+  "sent_to_review": 24,
+  "wrong_and_not_sent_to_review": [
+   "vrdu-26815c68-2001-c434-a086-f56cfc52b5a9"
+  ],
+  "usd": "0.84351075",
+  "usd_per_document": "0.028117025",
+  "seconds_median": 13.07,
+  "seconds_max": 49.51,
+  "documents_detail": {
+   "vrdu-d0af75ac-1258-3235-7f52-b3bf4fbaeb31": {
+    "invoice_number": true,
+    "invoice_date": true,
+    "vendor_name": true,
+    "customer_name": true,
+    "total_amount": true
+   },
+   "vrdu-37d58dcd-aab1-4d83-8a0c-035cf3b3925b": {
+    "invoice_number": true,
+    "invoice_date": true,
+    "vendor_name": true,
+    "customer_name": true,
+    "total_amount": true
+   },
+   "vrdu-e8afd93c-9910-0551-6596-b6b8567dd01b": {
+    "invoice_number": true,
+    "invoice_date": true,
+    "vendor_name": true,
+    "customer_name": true,
+    "total_amount": true
+   },
+   "vrdu-7e00d875-a0c3-6dc1-c2df-8f924a0a159a": {
+    "invoice_number": true,
+    "invoice_date": true,
+    "vendor_name": false,
+    "customer_name": true,
+    "total_amount": true
+   },
+   "vrdu-c0aae421-020d-0251-6d9f-772823594e3d": {
+    "invoice_number": true,
+    "invoice_date": true,
+    "vendor_name": true,
+    "customer_name": true,
+    "total_amount": false
+   },
+   "vrdu-5d8e8c4f-86fb-51d0-c6f1-adee002055d8": {
+    "invoice_number": true,
+    "invoice_date": true,
+    "vendor_name": false,
+    "customer_name": true,
+    "total_amount": true
+   },
+   "vrdu-130d63b8-d072-a734-189a-807e0500a7d0": {
+    "invoice_number": true,
+    "invoice_date": true,
+    "vendor_name": true,
+    "customer_name": true,
+    "total_amount": true
+   },
+   "vrdu-d112d83b-a0ab-724f-3fab-6fecff30358d": {
+    "invoice_number": true,
+    "invoice_date": true,
+    "vendor_name": false,
+    "customer_name": true,
+    "total_amount": false
+   },
+   "vrdu-109d2451-a80d-fdab-9f98-e0bdf2d42895": {
+    "invoice_number": true,
+    "invoice_date": true,
+    "vendor_name": true,
+    "customer_name": true,
+    "total_amount": true
+   },
+   "vrdu-03b1539b-681c-7223-6f4f-307e6e08d4e3": {
+    "invoice_number": true,
+    "invoice_date": true,
+    "vendor_name": true,
+    "customer_name": true,
+    "total_amount": true
+   },
+   "vrdu-35805840-c73f-51f1-b177-153bea46e4fd": {
+    "invoice_number": true,
+    "invoice_date": true,
+    "vendor_name": false,
+    "customer_name": false,
+    "total_amount": true
+   },
+   "vrdu-1f1cc382-92b4-4499-31d9-92ea3bcaf6e8": {
+    "invoice_number": true,
+    "invoice_date": true,
+    "vendor_name": true,
+    "customer_name": true,
+    "total_amount": true
+   },
+   "vrdu-b34fc957-b080-594f-589d-d923cc152a1b": {
+    "invoice_number": true,
+    "invoice_date": true,
+    "vendor_name": true,
+    "customer_name": true,
+    "total_amount": true
+   },
+   "vrdu-9736d40e-73d7-121f-db69-3cdab0bba2ae": {
+    "invoice_number": false,
+    "invoice_date": true,
+    "vendor_name": true,
+    "customer_name": true,
+    "total_amount": true
+   },
+   "vrdu-26815c68-2001-c434-a086-f56cfc52b5a9": {
+    "invoice_number": true,
+    "invoice_date": true,
+    "vendor_name": false,
+    "customer_name": true,
+    "total_amount": true
+   },
+   "cord-v2-test-052": {
+    "item_totals": false,
+    "subtotal": false,
+    "tax_amount": true,
+    "total": false
+   },
+   "cord-v2-test-001": {
+    "item_totals": true,
+    "subtotal": true,
+    "tax_amount": true,
+    "total": true
+   },
+   "cord-v2-test-090": {
+    "item_totals": true,
+    "subtotal": true,
+    "tax_amount": true,
+    "total": true
+   },
+   "cord-v2-test-040": {
+    "item_totals": true,
+    "subtotal": false,
+    "tax_amount": true,
+    "total": true
+   },
+   "cord-v2-test-092": {
+    "item_totals": false,
+    "subtotal": false,
+    "tax_amount": true,
+    "total": false
+   },
+   "cord-v2-test-024": {
+    "item_totals": true,
+    "subtotal": true,
+    "tax_amount": true,
+    "total": true
+   },
+   "cord-v2-test-048": {
+    "item_totals": true,
+    "subtotal": false,
+    "tax_amount": false,
+    "total": true
+   },
+   "cord-v2-test-093": {
+    "item_totals": true,
+    "subtotal": true,
+    "tax_amount": false,
+    "total": true
+   },
+   "cord-v2-test-000": {
+    "item_totals": false,
+    "subtotal": false,
+    "tax_amount": false,
+    "total": false
+   },
+   "cord-v2-test-096": {
+    "item_totals": false,
+    "subtotal": false,
+    "tax_amount": false,
+    "total": false
+   },
+   "cord-v2-test-036": {
+    "item_totals": true,
+    "subtotal": true,
+    "tax_amount": true,
+    "total": true
+   },
+   "cord-v2-test-051": {
+    "item_totals": false,
+    "subtotal": true,
+    "tax_amount": true,
+    "total": true
+   },
+   "cord-v2-test-062": {
+    "item_totals": true,
+    "subtotal": true,
+    "tax_amount": true,
+    "total": true
+   },
+   "cord-v2-test-012": {
+    "item_totals": false,
+    "subtotal": false,
+    "tax_amount": false,
+    "total": false
+   },
+   "cord-v2-test-065": {
+    "item_totals": false,
+    "subtotal": false,
+    "tax_amount": false,
+    "total": false
+   }
+  }
+ },
+ "comparison": {
+  "second_pass_ran_on": [
+   "vrdu-35805840-c73f-51f1-b177-153bea46e4fd",
+   "cord-v2-test-052",
+   "cord-v2-test-001",
+   "cord-v2-test-090",
+   "cord-v2-test-040",
+   "cord-v2-test-092",
+   "cord-v2-test-024",
+   "cord-v2-test-048",
+   "cord-v2-test-093",
+   "cord-v2-test-000",
+   "cord-v2-test-036",
+   "cord-v2-test-051",
+   "cord-v2-test-062"
+  ],
+  "fields_fixed": [
+   [
+    "cord-v2-test-000",
+    "item_totals"
+   ],
+   [
+    "cord-v2-test-000",
+    "tax_amount"
+   ],
+   [
+    "cord-v2-test-000",
+    "total"
+   ]
+  ],
+  "fields_broken": [],
+  "net_fields": 3,
+  "net_share_interval": [
+   0.0,
+   0.06870229007633588
+  ],
+  "documents_only_right_with_one_pass": [],
+  "documents_only_right_with_two_passes": [],
+  "mcnemar_p": 1.0,
+  "extra_usd": "0.22588500",
+  "counts_against_second_pass": false
+ },
+ "diagnostics_two_pass": {
+  "gross_instead_of_net": [
+   "vrdu-c0aae421-020d-0251-6d9f-772823594e3d",
+   "vrdu-d112d83b-a0ab-724f-3fab-6fecff30358d"
+  ],
+  "total_1000_times_too_small": [
+   "cord-v2-test-052",
+   "cord-v2-test-092"
+  ]
+ },
+ "by_source": {
+  "invoice": {
+   "two_pass": {
+    "documents": 15,
+    "documents_fully_right": 8,
+    "documents_fully_right_interval": [
+     0.30116979875311006,
+     0.751904647673791
+    ],
+    "fields_right": 66,
+    "fields": 75,
+    "fields_right_interval": [
+     0.8,
+     0.9466666666666667
+    ],
+    "per_field": {
+     "invoice.invoice_number": {
+      "right": 14,
+      "of": 15,
+      "printed_right": 14,
+      "printed_of": 15
+     },
+     "invoice.invoice_date": {
+      "right": 15,
+      "of": 15,
+      "printed_right": 15,
+      "printed_of": 15
+     },
+     "invoice.vendor_name": {
+      "right": 10,
+      "of": 15,
+      "printed_right": 10,
+      "printed_of": 15
+     },
+     "invoice.customer_name": {
+      "right": 14,
+      "of": 15,
+      "printed_right": 14,
+      "printed_of": 15
+     },
+     "invoice.total_amount": {
+      "right": 13,
+      "of": 15,
+      "printed_right": 13,
+      "printed_of": 15
+     },
+     "receipt.item_totals": {
+      "right": 0,
+      "of": 0,
+      "printed_right": 0,
+      "printed_of": 0
+     },
+     "receipt.subtotal": {
+      "right": 0,
+      "of": 0,
+      "printed_right": 0,
+      "printed_of": 0
+     },
+     "receipt.tax_amount": {
+      "right": 0,
+      "of": 0,
+      "printed_right": 0,
+      "printed_of": 0
+     },
+     "receipt.total": {
+      "right": 0,
+      "of": 0,
+      "printed_right": 0,
+      "printed_of": 0
+     }
+    },
+    "failed_jobs": {},
+    "wrong_type": {},
+    "sent_to_review": 9,
+    "wrong_and_not_sent_to_review": [
+     "vrdu-26815c68-2001-c434-a086-f56cfc52b5a9"
+    ],
+    "usd": "0.764554",
+    "usd_per_document": "0.05097026666666666666666666667",
+    "seconds_median": 34.96,
+    "seconds_max": 49.51,
+    "documents_detail": {
+     "vrdu-d0af75ac-1258-3235-7f52-b3bf4fbaeb31": {
+      "invoice_number": true,
+      "invoice_date": true,
+      "vendor_name": true,
+      "customer_name": true,
+      "total_amount": true
+     },
+     "vrdu-37d58dcd-aab1-4d83-8a0c-035cf3b3925b": {
+      "invoice_number": true,
+      "invoice_date": true,
+      "vendor_name": true,
+      "customer_name": true,
+      "total_amount": true
+     },
+     "vrdu-e8afd93c-9910-0551-6596-b6b8567dd01b": {
+      "invoice_number": true,
+      "invoice_date": true,
+      "vendor_name": true,
+      "customer_name": true,
+      "total_amount": true
+     },
+     "vrdu-7e00d875-a0c3-6dc1-c2df-8f924a0a159a": {
+      "invoice_number": true,
+      "invoice_date": true,
+      "vendor_name": false,
+      "customer_name": true,
+      "total_amount": true
+     },
+     "vrdu-c0aae421-020d-0251-6d9f-772823594e3d": {
+      "invoice_number": true,
+      "invoice_date": true,
+      "vendor_name": true,
+      "customer_name": true,
+      "total_amount": false
+     },
+     "vrdu-5d8e8c4f-86fb-51d0-c6f1-adee002055d8": {
+      "invoice_number": true,
+      "invoice_date": true,
+      "vendor_name": false,
+      "customer_name": true,
+      "total_amount": true
+     },
+     "vrdu-130d63b8-d072-a734-189a-807e0500a7d0": {
+      "invoice_number": true,
+      "invoice_date": true,
+      "vendor_name": true,
+      "customer_name": true,
+      "total_amount": true
+     },
+     "vrdu-d112d83b-a0ab-724f-3fab-6fecff30358d": {
+      "invoice_number": true,
+      "invoice_date": true,
+      "vendor_name": false,
+      "customer_name": true,
+      "total_amount": false
+     },
+     "vrdu-109d2451-a80d-fdab-9f98-e0bdf2d42895": {
+      "invoice_number": true,
+      "invoice_date": true,
+      "vendor_name": true,
+      "customer_name": true,
+      "total_amount": true
+     },
+     "vrdu-03b1539b-681c-7223-6f4f-307e6e08d4e3": {
+      "invoice_number": true,
+      "invoice_date": true,
+      "vendor_name": true,
+      "customer_name": true,
+      "total_amount": true
+     },
+     "vrdu-35805840-c73f-51f1-b177-153bea46e4fd": {
+      "invoice_number": true,
+      "invoice_date": true,
+      "vendor_name": false,
+      "customer_name": false,
+      "total_amount": true
+     },
+     "vrdu-1f1cc382-92b4-4499-31d9-92ea3bcaf6e8": {
+      "invoice_number": true,
+      "invoice_date": true,
+      "vendor_name": true,
+      "customer_name": true,
+      "total_amount": true
+     },
+     "vrdu-b34fc957-b080-594f-589d-d923cc152a1b": {
+      "invoice_number": true,
+      "invoice_date": true,
+      "vendor_name": true,
+      "customer_name": true,
+      "total_amount": true
+     },
+     "vrdu-9736d40e-73d7-121f-db69-3cdab0bba2ae": {
+      "invoice_number": false,
+      "invoice_date": true,
+      "vendor_name": true,
+      "customer_name": true,
+      "total_amount": true
+     },
+     "vrdu-26815c68-2001-c434-a086-f56cfc52b5a9": {
+      "invoice_number": true,
+      "invoice_date": true,
+      "vendor_name": false,
+      "customer_name": true,
+      "total_amount": true
+     }
+    }
+   },
+   "one_pass": {
+    "documents": 15,
+    "documents_fully_right": 8,
+    "documents_fully_right_interval": [
+     0.30116979875311006,
+     0.751904647673791
+    ],
+    "fields_right": 66,
+    "fields": 75,
+    "fields_right_interval": [
+     0.8,
+     0.9466666666666667
+    ],
+    "per_field": {
+     "invoice.invoice_number": {
+      "right": 14,
+      "of": 15,
+      "printed_right": 14,
+      "printed_of": 15
+     },
+     "invoice.invoice_date": {
+      "right": 15,
+      "of": 15,
+      "printed_right": 15,
+      "printed_of": 15
+     },
+     "invoice.vendor_name": {
+      "right": 10,
+      "of": 15,
+      "printed_right": 10,
+      "printed_of": 15
+     },
+     "invoice.customer_name": {
+      "right": 14,
+      "of": 15,
+      "printed_right": 14,
+      "printed_of": 15
+     },
+     "invoice.total_amount": {
+      "right": 13,
+      "of": 15,
+      "printed_right": 13,
+      "printed_of": 15
+     },
+     "receipt.item_totals": {
+      "right": 0,
+      "of": 0,
+      "printed_right": 0,
+      "printed_of": 0
+     },
+     "receipt.subtotal": {
+      "right": 0,
+      "of": 0,
+      "printed_right": 0,
+      "printed_of": 0
+     },
+     "receipt.tax_amount": {
+      "right": 0,
+      "of": 0,
+      "printed_right": 0,
+      "printed_of": 0
+     },
+     "receipt.total": {
+      "right": 0,
+      "of": 0,
+      "printed_right": 0,
+      "printed_of": 0
+     }
+    },
+    "failed_jobs": {},
+    "wrong_type": {},
+    "sent_to_review": 9,
+    "wrong_and_not_sent_to_review": [
+     "vrdu-26815c68-2001-c434-a086-f56cfc52b5a9"
+    ],
+    "usd": "0.733060",
+    "usd_per_document": "0.04887066666666666666666666667",
+    "seconds_median": 31.26,
+    "seconds_max": 49.51,
+    "documents_detail": {
+     "vrdu-d0af75ac-1258-3235-7f52-b3bf4fbaeb31": {
+      "invoice_number": true,
+      "invoice_date": true,
+      "vendor_name": true,
+      "customer_name": true,
+      "total_amount": true
+     },
+     "vrdu-37d58dcd-aab1-4d83-8a0c-035cf3b3925b": {
+      "invoice_number": true,
+      "invoice_date": true,
+      "vendor_name": true,
+      "customer_name": true,
+      "total_amount": true
+     },
+     "vrdu-e8afd93c-9910-0551-6596-b6b8567dd01b": {
+      "invoice_number": true,
+      "invoice_date": true,
+      "vendor_name": true,
+      "customer_name": true,
+      "total_amount": true
+     },
+     "vrdu-7e00d875-a0c3-6dc1-c2df-8f924a0a159a": {
+      "invoice_number": true,
+      "invoice_date": true,
+      "vendor_name": false,
+      "customer_name": true,
+      "total_amount": true
+     },
+     "vrdu-c0aae421-020d-0251-6d9f-772823594e3d": {
+      "invoice_number": true,
+      "invoice_date": true,
+      "vendor_name": true,
+      "customer_name": true,
+      "total_amount": false
+     },
+     "vrdu-5d8e8c4f-86fb-51d0-c6f1-adee002055d8": {
+      "invoice_number": true,
+      "invoice_date": true,
+      "vendor_name": false,
+      "customer_name": true,
+      "total_amount": true
+     },
+     "vrdu-130d63b8-d072-a734-189a-807e0500a7d0": {
+      "invoice_number": true,
+      "invoice_date": true,
+      "vendor_name": true,
+      "customer_name": true,
+      "total_amount": true
+     },
+     "vrdu-d112d83b-a0ab-724f-3fab-6fecff30358d": {
+      "invoice_number": true,
+      "invoice_date": true,
+      "vendor_name": false,
+      "customer_name": true,
+      "total_amount": false
+     },
+     "vrdu-109d2451-a80d-fdab-9f98-e0bdf2d42895": {
+      "invoice_number": true,
+      "invoice_date": true,
+      "vendor_name": true,
+      "customer_name": true,
+      "total_amount": true
+     },
+     "vrdu-03b1539b-681c-7223-6f4f-307e6e08d4e3": {
+      "invoice_number": true,
+      "invoice_date": true,
+      "vendor_name": true,
+      "customer_name": true,
+      "total_amount": true
+     },
+     "vrdu-35805840-c73f-51f1-b177-153bea46e4fd": {
+      "invoice_number": true,
+      "invoice_date": true,
+      "vendor_name": false,
+      "customer_name": false,
+      "total_amount": true
+     },
+     "vrdu-1f1cc382-92b4-4499-31d9-92ea3bcaf6e8": {
+      "invoice_number": true,
+      "invoice_date": true,
+      "vendor_name": true,
+      "customer_name": true,
+      "total_amount": true
+     },
+     "vrdu-b34fc957-b080-594f-589d-d923cc152a1b": {
+      "invoice_number": true,
+      "invoice_date": true,
+      "vendor_name": true,
+      "customer_name": true,
+      "total_amount": true
+     },
+     "vrdu-9736d40e-73d7-121f-db69-3cdab0bba2ae": {
+      "invoice_number": false,
+      "invoice_date": true,
+      "vendor_name": true,
+      "customer_name": true,
+      "total_amount": true
+     },
+     "vrdu-26815c68-2001-c434-a086-f56cfc52b5a9": {
+      "invoice_number": true,
+      "invoice_date": true,
+      "vendor_name": false,
+      "customer_name": true,
+      "total_amount": true
+     }
+    }
+   }
+  },
+  "receipt": {
+   "two_pass": {
+    "documents": 15,
+    "documents_fully_right": 5,
+    "documents_fully_right_interval": [
+     0.15176324343669476,
+     0.582864524428801
+    ],
+    "fields_right": 36,
+    "fields": 60,
+    "fields_right_interval": [
+     0.4,
+     0.7833333333333333
+    ],
+    "per_field": {
+     "invoice.invoice_number": {
+      "right": 0,
+      "of": 0,
+      "printed_right": 0,
+      "printed_of": 0
+     },
+     "invoice.invoice_date": {
+      "right": 0,
+      "of": 0,
+      "printed_right": 0,
+      "printed_of": 0
+     },
+     "invoice.vendor_name": {
+      "right": 0,
+      "of": 0,
+      "printed_right": 0,
+      "printed_of": 0
+     },
+     "invoice.customer_name": {
+      "right": 0,
+      "of": 0,
+      "printed_right": 0,
+      "printed_of": 0
+     },
+     "invoice.total_amount": {
+      "right": 0,
+      "of": 0,
+      "printed_right": 0,
+      "printed_of": 0
+     },
+     "receipt.item_totals": {
+      "right": 9,
+      "of": 15,
+      "printed_right": 9,
+      "printed_of": 15
+     },
+     "receipt.subtotal": {
+      "right": 7,
+      "of": 15,
+      "printed_right": 4,
+      "printed_of": 9
+     },
+     "receipt.tax_amount": {
+      "right": 10,
+      "of": 15,
+      "printed_right": 3,
+      "printed_of": 5
+     },
+     "receipt.total": {
+      "right": 10,
+      "of": 15,
+      "printed_right": 10,
+      "printed_of": 15
+     }
+    },
+    "failed_jobs": {},
+    "wrong_type": {
+     "cord-v2-test-096": "unknown",
+     "cord-v2-test-012": "unknown",
+     "cord-v2-test-065": "unknown"
+    },
+    "sent_to_review": 15,
+    "wrong_and_not_sent_to_review": [],
+    "usd": "0.30484175",
+    "usd_per_document": "0.02032278333333333333333333333",
+    "seconds_median": 21.96,
+    "seconds_max": 29.59,
+    "documents_detail": {
+     "cord-v2-test-052": {
+      "item_totals": false,
+      "subtotal": false,
+      "tax_amount": true,
+      "total": false
+     },
+     "cord-v2-test-001": {
+      "item_totals": true,
+      "subtotal": true,
+      "tax_amount": true,
+      "total": true
+     },
+     "cord-v2-test-090": {
+      "item_totals": true,
+      "subtotal": true,
+      "tax_amount": true,
+      "total": true
+     },
+     "cord-v2-test-040": {
+      "item_totals": true,
+      "subtotal": false,
+      "tax_amount": true,
+      "total": true
+     },
+     "cord-v2-test-092": {
+      "item_totals": false,
+      "subtotal": false,
+      "tax_amount": true,
+      "total": false
+     },
+     "cord-v2-test-024": {
+      "item_totals": true,
+      "subtotal": true,
+      "tax_amount": true,
+      "total": true
+     },
+     "cord-v2-test-048": {
+      "item_totals": true,
+      "subtotal": false,
+      "tax_amount": false,
+      "total": true
+     },
+     "cord-v2-test-093": {
+      "item_totals": true,
+      "subtotal": true,
+      "tax_amount": false,
+      "total": true
+     },
+     "cord-v2-test-000": {
+      "item_totals": true,
+      "subtotal": false,
+      "tax_amount": true,
+      "total": true
+     },
+     "cord-v2-test-096": {
+      "item_totals": false,
+      "subtotal": false,
+      "tax_amount": false,
+      "total": false
+     },
+     "cord-v2-test-036": {
+      "item_totals": true,
+      "subtotal": true,
+      "tax_amount": true,
+      "total": true
+     },
+     "cord-v2-test-051": {
+      "item_totals": false,
+      "subtotal": true,
+      "tax_amount": true,
+      "total": true
+     },
+     "cord-v2-test-062": {
+      "item_totals": true,
+      "subtotal": true,
+      "tax_amount": true,
+      "total": true
+     },
+     "cord-v2-test-012": {
+      "item_totals": false,
+      "subtotal": false,
+      "tax_amount": false,
+      "total": false
+     },
+     "cord-v2-test-065": {
+      "item_totals": false,
+      "subtotal": false,
+      "tax_amount": false,
+      "total": false
+     }
+    }
+   },
+   "one_pass": {
+    "documents": 15,
+    "documents_fully_right": 5,
+    "documents_fully_right_interval": [
+     0.15176324343669476,
+     0.582864524428801
+    ],
+    "fields_right": 33,
+    "fields": 60,
+    "fields_right_interval": [
+     0.3333333333333333,
+     0.75
+    ],
+    "per_field": {
+     "invoice.invoice_number": {
+      "right": 0,
+      "of": 0,
+      "printed_right": 0,
+      "printed_of": 0
+     },
+     "invoice.invoice_date": {
+      "right": 0,
+      "of": 0,
+      "printed_right": 0,
+      "printed_of": 0
+     },
+     "invoice.vendor_name": {
+      "right": 0,
+      "of": 0,
+      "printed_right": 0,
+      "printed_of": 0
+     },
+     "invoice.customer_name": {
+      "right": 0,
+      "of": 0,
+      "printed_right": 0,
+      "printed_of": 0
+     },
+     "invoice.total_amount": {
+      "right": 0,
+      "of": 0,
+      "printed_right": 0,
+      "printed_of": 0
+     },
+     "receipt.item_totals": {
+      "right": 8,
+      "of": 15,
+      "printed_right": 8,
+      "printed_of": 15
+     },
+     "receipt.subtotal": {
+      "right": 7,
+      "of": 15,
+      "printed_right": 4,
+      "printed_of": 9
+     },
+     "receipt.tax_amount": {
+      "right": 9,
+      "of": 15,
+      "printed_right": 2,
+      "printed_of": 5
+     },
+     "receipt.total": {
+      "right": 9,
+      "of": 15,
+      "printed_right": 9,
+      "printed_of": 15
+     }
+    },
+    "failed_jobs": {},
+    "wrong_type": {
+     "cord-v2-test-096": "unknown",
+     "cord-v2-test-012": "unknown",
+     "cord-v2-test-065": "unknown"
+    },
+    "sent_to_review": 15,
+    "wrong_and_not_sent_to_review": [],
+    "usd": "0.11045075",
+    "usd_per_document": "0.007363383333333333333333333333",
+    "seconds_median": 5.64,
+    "seconds_max": 9.28,
+    "documents_detail": {
+     "cord-v2-test-052": {
+      "item_totals": false,
+      "subtotal": false,
+      "tax_amount": true,
+      "total": false
+     },
+     "cord-v2-test-001": {
+      "item_totals": true,
+      "subtotal": true,
+      "tax_amount": true,
+      "total": true
+     },
+     "cord-v2-test-090": {
+      "item_totals": true,
+      "subtotal": true,
+      "tax_amount": true,
+      "total": true
+     },
+     "cord-v2-test-040": {
+      "item_totals": true,
+      "subtotal": false,
+      "tax_amount": true,
+      "total": true
+     },
+     "cord-v2-test-092": {
+      "item_totals": false,
+      "subtotal": false,
+      "tax_amount": true,
+      "total": false
+     },
+     "cord-v2-test-024": {
+      "item_totals": true,
+      "subtotal": true,
+      "tax_amount": true,
+      "total": true
+     },
+     "cord-v2-test-048": {
+      "item_totals": true,
+      "subtotal": false,
+      "tax_amount": false,
+      "total": true
+     },
+     "cord-v2-test-093": {
+      "item_totals": true,
+      "subtotal": true,
+      "tax_amount": false,
+      "total": true
+     },
+     "cord-v2-test-000": {
+      "item_totals": false,
+      "subtotal": false,
+      "tax_amount": false,
+      "total": false
+     },
+     "cord-v2-test-096": {
+      "item_totals": false,
+      "subtotal": false,
+      "tax_amount": false,
+      "total": false
+     },
+     "cord-v2-test-036": {
+      "item_totals": true,
+      "subtotal": true,
+      "tax_amount": true,
+      "total": true
+     },
+     "cord-v2-test-051": {
+      "item_totals": false,
+      "subtotal": true,
+      "tax_amount": true,
+      "total": true
+     },
+     "cord-v2-test-062": {
+      "item_totals": true,
+      "subtotal": true,
+      "tax_amount": true,
+      "total": true
+     },
+     "cord-v2-test-012": {
+      "item_totals": false,
+      "subtotal": false,
+      "tax_amount": false,
+      "total": false
+     },
+     "cord-v2-test-065": {
+      "item_totals": false,
+      "subtotal": false,
+      "tax_amount": false,
+      "total": false
+     }
+    }
+   }
+  }
+ }
+}
