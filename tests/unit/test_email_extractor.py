@@ -378,7 +378,10 @@ def test_photos_are_read_again_after_every_attachment(kind) -> None:
 
     def again(first, payload, max_pixels, deadline):
         calls.append(("again", payload.decode()))
-        return ExtractedContent(text=f"better {payload.decode()}", page_count=1)
+        notes = {"unread_notes": ["hard to read"]} if payload == b"b.png" else {}
+        return ExtractedContent(
+            text=f"better {payload.decode()}", metadata=notes, page_count=1
+        )
 
     def pdf(payload, deadline, typed_scans):
         calls.append(("pdf", payload.decode()))
@@ -392,11 +395,14 @@ def test_photos_are_read_again_after_every_attachment(kind) -> None:
         patch.object(email_extractor, "extract_msg", MagicMock(), create=True) as library,
     ):
         if kind == "eml":
-            text = email_extractor.extract_eml(_photo_mail(names)).text
+            result = email_extractor.extract_eml(_photo_mail(names))
         else:
             library.Message.return_value = _msg_mail(names)
-            text = email_extractor.extract_msg_file(b"msg").text
+            result = email_extractor.extract_msg_file(b"msg")
 
+    text = result.text
+    # The note that sends a hard photo to review names its attachment.
+    assert result.metadata["unread_notes"] == ["Attachment 2: hard to read"]
     assert [name for name, _ in calls] == ["once", "once", "pdf", "again", "again"]
     # A photo that gave no text at first is there too, each in its printed place.
     places = [text.index(part) for part in ("better blank.png", "better b.png", "pdf text")]
