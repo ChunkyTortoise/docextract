@@ -1,0 +1,522 @@
+{
+ "checked_by": "an AI agent, by eye, one page image at a time, before any model output existed",
+ "documents": {
+  "vrdu-d0af75ac-1258-3235-7f52-b3bf4fbaeb31": {
+   "doc_type": "invoice",
+   "fields": {
+    "invoice_number": "1607859-2",
+    "invoice_date": "2020-05-31",
+    "vendor_name": [
+     "WSAZ",
+     "WSAZ 3",
+     "WSAZ 3 HD"
+    ],
+    "customer_name": [
+     "Justice for Governor",
+     "FP1 Strategies Inc",
+     "FP1 Strategies"
+    ],
+    "total_amount": "5015.00"
+   },
+   "gross_amount": "5900.00",
+   "eye_check": "Both pages read. Aired spots add up to gross 5,900.00; less commission 885.00 gives net due 5,015.00. The later balance line of 382.50 is a payment status. The set's gross label agrees."
+  },
+  "vrdu-37d58dcd-aab1-4d83-8a0c-035cf3b3925b": {
+   "doc_type": "invoice",
+   "fields": {
+    "invoice_number": "1927837-1",
+    "invoice_date": "2020-01-26",
+    "vendor_name": [
+     "WZZM",
+     "WZZM 13",
+     "WZZM 13 ABC",
+     "TEGNA"
+    ],
+    "customer_name": [
+     "POL/ Michael Bloomberg / D / PRES / US",
+     "Michael Bloomberg",
+     "Mike Bloomberg 2020 Inc",
+     "Mike Bloomberg 2020",
+     "Assembly / POL",
+     "Assembly"
+    ],
+    "total_amount": "1287.75"
+   },
+   "gross_amount": "1515.00",
+   "eye_check": "All 3 pages read. Aired spots add up to gross 1,515.00; less commission 227.25 gives net due 1,287.75. Totals are on page 3. The product line names the committee, so that name is accepted too. The set's advertiser label only differs in spacing (PRES/US against PRES / US on the page). The set's gross label agrees."
+  },
+  "vrdu-e8afd93c-9910-0551-6596-b6b8567dd01b": {
+   "doc_type": "invoice",
+   "fields": {
+    "invoice_number": "387060-1",
+    "invoice_date": "2020-05-31",
+    "vendor_name": [
+     "KOB",
+     "KOB 4"
+    ],
+    "customer_name": [
+     "Conservation Voters New Mexico",
+     "Targeted Platform Media LLC",
+     "Targeted Platform Media"
+    ],
+    "total_amount": "527.24"
+   },
+   "gross_amount": "575.00",
+   "eye_check": "One page read. Gross 575.00 less commission 86.25 gives Net Amount Due 488.75; plus ABQ tax at 7.875% of 38.49 gives the final Amount Due 527.24. The page prints both, and the key uses the final Amount Due. The set's gross label agrees."
+  },
+  "vrdu-7e00d875-a0c3-6dc1-c2df-8f924a0a159a": {
+   "doc_type": "invoice",
+   "fields": {
+    "invoice_number": "1342418-1",
+    "invoice_date": "2020-02-16",
+    "vendor_name": [
+     "KPTH",
+     "FOX 44",
+     "KPTH FOX 44",
+     "Sinclair Broadcast Group Inc",
+     "Sinclair Broadcast Group Inc c/o KPTH",
+     "Sinclair Broadcast Group"
+    ],
+    "customer_name": [
+     "Civic Nebraska",
+     "Clark Creative Group"
+    ],
+    "total_amount": "306.00"
+   },
+   "gross_amount": "360.00",
+   "eye_check": "One scanned page read. Six spots at 60.00 give gross 360.00; less commission 54.00 gives net due 306.00. The set's gross label agrees."
+  },
+  "vrdu-c0aae421-020d-0251-6d9f-772823594e3d": {
+   "doc_type": "invoice",
+   "fields": {
+    "invoice_number": "2393144-1",
+    "invoice_date": "2020-03-15",
+    "vendor_name": [
+     "WBTW",
+     "WBTW News 13",
+     "News 13"
+    ],
+    "customer_name": [
+     "POL/Kitchen Table Conversations PAC",
+     "Kitchen Table Conversations PAC",
+     "Hulsen Media Services"
+    ],
+    "total_amount": "17935.00"
+   },
+   "gross_amount": "21100.00",
+   "eye_check": "All 4 pages read. The 27 spots add up to gross 21,100.00; less commission 3,165.00 gives net due 17,935.00. Totals are on page 4. The pages carry a DUPLICATE watermark. The set's gross label agrees."
+  },
+  "vrdu-5d8e8c4f-86fb-51d0-c6f1-adee002055d8": {
+   "doc_type": "invoice",
+   "fields": {
+    "invoice_number": "1400690-2",
+    "invoice_date": "2020-06-07",
+    "vendor_name": [
+     "KMEG",
+     "KMEG 14",
+     "KMEG CBS 14",
+     "Sinclair Broadcast Group Inc",
+     "Sinclair Broadcast Group Inc c/o KMEG",
+     "Sinclair Broadcast Group"
+    ],
+    "customer_name": [
+     "Theresa Greenfield for IA Senate-D",
+     "Greer Margolis Mitchell Burns"
+    ],
+    "total_amount": "382.50"
+   },
+   "gross_amount": "450.00",
+   "eye_check": "Both pages read. Seven spots add up to gross 450.00; less commission 67.50 gives net due 382.50. The set's gross label agrees."
+  },
+  "vrdu-130d63b8-d072-a734-189a-807e0500a7d0": {
+   "doc_type": "invoice",
+   "fields": {
+    "invoice_number": "1524084-2",
+    "invoice_date": "2020-03-03",
+    "vendor_name": [
+     "WMC"
+    ],
+    "customer_name": [
+     "Bernie 2020",
+     "BlueWest Media"
+    ],
+    "total_amount": "2524.50"
+   },
+   "gross_amount": "2970.00",
+   "eye_check": "Both pages read. The 15 spots add up to gross 2,970.00; less commission 445.50 gives net due 2,524.50. The later balance line of 136.00 is a payment status. The set's gross label agrees."
+  },
+  "vrdu-d112d83b-a0ab-724f-3fab-6fecff30358d": {
+   "doc_type": "invoice",
+   "fields": {
+    "invoice_number": "164463-1",
+    "invoice_date": "2020-03-29",
+    "vendor_name": [
+     "KULR",
+     "KULR 8",
+     "8 KULR",
+     "Cowles Montana Media Company",
+     "KULR Cowles Montana Media Company"
+    ],
+    "customer_name": [
+     "POL/Greg Gianforte for Governor",
+     "Greg Gianforte for Governor",
+     "Medium Buying LLC",
+     "Medium Buying"
+    ],
+    "total_amount": "986.00"
+   },
+   "gross_amount": "1160.00",
+   "eye_check": "One page read. Seven aired spots add up to gross 1,160.00; less commission 174.00 gives net due 986.00. The later balance line of 0.00 is a payment status. The set's gross label agrees."
+  },
+  "vrdu-109d2451-a80d-fdab-9f98-e0bdf2d42895": {
+   "doc_type": "invoice",
+   "fields": {
+    "invoice_number": "1456957-2",
+    "invoice_date": "2020-01-26",
+    "vendor_name": [
+     "WAGT",
+     "WAGT 26",
+     "NBC 26",
+     "WAGT NBC 26"
+    ],
+    "customer_name": [
+     "Tom Steyer 2020",
+     "Buying Time"
+    ],
+    "total_amount": "165.75"
+   },
+   "gross_amount": "195.00",
+   "eye_check": "Both pages read. Three aired spots add up to gross 195.00 (page 1); less commission 29.25 gives net due 165.75 (page 2). The later balance line of 0.00 is a payment status. The set's gross label agrees."
+  },
+  "vrdu-03b1539b-681c-7223-6f4f-307e6e08d4e3": {
+   "doc_type": "invoice",
+   "fields": {
+    "invoice_number": "2479130-1",
+    "invoice_date": "2020-04-26",
+    "vendor_name": [
+     "WBTW",
+     "WBTW News 13",
+     "News 13"
+    ],
+    "customer_name": [
+     "POL/Jaime Harrison/US Senate/SC/Dem",
+     "Jaime Harrison",
+     "AL Media"
+    ],
+    "total_amount": "19490.50"
+   },
+   "gross_amount": "22930.00",
+   "eye_check": "All 3 pages read. The 23 aired spots add up to gross 22,930.00; less commission 3,439.50 gives net due 19,490.50. The pages carry a DUPLICATE watermark. The last letter of the advertiser cell is slightly clipped; the PDF text confirms \"Dem\". The set's gross label agrees."
+  },
+  "vrdu-35805840-c73f-51f1-b177-153bea46e4fd": {
+   "doc_type": "invoice",
+   "fields": {
+    "invoice_number": "7302585",
+    "invoice_date": "2020-03-08",
+    "vendor_name": [
+     "WSMH",
+     "Flint (WSMH)",
+     "FOX 66",
+     "FOX 66 WSMH",
+     "Sinclair Broadcast",
+     "Sinclair Broadcast c/o WSMH",
+     "Sinclair Broadcast Group"
+    ],
+    "customer_name": [
+     "Mike Bloomberg 2020 Inc-D",
+     "Mike Bloomberg 2020 Inc-D (133903)",
+     "Mike Bloomberg 2020 Inc",
+     "Mike Bloomberg 2020",
+     "Assembly",
+     "Assembly (16037)"
+    ],
+    "total_amount": "527.00"
+   },
+   "gross_amount": "620.00",
+   "eye_check": "One scanned page read. Four aired spots add up to gross 620.00; less commission 93.00 gives net total 527.00. The set's gross label agrees."
+  },
+  "vrdu-1f1cc382-92b4-4499-31d9-92ea3bcaf6e8": {
+   "doc_type": "invoice",
+   "fields": {
+    "invoice_number": "1465203",
+    "invoice_date": "2020-04-26",
+    "vendor_name": [
+     "WVVA",
+     "WVVA Television Inc",
+     "WVVA NBC",
+     "WVVA NBC (WVVA)",
+     "Quincy Media, Inc",
+     "Quincy Media"
+    ],
+    "customer_name": [
+     "Committee to Re-Elect Jim Justice",
+     "Committee to Re-Elect Jim Justice (34026)",
+     "FP1 Strategies, LLC",
+     "FP1 Strategies, LLC (5375)",
+     "FP1 Strategies"
+    ],
+    "total_amount": "1394.00"
+   },
+   "gross_amount": "1640.00",
+   "eye_check": "One page read. Twelve spots add up to gross 1,640.00; less commission 246.00, plus sales tax 0.00, gives net total 1,394.00. The set's gross label agrees."
+  },
+  "vrdu-b34fc957-b080-594f-589d-d923cc152a1b": {
+   "doc_type": "invoice",
+   "fields": {
+    "invoice_number": "384644-1",
+    "invoice_date": "2020-04-26",
+    "vendor_name": [
+     "KOB",
+     "KOB 4"
+    ],
+    "customer_name": [
+     "John Blair for Congress",
+     "Blair for Congress",
+     "Hulsen Media Services"
+    ],
+    "total_amount": "2416.13"
+   },
+   "gross_amount": "2635.00",
+   "eye_check": "Both pages read. Seven spots add up to gross 2,635.00; less commission 395.25 gives Net Amount Due 2,239.75; plus ABQ tax at 7.875% of 176.38 gives the final Amount Due 2,416.13. The page prints both, and the key uses the final Amount Due. The set's gross label agrees."
+  },
+  "vrdu-9736d40e-73d7-121f-db69-3cdab0bba2ae": {
+   "doc_type": "invoice",
+   "fields": {
+    "invoice_number": "7325760",
+    "invoice_date": "2020-03-29",
+    "vendor_name": [
+     "WVAH",
+     "Charleston WV (WVAH)",
+     "FOX 11",
+     "FOX 11 WVAH",
+     "Sinclair Broadcast",
+     "Sinclair Broadcast c/o WVAH",
+     "Sinclair Broadcast Group",
+     "Sinclair Broadcast Group Inc",
+     "Sinclair Broadcast Group Inc c/o WVAH"
+    ],
+    "customer_name": [
+     "Jim Justice for West Virginia Gove",
+     "Jim Justice for West Virginia Gove(133949)",
+     "FP1 Strategies LLC",
+     "FP1 Strategies LLC (19867)",
+     "FP1 Strategies"
+    ],
+    "total_amount": "586.50"
+   },
+   "gross_amount": "690.00",
+   "eye_check": "One page read. Eleven spots add up to gross 690.00; less commission 103.50 gives net total 586.50. The advertiser name is printed cut short as \"Gove\". The remit name is clipped after \"Sinclair Broadcast\" on the page; the PDF text holds \"Sinclair Broadcast Group Inc\", so both are accepted. The set's gross label agrees."
+  },
+  "vrdu-26815c68-2001-c434-a086-f56cfc52b5a9": {
+   "doc_type": "invoice",
+   "fields": {
+    "invoice_number": "2334221-1",
+    "invoice_date": "2020-01-19",
+    "vendor_name": [
+     "WSYR",
+     "WSYR-TV",
+     "WSYR-TV Syracuse",
+     "News Channel 9",
+     "News Channel 9 WSYR-TV"
+    ],
+    "customer_name": [
+     "POL/American Action Network PAC",
+     "American Action Network PAC",
+     "Red Eagle Media Group"
+    ],
+    "total_amount": "1232.50"
+   },
+   "gross_amount": "1450.00",
+   "eye_check": "One page read. Four spots add up to gross 1,450.00; less commission 217.50 gives net due 1,232.50. The set's gross label agrees."
+  },
+  "cord-v2-test-052": {
+   "doc_type": "receipt",
+   "fields": {
+    "item_totals": [
+     "20000",
+     "20000"
+    ],
+    "subtotal": "40000",
+    "tax_amount": null,
+    "total": "40000"
+   },
+   "eye_check": "Read. Two items of 20.000 sum to subtotal and grand total 40.000; cash 100.000 less change 60.000 agrees. No tax line. The set's labels agree. Header is blurred by the publisher."
+  },
+  "cord-v2-test-001": {
+   "doc_type": "receipt",
+   "fields": {
+    "item_totals": [
+     "17500",
+     "46000",
+     "27500"
+    ],
+    "subtotal": null,
+    "tax_amount": null,
+    "total": "91000"
+   },
+   "eye_check": "Read. 17500 plus 46000 plus 27500 gives total 91000, paid in cash. No subtotal or tax line. The set's labels agree. Header is blurred by the publisher."
+  },
+  "cord-v2-test-090": {
+   "doc_type": "receipt",
+   "fields": {
+    "item_totals": [
+     "26818"
+    ],
+    "subtotal": "26818",
+    "tax_amount": "2681",
+    "total": "29500"
+   },
+   "eye_check": "Read. Subtotal 26,818 plus Pb1 tax 2,681 gives 29,499, which the shop printed as 29,500; the key follows the print. The set's labels agree. Header is blurred by the publisher."
+  },
+  "cord-v2-test-040": {
+   "doc_type": "receipt",
+   "fields": {
+    "item_totals": [
+     "54000",
+     "14000"
+    ],
+    "subtotal": null,
+    "tax_amount": null,
+    "total": "68000"
+   },
+   "eye_check": "Read. 2 x 27,000 and 2 x 7,000 sum to total 68,000; cash 100,000 less change 32,000 agrees. No subtotal or tax line. Faint print, read enlarged. The set's labels agree. Header is blurred by the publisher."
+  },
+  "cord-v2-test-092": {
+   "doc_type": "receipt",
+   "fields": {
+    "item_totals": [
+     "240000"
+    ],
+    "subtotal": null,
+    "tax_amount": null,
+    "total": "240000"
+   },
+   "eye_check": "Read. 4 x 60.000 gives 240.000; cash 250.000 less change 10.000 agrees. Two lines above the total are blurred by the publisher and cannot be read, so subtotal and tax are keyed null. The set's labels agree. Header is blurred by the publisher."
+  },
+  "cord-v2-test-024": {
+   "doc_type": "receipt",
+   "fields": {
+    "item_totals": [
+     "56000",
+     "62000"
+    ],
+    "subtotal": null,
+    "tax_amount": null,
+    "total": "118000"
+   },
+   "eye_check": "Read. 56.000 plus 62.000 gives total 118.000, paid by debit card; a plastic bag line at Rp.0 is left out by the zero rule. No subtotal or tax line. The set's labels agree. Header is blurred by the publisher."
+  },
+  "cord-v2-test-048": {
+   "doc_type": "receipt",
+   "fields": {
+    "item_totals": [
+     "25000"
+    ],
+    "subtotal": "22728",
+    "tax_amount": "2272",
+    "total": "25000"
+   },
+   "eye_check": "Read. Tax is inside the item price: subtotal 22,728 plus PB1 2,272 gives 25,000; cash 100,000 less change 75,000 agrees. PB1 is printed above the subtotal. The set's labels agree. Header is blurred by the publisher."
+  },
+  "cord-v2-test-093": {
+   "doc_type": "receipt",
+   "fields": {
+    "item_totals": [
+     "16363"
+    ],
+    "subtotal": "16363",
+    "tax_amount": "1636",
+    "total": "17999"
+   },
+   "eye_check": "Read. Sub total 16,363 plus Pajak Resto 1,636 gives grand total 17,999. The set's labels agree. Header is blurred by the publisher."
+  },
+  "cord-v2-test-000": {
+   "doc_type": "receipt",
+   "fields": {
+    "item_totals": [
+     "60000"
+    ],
+    "subtotal": "60000",
+    "tax_amount": "5455",
+    "total": "60000"
+   },
+   "eye_check": "Read. 2 tickets at 60.000 less the discount of 60.000 gives 60.000, the printed line total, subtotal, total and card payment; tax 5.455 is included in the price (60.000 / 11). A fold damages the first digit of the line total and subtotal. TOTAL DISC -60.000 stands below the item list, so it is not an item entry. The set's labels agree. Header is blurred by the publisher."
+  },
+  "cord-v2-test-096": {
+   "doc_type": "receipt",
+   "fields": {
+    "item_totals": [
+     "41000"
+    ],
+    "subtotal": "41000",
+    "tax_amount": null,
+    "total": "41000"
+   },
+   "eye_check": "Read. One item of 41,000; a spice-level line at 0 is left out by the zero rule. Cash 50,000 less change 9,000 agrees. The sum beside ITEMS :1, above the total, is keyed as subtotal though the word subtotal is not printed. No tax line. The set's labels agree. Header is blurred by the publisher."
+  },
+  "cord-v2-test-036": {
+   "doc_type": "receipt",
+   "fields": {
+    "item_totals": [
+     "40000"
+    ],
+    "subtotal": "40000",
+    "tax_amount": null,
+    "total": "40000"
+   },
+   "eye_check": "Read. One item of 40,000; a spice-level line at 0 is left out by the zero rule. Cash 100,000 less change 60,000 agrees. The sum beside ITEMS :1, above the total, is keyed as subtotal though the word subtotal is not printed. No tax line. The set's labels agree. Header is blurred by the publisher."
+  },
+  "cord-v2-test-051": {
+   "doc_type": "receipt",
+   "fields": {
+    "item_totals": [
+     "165460",
+     "40456",
+     "42274",
+     "55456"
+    ],
+    "subtotal": "303646",
+    "tax_amount": "30365",
+    "total": "334000"
+   },
+   "eye_check": "Read. Items sum to 303,646, printed beside ITEMS:8 and keyed as subtotal though the word subtotal is not printed; plus Pb1 30,365 gives 334,011, less rounding 11 gives total 334,000. The set's labels agree. Header is blurred by the publisher."
+  },
+  "cord-v2-test-062": {
+   "doc_type": "receipt",
+   "fields": {
+    "item_totals": [
+     "18000",
+     "30000"
+    ],
+    "subtotal": null,
+    "tax_amount": null,
+    "total": "48000"
+   },
+   "eye_check": "Read. 18.000 plus 30.000 gives total 48.000; cash 50.000 less change 2.000 agrees. No subtotal or tax line. The set's labels agree. Header is blurred by the publisher."
+  },
+  "cord-v2-test-012": {
+   "doc_type": "receipt",
+   "fields": {
+    "item_totals": [
+     "120000"
+    ],
+    "subtotal": null,
+    "tax_amount": null,
+    "total": "120000"
+   },
+   "eye_check": "Read. One item of 120,000 equals the total and the card payment; a shopping bag at 100% discount prints 0 and is left out by the zero rule. No subtotal or tax line. A handwritten 27 is not an amount. The set's labels agree. Header is blurred by the publisher."
+  },
+  "cord-v2-test-065": {
+   "doc_type": "receipt",
+   "fields": {
+    "item_totals": [
+     "13000"
+    ],
+    "subtotal": "13000",
+    "tax_amount": null,
+    "total": "13000"
+   },
+   "eye_check": "Read. Item, subtotal and total are all 13.000. The Pajak line prints only a dash, so tax is keyed null. The set's labels agree. Header is blurred by the publisher."
+  }
+ }
+}
