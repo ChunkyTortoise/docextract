@@ -26,21 +26,31 @@ def _beside(label: str) -> re.Pattern[str]:
     )
 
 
+_NET_LABEL = r"net\s+(?:amount|amt)\s+(?:due|payable)"
 # "Net amount due in 30 days" is a payment term, not the label of an amount.
-_NET_DUE = _beside(
-    r"net (?:amount|amt) (?:due|payable)"
-    r"(?!\W{0,5}(?:(?:in|within|by|on|upon|before|after|date)\b|\d+ days?\b))"
+_TERM = r"\W{0,5}(?:(?:in|within|by|on|upon|before|after|date)\b|\d+ days?\b)"
+_NET_DUE_BEFORE_AMOUNT = re.compile(
+    rf"\b{_NET_LABEL}\b(?!{_TERM})\W{{0,20}}(?:(?:USD|EUR|GBP|CAD|AUD)\W{{0,3}})?(\d[\d.,]*)",
+    re.IGNORECASE,
+)
+# The amount and the label each stand alone on a line: "Subtotal $986.00" has its own label.
+_NET_DUE_BELOW_AMOUNT = re.compile(
+    rf"^[^\w\n]*(?:(?:USD|EUR|GBP|CAD|AUD)[^\w\n]{{0,3}})?(\d[\d.,]*)[^\w\n]*\n"
+    rf"\W{{0,20}}{_NET_LABEL}\b(?!{_TERM})[^\w\n]*$",
+    re.IGNORECASE | re.MULTILINE,
 )
 _REDUCTION = _beside(r"(?:commission|discount)")
 _TAX = re.compile(
-    r"\b(?:tax(?:es)?|vat|gst|hst|pst|qst|tva|iva|mwst|v\.a\.t|t\.v\.a|i\.v\.a)\b"
+    r"\b(?:tax(?:es)?|vat|gst|hst|pst|qst|tva|iva|mwst|umsatzsteuer|v\.a\.t|t\.v\.a|i\.v\.a)\b"
+    r"(?:\W{1,3}(?:amount|amt|total|due|payable|charges?|rate)\b){0,2}"
     r"(?:\W{0,3}\d[\d.,]* ?%)?\W{0,20}(\d[\d.,]*)",
     re.IGNORECASE,
 )
 # A reduction that depends on when the invoice is paid: the full amount is still the total.
 _IF_PAID_EARLY = re.compile(
     r"\b(?:early|prompt)[ -]?pay|\b(?:cash|settlement) discount\b"
-    r"|\b(?:if|when|unless|once)(?: \w+){0,3}? (?:paid|payment|received)\b"
+    r"|\b(?:if|when|unless|once)(?: \w+){0,3}? (?:pay|paid|payment|received)\b"
+    r"|\bpay(?:ing)? (?:within|before|by(?! (?:check|cheque|card|credit|wire|ach|bank|mail|phone)\b))\b"
     r"|\b\d{1,3},? net \d{1,3}\b",
     re.IGNORECASE,
 )
@@ -63,8 +73,9 @@ def correct_amounts(
     doc_type: str, data: dict[str, Any], text: str | None
 ) -> tuple[dict[str, Any], list[str]]:
     """Return *data* with proven mistakes put right, and a note for each. *data* is not changed."""
-    text = " ".join((text or "").split())
-    if doc_type == "invoice" and _net_and_gross_swapped(data, text):
+    lines = text or ""
+    text = " ".join(lines.split())
+    if doc_type == "invoice" and _net_and_gross_swapped(data, text, lines):
         swapped = {"subtotal": data["total_amount"], "total_amount": data["subtotal"]}
         return data | swapped, [
             "subtotal and total_amount were exchanged: the document prints the lower one as the "
@@ -78,7 +89,7 @@ def correct_amounts(
     return data, []
 
 
-def _net_and_gross_swapped(data: dict[str, Any], text: str) -> bool:
+def _net_and_gross_swapped(data: dict[str, Any], text: str, lines: str) -> bool:
     net, gross = _number(data.get("subtotal")), _number(data.get("total_amount"))
     discount = _number(data.get("discount_amount"))
     if net is None or gross is None or discount is None or discount <= 0 or net <= 0:
@@ -92,7 +103,7 @@ def _net_and_gross_swapped(data: dict[str, Any], text: str) -> bool:
     # The difference has to be printed as a reduction: tax or freight would be added to the net.
     if discount not in _printed(_REDUCTION, text):
         return False
-    labelled = _printed(_NET_DUE, text)
+    labelled = _printed(_NET_DUE_BEFORE_AMOUNT, text) | _printed(_NET_DUE_BELOW_AMOUNT, lines)
     return net in labelled and gross not in labelled
 
 

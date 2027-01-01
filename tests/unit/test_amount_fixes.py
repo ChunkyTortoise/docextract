@@ -175,6 +175,48 @@ def test_other_words_for_tax_stop_the_exchange(line):
     assert unchanged("invoice", SWAPPED, f"{NET_TEXT}\n{line}")
 
 
+@pytest.mark.parametrize(
+    "line",
+    ["", ": Net 30", " 02/02/2020", " no later than 30 days", ": thirty days", " at signing"],
+)
+def test_an_amount_with_its_own_label_is_not_the_net_amount_due(line):
+    text = f"Discount $174.00\nTotal $1,160.00\nSubtotal $986.00\nNet Amount Due{line}"
+    assert unchanged("invoice", SWAPPED, text)
+
+
+def test_an_amount_above_the_label_needs_the_label_alone_on_its_line():
+    text = "Discount $174.00\nTotal $1,160.00\n$986.00\nNet amount due every month"
+    assert unchanged("invoice", SWAPPED, text)
+
+
+@pytest.mark.parametrize(
+    "lines",
+    ["$986.00\r\nNet Amount Due\r\n", "| $986.00 |\n| Net Amount Due |", "USD 986.00\n\n NET AMOUNT DUE:"],
+)
+def test_ways_to_print_the_amount_above_its_label(lines):
+    text = f"Gross Total $1,160.00\nCommission $174.00\n{lines}"
+    assert correct_amounts("invoice", SWAPPED, text)[0]["total_amount"] == 986.0
+
+
+@pytest.mark.parametrize(
+    "line",
+    ["Tax Amount $38.49", "Tax Total: 38.49", "Sales Tax Due\n$38.49", "Umsatzsteuer 19% 38,49"],
+)
+def test_tax_with_a_word_before_its_amount_stops_the_exchange(line):
+    assert unchanged("invoice", SWAPPED, f"{NET_TEXT}\n{line}")
+
+
+@pytest.mark.parametrize(
+    "line", ["Discount if you pay by 01/10", "Pay by January 10 to take it", "Pay within 10 days"]
+)
+def test_a_discount_for_those_who_pay_in_time_proves_nothing(line):
+    assert unchanged("invoice", SWAPPED, f"{NET_TEXT}\n{line}")
+
+
+def test_how_to_pay_does_not_stop_the_exchange():
+    assert correct_amounts("invoice", SWAPPED, f"{NET_TEXT}\nPay by check")[1]
+
+
 # --- Receipts: 40.000 read as 40 ---
 
 
@@ -272,7 +314,7 @@ def test_other_document_types_stay(doc_type):
 
 
 def test_a_long_text_is_searched_quickly():
-    for text in ("1" * 200_000, "1." * 100_000, "1 " * 100_000, "net amount due " * 15_000, "if paid " * 25_000):
+    for text in ("1" * 200_000, "1." * 100_000, "1 " * 100_000, "net amount due " * 15_000, "if paid " * 25_000, "\n" * 200_000, "1\n" * 100_000):
         assert unchanged("invoice", SWAPPED, text)
         assert unchanged("receipt", SMALL, text)
 
