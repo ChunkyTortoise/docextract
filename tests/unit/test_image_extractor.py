@@ -208,7 +208,7 @@ def test_photo_with_enough_sure_text_gets_no_third_reading() -> None:
     assert "unread_notes" not in result.metadata
 
 
-def test_third_reading_is_kept_only_when_it_is_surer_and_then_carries_a_note() -> None:
+def test_third_reading_is_kept_only_with_enough_sure_text_and_then_carries_a_note() -> None:
     from app.services.image_extractor import extract_photo
 
     weak = _reply([("Total", 1, 10, 10, 12)])
@@ -220,7 +220,8 @@ def test_third_reading_is_kept_only_when_it_is_surer_and_then_carries_a_note() -
     layouts = [call.kwargs["config"] for call in _mock_pytesseract.image_to_data.call_args_list]
     assert layouts == ["", "", "--psm 11"]
 
-    _mock_pytesseract.image_to_data.side_effect = [weak, weak, _reply([("T", 1, 10, 10, 12)])]
+    # A few stray letters, as in a picture without print, are no reason for a review.
+    _mock_pytesseract.image_to_data.side_effect = [weak, weak, _reply([("Tablecloth", 1, 10, 10, 12)])]
     result = extract_photo(_shadowed_photo())
     assert result.text == "Total"
     assert "unread_notes" not in result.metadata

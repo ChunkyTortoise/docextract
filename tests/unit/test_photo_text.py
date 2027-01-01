@@ -92,6 +92,7 @@ def test_print_lighter_than_the_things_around_the_paper_is_read(seed):
 
 @needs_tesseract
 @pytest.mark.parametrize("seed", range(4))
-def test_marks_without_print_are_never_passed_on_as_sure_text(seed):
+def test_picture_without_print_gives_no_sure_text_and_no_note(seed):
     result = read_all(faint_photo(seed, rows=False))
     assert result.metadata["sure_letters"] < 10 or result.metadata.get("unread_notes")
+    assert "unread_notes" not in result.metadata

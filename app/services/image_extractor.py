@@ -43,7 +43,8 @@ _SURE_WORD = 60
 # for a busy machine.
 _SECOND_READING_NEEDS = 10.0
 # A photo with fewer confident letters and digits than this after two readings is read a third
-# time. Any number from 24 to 38 picked the same 4 of the 30 receipt photos it was set on.
+# time, and the third reading is kept only if it reaches this number. Any number from 24 to 38
+# gave the same result on the 30 receipt photos it was set on.
 _HARDLY_READ = 30
 # Tesseract's page layout that looks for words anywhere, not for blocks of text.
 _WORDS_ANYWHERE = "--psm 11"
@@ -112,7 +113,10 @@ def read_photo_again(
             left = 0.0 if deadline is None else deadline - time.monotonic() - 1
             if deadline is not None and left <= 0:
                 break
-            best = max(best, read(flat, left), key=_sure_letters)
+            reading = read(flat, left)
+            # A picture without print gives a few stray letters to a search for single words.
+            if read is _read_flat_photo or _sure_letters(reading) >= _HARDLY_READ:
+                best = max(best, reading, key=_sure_letters)
             if _sure_letters(best) >= _HARDLY_READ:
                 break
     except Exception:
