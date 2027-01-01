@@ -6,8 +6,7 @@ import streamlit as st
 
 import frontend.api_client as api
 from frontend.components.progress_bar import display_progress
-
-TERMINAL_STATUSES = {"completed", "failed", "cancelled"}
+from frontend.job_status import TERMINAL_STATUSES
 
 
 def render() -> None:
@@ -40,8 +39,11 @@ def render() -> None:
                 except Exception as e:
                     st.error(f"Cancel failed: {e}")
 
-        if status == "completed":
-            st.success("Document processing complete!")
+        if status in ("completed", "needs_review"):
+            if status == "completed":
+                st.success("Document processing complete!")
+            else:
+                st.warning("Processing finished, but this document needs review.")
             if st.button("View Results"):
                 st.session_state["current_job_id"] = job_id
                 st.session_state["nav_target"] = "Results"

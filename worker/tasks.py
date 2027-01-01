@@ -30,6 +30,9 @@ TRANSIENT_ERRORS = (httpx.TimeoutException, ConnectionError, OSError)
 EXTRACTION_MAX_TRIES = 3
 # Kept free at the end of a job to send the last embedding request and store the record.
 SECONDS_TO_FINISH = 30
+# Extraction ends here, as a part of the job's time limit, so the record can still be stored. A job
+# that its limit stops stores nothing, and recover_stale_jobs runs it, and pays for it, again.
+EXTRACTION_SHARE = 0.8
 # A worker leaves a job in one of these states alone.
 FINISHED_STATUSES = (
     JobStatus.COMPLETED.value,
@@ -201,7 +204,9 @@ async def _process(
     from app.services.embedder import embed_batch, format_piece
     from app.services.ingestion import UnsupportedMimeType
     from app.services.pii_sanitizer import redact_pii
+    from app.services.source_check import check_source
     from app.services.validator import ErrorSeverity, ValidationResult, validate
+    from app.services.validator import ValidationError as RuleError
     from app.services.webhook_sender import RETRY_DELAYS
     from app.utils.mime import detect_mime_type
     from worker.events import publish_event
@@ -282,7 +287,14 @@ async def _process(
     if extracted.page_count > 5:
         await _emit_page_events(redis, job_id, extracted.text, extracted.page_count)
 
-    extraction_result = await extract(extracted.text, doc_type, schema_class, db=db)
+    started = time.monotonic() if start is None else start
+    extraction_result = await extract(
+        extracted.text,
+        doc_type,
+        schema_class,
+        db=db,
+        deadline=started + settings.job_timeout_seconds * EXTRACTION_SHARE,
+    )
 
     # Merge structured tables from ingestion into extraction result
     if extracted.tables:
@@ -309,6 +321,13 @@ async def _process(
         extraction_validation_errors = extraction_result.validation_errors or [
             "Extraction output failed schema validation"
         ]
+    if extraction_result.schema_valid:
+        # A header value printed nowhere in the text was made up, worked out or misread.
+        problems = check_source(extraction_result.data, extracted.text).problems
+        if problems:
+            validation_result.errors.extend(RuleError(p.field, p.rule, p.message) for p in problems)
+            validation_result.is_valid = False
+            validation_result.needs_review = True
     cut_notes = [*_page_cut_notes(extracted.metadata), *extraction_result.cut_notes]
     correction_notes = [
         note for note in extraction_result.review_notes if note not in extraction_result.cut_notes
@@ -350,7 +369,6 @@ async def _process(
     chunks = [stored_text[start:end] for start, end in spans]
     # A job cut off by its timeout is not marked failed: it is run, and paid for, again later.
     # So a wait for the rate limit has to end while there is time left.
-    started = time.monotonic() if start is None else start
     deadline = started + settings.job_timeout_seconds - SECONDS_TO_FINISH
     # Only the embedded text has the title. The rows keep the plain piece.
     title = title_for_index(stored_text)

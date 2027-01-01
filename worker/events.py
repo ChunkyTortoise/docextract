@@ -8,6 +8,8 @@ from collections.abc import AsyncGenerator
 
 import redis.asyncio as aioredis
 
+from app.schemas.events import TERMINAL_STATUSES
+
 logger = logging.getLogger(__name__)
 
 
@@ -26,10 +28,9 @@ async def publish_event(redis: aioredis.Redis, job_id: str, event_data: dict) ->
 async def subscribe_events(redis: aioredis.Redis, job_id: str) -> AsyncGenerator[dict, None]:
     """Subscribe to job events and yield parsed event dicts.
 
-    Yields events until COMPLETED or FAILED status received.
+    Yields events until a terminal status is received.
     """
     channel = _channel_name(job_id)
-    terminal_statuses = {"completed", "failed", "cancelled"}
 
     pubsub = redis.pubsub()
     await pubsub.subscribe(channel)
@@ -41,7 +42,7 @@ async def subscribe_events(redis: aioredis.Redis, job_id: str) -> AsyncGenerator
                     event = json.loads(message["data"])
                     yield event
                     # Stop after terminal status
-                    if event.get("status", "").lower() in terminal_statuses:
+                    if event.get("status", "").lower() in TERMINAL_STATUSES:
                         break
                 except (json.JSONDecodeError, KeyError) as e:
                     logger.warning("Bad event payload: %s", e)

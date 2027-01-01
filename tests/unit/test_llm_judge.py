@@ -204,11 +204,13 @@ class TestGracefulDegradation:
             judge = LLMJudge()
             mock_client = MagicMock()
             mock_client.messages.create = AsyncMock(side_effect=Exception("API error"))
-            judge._client = mock_client
+            judge._claude_client = mock_client
+            judge._get_gemini_client = MagicMock(return_value=None)
 
             result = await judge.evaluate("q", "a", ["ctx"], "rubric")
 
         assert result is None
+        mock_client.messages.create.assert_awaited_once()
 
 
 # ---------------------------------------------------------------------------

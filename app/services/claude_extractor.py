@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import re
+import time
 from dataclasses import dataclass, field
 from functools import cache
 from typing import TYPE_CHECKING, Any, get_args
@@ -94,7 +96,13 @@ def _retry_failure(error: Exception) -> str | None:
 
     Instructor raises InstructorRetryException for output that never validated, but also for
     any API error. Only the first is a bad extraction; the second has to fail the job.
+    An answer that reached the output limit is raised as it is, after one attempt.
+    TimeoutError comes from the deadline only: the SDK has its own class for a slow connection.
     """
+    if isinstance(error, TimeoutError):
+        return "The extraction did not finish in time, so nothing was kept"
+    if type(error).__name__ == "IncompleteOutputException":
+        return "The answer was cut off at the output limit, so none of it was kept"
     if type(error).__name__ not in ("InstructorRetryException", "InstructorRetryError"):
         return None
     attempts = getattr(error, "failed_attempts", None)
@@ -133,6 +141,22 @@ CORRECTION_TOOL = {
 }
 
 
+# Room for the answer. A document over LONG_TEXT_CHARS can list more rows than 4,096 tokens hold.
+# Shorter ones keep the request that the recorded runs were made with.
+LONG_TEXT_CHARS = 8000
+ANSWER_TOKENS = 4096
+LONG_ANSWER_TOKENS = 8192  # two answers of this length fit in the time a job has for extraction
+
+
+def _answer_tokens(text: str) -> int:
+    return LONG_ANSWER_TOKENS if len(text) > LONG_TEXT_CHARS else ANSWER_TOKENS
+
+
+def _time_left(deadline: float | None) -> asyncio.Timeout:
+    """Stop the block at *deadline* (time.monotonic) with TimeoutError. None waits for ever."""
+    return asyncio.timeout(None if deadline is None else max(0.0, deadline - time.monotonic()))
+
+
 def _cut_notes(text: str) -> list[str]:
     """Say how much of *text* pass 1 reads, when that is not all of it."""
     limit = prompt_config.params.extract_text_limit
@@ -151,11 +175,15 @@ async def extract(
     db: AsyncSession | None = None,
     citations: bool = False,
     reflection: bool = False,
+    deadline: float | None = None,
 ) -> ExtractionResult:
     """Two-pass Claude extraction.
 
     Pass 1: Extract structured data using JSON output format
     Pass 2: Tool-use correction if confidence < threshold
+
+    *deadline* is a time.monotonic() value at which both passes stop. Retries are included, so
+    the result says what was read by then instead of the caller's own limit ending it all.
     """
     from app.services.llm_tracer import trace_llm_call
     from app.services.response_validator import validate_extraction
@@ -249,14 +277,15 @@ async def extract(
             else:
                 user_content = [{"type": "text", "text": doc_prompt}]
 
-            response = await client.messages.create(
-                model=model,
-                **request_kwargs(model, max_tokens=4096, typed=True),
-                system=system_blocks,
-                messages=[{"role": "user", "content": user_content}],
-                response_model=response_model,
-                max_retries=3,
-            )
+            async with _time_left(deadline):
+                response = await client.messages.create(
+                    model=model,
+                    **request_kwargs(model, max_tokens=_answer_tokens(text), typed=True),
+                    system=system_blocks,
+                    messages=[{"role": "user", "content": user_content}],
+                    response_model=response_model,
+                    max_retries=3,
+                )
             trace_ctx.record_response(response)
         return response
 
@@ -339,6 +368,7 @@ async def extract(
             db=db,
             router=router,
             review_notes=review_notes,
+            deadline=deadline,
         )
         extracted = _sanitize(extracted)
 
@@ -430,6 +460,7 @@ async def _apply_corrections_pass(
     db: AsyncSession | None = None,
     router: ModelRouter | None = None,
     review_notes: list[str] | None = None,
+    deadline: float | None = None,
 ) -> tuple[dict[str, Any], bool]:
     """Pass 2: Use tool_use to correct low-confidence extractions.
 
@@ -445,9 +476,10 @@ async def _apply_corrections_pass(
         review_notes = []
 
     # A corrected list replaces the whole list, so this pass must read at least what pass 1 read.
-    text_limit = max(
-        prompt_config.params.correction_text_limit, prompt_config.params.extract_text_limit
-    )
+    # The prompt states the limit, so a text that fits the smaller one is described by that one.
+    text_limit = prompt_config.params.correction_text_limit
+    if len(text) > text_limit:
+        text_limit = max(text_limit, prompt_config.params.extract_text_limit)
     correction_prompt = prompt_config.correction_prompt.format(
         doc_type=doc_type,
         confidence=confidence,
@@ -460,21 +492,22 @@ async def _apply_corrections_pass(
 
         async def _correct_call(model: str) -> anthropic.types.Message:
             async with trace_llm_call(db, model, "correct") as trace_ctx:
-                response = await client.messages.create(
-                    model=model,
-                    # As much room as pass 1: a corrected list comes back whole.
-                    **request_kwargs(model, max_tokens=4096),
-                    system=[
-                        {
-                            "type": "text",
-                            "text": prompt_config.extract_system_prompt
-                            + injection_guard.DEFENSE_SYSTEM_CLAUSE,
-                            "cache_control": {"type": "ephemeral"},
-                        }
-                    ],
-                    messages=[{"role": "user", "content": correction_prompt}],
-                    tools=[CORRECTION_TOOL],
-                )
+                async with _time_left(deadline):
+                    response = await client.messages.create(
+                        model=model,
+                        # As much room as pass 1: a corrected list comes back whole.
+                        **request_kwargs(model, max_tokens=_answer_tokens(text)),
+                        system=[
+                            {
+                                "type": "text",
+                                "text": prompt_config.extract_system_prompt
+                                + injection_guard.DEFENSE_SYSTEM_CLAUSE,
+                                "cache_control": {"type": "ephemeral"},
+                            }
+                        ],
+                        messages=[{"role": "user", "content": correction_prompt}],
+                        tools=[CORRECTION_TOOL],
+                    )
                 trace_ctx.record_response(response)
             return response
 
@@ -522,6 +555,12 @@ async def _apply_corrections_pass(
 
         return original, False
 
+    except TimeoutError:
+        logger.warning("Correction pass did not finish in time for %s", doc_type)
+        review_notes.append(
+            "The correction did not finish in time, so the first extraction was kept"
+        )
+        return original, False
     except Exception as e:
         logger.warning("Correction pass failed: %s", e)
         return original, False

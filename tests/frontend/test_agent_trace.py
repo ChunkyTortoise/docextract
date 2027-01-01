@@ -378,6 +378,16 @@ class TestRenderTraceEdgeCases:
         # st.success is called for the answer (and for observations inside expanders)
         st.success.assert_called()
 
+    def test_degraded_answer_shows_warning_not_success(self):
+        st = sys.modules["streamlit"]
+        from frontend.views.agent_trace import _render_trace
+
+        answer = "Document search is unavailable."
+        _render_trace({"answer": answer, "degraded": True})
+
+        st.warning.assert_called_once_with(answer)
+        st.success.assert_not_called()
+
     def test_tool_count_deduplicates(self):
         """tools_used list with duplicates should report unique count."""
         st = sys.modules["streamlit"]

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import math
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date
@@ -40,7 +41,7 @@ REVIEW_TRIGGERS: list[Callable[[dict[str, Any], float], bool]] = [
     # 1. Low confidence
     lambda data, conf: conf < 0.7,
     # 2. High-value document
-    lambda data, conf: (data.get("total_amount") or 0) > 10000,
+    lambda data, conf: (_number(data.get("total_amount")) or 0) > 10000,
     # 3. Conflicting dates (invoice: due_date < invoice_date)
     lambda data, conf: _has_conflicting_dates(data),
     # 4. Missing required fields
@@ -94,12 +95,15 @@ def validate(
 
 
 def _validate_invoice(data: dict[str, Any]) -> list[ValidationError]:
-    errors: list[ValidationError] = []
+    errors = [
+        *_require(data, "invoice_number"),
+        *_require_amount(data, "total_amount"),
+    ]
 
-    subtotal = data.get("subtotal")
-    tax = data.get("tax_amount") or 0
-    discount = data.get("discount_amount") or 0
-    total = data.get("total_amount")
+    subtotal = _number(data.get("subtotal"))
+    tax = _number(data.get("tax_amount")) or 0
+    discount = _number(data.get("discount_amount")) or 0
+    total = _number(data.get("total_amount"))
 
     if total is not None:
         # Without a subtotal there is nothing to check the total against
@@ -123,6 +127,8 @@ def _validate_invoice(data: dict[str, Any]) -> list[ValidationError]:
                 )
             )
 
+    errors.extend(_validate_line_sum(data, subtotal, total, tax, discount))
+
     # Date validation
     errors.extend(_validate_date_order(data, "invoice_date", "due_date"))
 
@@ -130,11 +136,11 @@ def _validate_invoice(data: dict[str, Any]) -> list[ValidationError]:
 
 
 def _validate_purchase_order(data: dict[str, Any]) -> list[ValidationError]:
-    errors: list[ValidationError] = []
+    errors = _require_amount(data, "total_amount")
     errors.extend(_validate_date_order(data, "order_date", "delivery_date"))
 
-    for i, item in enumerate(data.get("line_items", [])):
-        qty = item.get("quantity")
+    for i, item in enumerate(data.get("line_items") or []):
+        qty = _number(item.get("quantity")) if isinstance(item, dict) else None
         if qty is not None and qty <= 0:
             errors.append(
                 ValidationError(
@@ -148,18 +154,18 @@ def _validate_purchase_order(data: dict[str, Any]) -> list[ValidationError]:
 
 
 def _validate_receipt(data: dict[str, Any]) -> list[ValidationError]:
-    errors: list[ValidationError] = []
+    errors = _require_amount(data, "total")
 
-    items = data.get("items", [])
-    if items:
-        items_sum = sum((item.get("total") or 0) for item in items)
-        tax = data.get("tax_amount") or 0
-        tip = data.get("tip_amount") or 0
+    items = data.get("items")
+    if isinstance(items, list) and items:
+        items_sum = sum(_number(item.get("total")) or 0 for item in items if isinstance(item, dict))
+        tax = _number(data.get("tax_amount")) or 0
+        tip = _number(data.get("tip_amount")) or 0
         # Item prices may leave out the tax or already include it, and both are normal.
         # The schema has no discount field, so a discounted receipt still goes to review.
         without_tax = items_sum + tip
         with_tax = without_tax + tax
-        total = data.get("total")
+        total = _number(data.get("total"))
         if total is not None and min(abs(total - with_tax), abs(total - without_tax)) > 0.01:
             errors.append(
                 ValidationError(
@@ -249,6 +255,72 @@ def _validate_medical_record(data: dict[str, Any]) -> list[ValidationError]:
     return errors
 
 
+def _number(value: Any) -> float | None:
+    """*value* when it is a finite number, and None for anything else."""
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        return None
+    return value if math.isfinite(value) else None
+
+
+def _require(data: dict[str, Any], name: str) -> list[ValidationError]:
+    value = data.get(name)
+    if value is None or value in ([], {}) or (isinstance(value, str) and not value.strip()):
+        return [ValidationError(name, "MISSING_REQUIRED", f"{name} is missing")]
+    return []
+
+
+def _require_amount(data: dict[str, Any], name: str) -> list[ValidationError]:
+    """A missing total, or one that is no finite number, leaves nothing to rely on."""
+    if errors := _require(data, name):
+        return errors
+    if _number(data[name]) is None:
+        return [ValidationError(name, "NOT_A_NUMBER", f"{name} is not a finite number")]
+    return []
+
+
+def _validate_line_sum(
+    data: dict[str, Any],
+    subtotal: float | None,
+    total: float | None,
+    tax: float,
+    discount: float,
+) -> list[ValidationError]:
+    """The line totals must add up to the subtotal, or to the total when there is none.
+
+    A gap that the tax or the discount explains is no error: line totals may include the
+    tax, and a discount may come off before or after the printed figure. The price of that
+    is that a lost or invented line worth exactly the tax or the discount is not seen.
+    Without every line total there is no sum to compare.
+    """
+    items = data.get("line_items")
+    if not isinstance(items, list) or not items:
+        return []
+    printed = [i.get("total") if isinstance(i, dict) else None for i in items]
+    amounts = [_number(value) for value in printed]
+    if any(isinstance(v, float) and not math.isfinite(v) for v in printed):
+        return [ValidationError("line_items", "NOT_A_NUMBER", "a line total is no finite number")]
+    if any(amount is None for amount in amounts):
+        return []
+    tax, discount = abs(tax), abs(discount)
+    gaps: tuple[float, ...]
+    if subtotal is not None:
+        # Lines after the discount and with the tax add up to the total: discount - tax. The last
+        # one is for a discount listed as a line, under a subtotal taken before it.
+        name, target = "subtotal", subtotal
+        gaps = (0, -tax, -discount, -tax - discount, discount - tax, discount)
+    elif total is not None:
+        name, target = "total_amount", total
+        gaps = (0, tax, -discount, tax - discount)
+    else:
+        return []
+    items_sum = sum(amounts)  # type: ignore[arg-type]
+    # The extra 1e-9 keeps a difference of exactly the tolerance inside it.
+    if any(abs(target - items_sum - gap) <= TOLERANCE + 1e-9 for gap in gaps):
+        return []
+    message = f"line_items totals do not add up to {name}, also allowing for tax and discount"
+    return [ValidationError("line_items", "LINE_SUM_MISMATCH", message)]
+
+
 def _validate_date_order(
     data: dict[str, Any], start_field: str, end_field: str
 ) -> list[ValidationError]:
@@ -257,7 +329,7 @@ def _validate_date_order(
     start_str = data.get(start_field)
     end_str = data.get(end_field)
 
-    if start_str and end_str:
+    if isinstance(start_str, str) and isinstance(end_str, str) and start_str and end_str:
         try:
             start = date.fromisoformat(start_str[:10])
             end = date.fromisoformat(end_str[:10])

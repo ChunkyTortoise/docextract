@@ -7,8 +7,7 @@ import streamlit as st
 
 import frontend.api_client as api
 from frontend.components.progress_bar import display_progress
-
-TERMINAL_STATUSES = {"completed", "failed", "cancelled"}
+from frontend.job_status import TERMINAL_STATUSES
 
 ACCEPTED_TYPES = ["pdf", "jpg", "jpeg", "png", "tiff", "tif", "eml", "msg"]
 
@@ -107,7 +106,8 @@ def render() -> None:
         filename = filenames.get(job_id, job_id)
         status = job.get("status", "unknown")
         with st.expander(
-            f"{filename} - {status.title()}", expanded=(status not in TERMINAL_STATUSES)
+            f"{filename} - {status.replace('_', ' ').title()}",
+            expanded=(status not in TERMINAL_STATUSES),
         ):
             st.caption(f"Job ID: `{job_id}`")
             display_progress(job)
@@ -125,6 +125,9 @@ def render() -> None:
 
     if all_done:
         st.success("All jobs complete!")
+        to_review = sum(1 for j in jobs if j.get("status") == "needs_review")
+        if to_review:
+            st.warning(f"{to_review} of {total} job(s) need review.")
         if st.button("View in Records"):
             st.session_state["batch_job_ids"] = []
             st.session_state["batch_filenames"] = {}

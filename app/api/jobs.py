@@ -16,12 +16,10 @@ from app.dependencies import get_db, get_redis
 from app.models.api_key import APIKey
 from app.models.job import ExtractionJob
 from app.models.record import ExtractedRecord
-from app.schemas.events import JOB_STATUS_PROGRESS, JobStatus
+from app.schemas.events import JOB_STATUS_PROGRESS, TERMINAL_STATUSES, JobStatus
 from app.schemas.responses import JobResponse, RecordItem, record_item_from_db
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
-
-TERMINAL_STATUSES = {"completed", "needs_review", "failed", "cancelled"}
 
 
 @router.get("/{job_id}", response_model=JobResponse)

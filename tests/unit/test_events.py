@@ -113,3 +113,18 @@ async def test_subscribe_events_handles_bad_json():
 
     assert len(collected) == 1
     assert collected[0]["status"] == "completed"
+
+
+@pytest.mark.asyncio
+async def test_subscribe_events_stops_on_needs_review():
+    """needs_review is an end state, so the stream must close on it."""
+    events = [
+        {"type": "message", "data": json.dumps({"status": "needs_review", "progress": 100})},
+        {"type": "message", "data": json.dumps({"status": "should-not-reach"})},
+    ]
+    mock_redis, mock_pubsub = _make_mock_redis(events)
+
+    collected = [event async for event in subscribe_events(mock_redis, "j1")]
+
+    assert [e["status"] for e in collected] == ["needs_review"]
+    mock_pubsub.close.assert_called_once()
