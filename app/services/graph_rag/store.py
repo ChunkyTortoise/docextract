@@ -21,7 +21,7 @@ from app.services.graph_rag.retriever import GraphRetriever, RetrievedChunk
 
 logger = logging.getLogger(__name__)
 
-_lock = threading.Lock()
+_lock = threading.Lock()  # guards the cache only, so a search never waits for a rebuild
 _corpus: KnowledgeGraph | None = None
 _corpus_stamp: tuple[str, int, int, int] | None = None
 
@@ -65,17 +65,18 @@ def _save_to_disk(kg: KnowledgeGraph) -> None:
 
 @contextmanager
 def _write_lock() -> Iterator[None]:
-    """One writer at a time, across processes that share the file."""
+    """One writer at a time, across the threads and processes that share the file."""
     path = _store_path()
     path.parent.mkdir(parents=True, exist_ok=True)
-    with _lock, open(f"{path}.lock", "a") as handle:
+    with open(f"{path}.lock", "a") as handle:
         fcntl.flock(handle, fcntl.LOCK_EX)  # freed when the file closes
         yield
 
 
 def _remember(kg: KnowledgeGraph | None) -> None:
     global _corpus, _corpus_stamp
-    _corpus, _corpus_stamp = kg, _stamp()
+    with _lock:
+        _corpus, _corpus_stamp = kg, _stamp()
 
 
 def _ensure_corpus() -> KnowledgeGraph:
@@ -94,16 +95,19 @@ def get_corpus() -> KnowledgeGraph:
 
 def reset_corpus(kg: KnowledgeGraph | None = None) -> None:
     """Reset in-process cache (for tests)."""
-    with _lock:
-        _remember(kg)
+    _remember(kg)
 
 
 def index_document(doc_id: str, text: str) -> None:
+    """Add a document to the store.
+
+    Raises if the file cannot be read. Starting from empty would drop every other document.
+    """
     if not text.strip():
         return
     chunks = chunk_text(text)
     with _write_lock():
-        kg = _load_from_disk()
+        kg = _load_from_disk(strict=True)
         kg.add_document(doc_id, text, chunks)
         _save_to_disk(kg)
         _remember(kg)

@@ -261,3 +261,53 @@ def test_a_graph_put_in_memory_is_the_one_searched(graph_file):
     store.reset_corpus(injected)
 
     assert [hit.doc_id for hit in store.search_graph("Initech")] == ["held"]
+
+
+@pytest.mark.parametrize("damage", ["unreadable", "corrupt"])
+def test_indexing_never_replaces_a_graph_it_could_not_read(graph_file, monkeypatch, damage):
+    store.index_document("one", "Initech signed the lease.")
+    if damage == "corrupt":
+        graph_file.write_text(graph_file.read_text()[:-20])
+    before = graph_file.read_bytes()
+
+    def no_read(*args, **kwargs):
+        raise OSError("Too many open files")
+
+    with monkeypatch.context() as broken:
+        if damage == "unreadable":
+            broken.setattr(Path, "read_text", no_read)
+        with pytest.raises((OSError, ValueError)):
+            store.index_document("two", "Globex signed the lease.")
+
+    assert graph_file.read_bytes() == before
+
+
+def test_a_search_does_not_wait_for_a_delete(graph_file, monkeypatch):
+    store.index_document("one", "Initech signed the lease.")
+    store.index_document("two", "Globex signed the lease.")
+    saving, go_on, searched = threading.Event(), threading.Event(), threading.Event()
+    save = store._save_to_disk
+
+    def slow_save(kg):
+        saving.set()
+        assert go_on.wait(10)
+        save(kg)
+
+    def search():
+        store.search_graph("Initech")
+        searched.set()
+
+    monkeypatch.setattr(store, "_save_to_disk", slow_save)
+    deleting = threading.Thread(target=store.remove_documents, args=(["one"],))
+    searching = threading.Thread(target=search)
+    deleting.start()
+    try:
+        assert saving.wait(5)
+        searching.start()
+        assert searched.wait(2)
+    finally:
+        go_on.set()
+        deleting.join(5)
+        searching.join(5)
+
+    assert [chunk.doc_id for chunk in store.get_corpus().chunks.values()] == ["two"]
