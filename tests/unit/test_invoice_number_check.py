@@ -144,7 +144,6 @@ def test_part_of_a_longer_number_goes_to_review():
         # Nothing to compare with.
         ("1001", "no number in the text"),
         ("1001", ""),
-        (None, "Invoice # 1001"),
     ],
 )
 def test_number_beside_its_own_label_is_not_flagged(number, text):
@@ -154,8 +153,18 @@ def test_number_beside_its_own_label_is_not_flagged(number, text):
     assert not checked.needs_review
 
 
+def test_a_missing_number_is_reported_as_missing_and_not_by_the_label_check():
+    checked = result(None, "Invoice # 1001")
+    assert [e.error_type for e in checked.errors] == ["MISSING_REQUIRED"]
+
+
 def test_only_invoices_are_checked_and_text_is_optional():
-    data = {"invoice_number": "PX778", "receipt_number": "1", "po_number": "2"}
+    data = {
+        "invoice_number": "PX778",
+        "receipt_number": "1",
+        "po_number": "2",
+        "total_amount": 50.0,
+    }
     assert validate("invoice", data, 0.95).errors == []
     assert validate("purchase_order", data, 0.95, text="Order # PX778").errors == []
 

@@ -11,12 +11,16 @@ if [ -e "$out" ] && [ -n "$(ls -A "$out" 2>/dev/null)" ]; then
   echo "refusing to write into non-empty directory: $out" >&2
   exit 1
 fi
-mkdir -p "$out/autoresearch"
+mkdir -p "$out/autoresearch" "$out/app"
 
 cp "$repo/space_app.py" "$out/space_app.py"
 cp "$repo/LICENSE" "$out/LICENSE"
 for f in __init__.py eval.py grounding.py eval_dataset_72.json baseline.json; do
   cp "$repo/autoresearch/$f" "$out/autoresearch/$f"
+done
+# grounding.py reads numbers and dates with this module, which needs no packages.
+for f in __init__.py text_match.py; do
+  cp "$repo/app/$f" "$out/app/$f"
 done
 cp -R "$repo/autoresearch/golden_responses" "$out/autoresearch/golden_responses"
 

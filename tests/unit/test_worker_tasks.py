@@ -788,6 +788,45 @@ class TestProcessPipeline:
                 p.stop()
 
     @pytest.mark.asyncio
+    async def test_a_value_the_text_does_not_print_goes_to_review(
+        self, job_id, mock_job, mock_redis, pipeline_mocks
+    ):
+        """The text prints the number and a total of 500.00, and no due date."""
+        from app.models.record import ExtractedRecord
+        from app.models.validation_error import ValidationError as StoredError
+        from app.services.claude_extractor import ExtractionResult
+
+        mock_db, patches, _ = pipeline_mocks
+        extraction = ExtractionResult(
+            data={"invoice_number": "12345", "total_amount": 500.0, "due_date": "2031-07-09"},
+            confidence=0.99,
+        )
+
+        try:
+            with (
+                patch("app.services.validator.validate", new=real_validate),
+                patch(
+                    "app.services.claude_extractor.extract",
+                    new=AsyncMock(return_value=extraction),
+                ),
+            ):
+                from worker.tasks import _process
+
+                result = await _process(mock_db, mock_redis, job_id)
+
+            assert result["status"] == "needs_review"
+            added = [call.args[0] for call in mock_db.add.call_args_list]
+            (record,) = (r for r in added if isinstance(r, ExtractedRecord))
+            assert record.validation_status == "pending_review"
+            assert "due_date is not printed in the text that was read" in record.review_reason
+            assert "2031" not in record.review_reason
+            (error,) = (r for r in added if isinstance(r, StoredError))
+            assert (error.field_name, error.rule_name) == ("due_date", "NOT_IN_TEXT")
+        finally:
+            for p in patches:
+                p.stop()
+
+    @pytest.mark.asyncio
     async def test_invoice_number_from_another_box_is_queued_for_review(
         self, job_id, mock_job, mock_redis, pipeline_mocks
     ):

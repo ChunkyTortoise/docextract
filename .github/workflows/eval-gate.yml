@@ -10,6 +10,7 @@ on:
       - "app/services/vision_extractor.py"
       - "app/services/agentic_rag.py"
       - "app/services/prompt_config.py"
+      - "app/text_match.py"
       - "app/config.py"
       - "app/schemas/**"
       - "worker/**"
