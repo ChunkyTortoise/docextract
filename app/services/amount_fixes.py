@@ -16,12 +16,14 @@ from typing import Any
 
 from app.text_match import parse_number
 
+_CURRENCY = r"(?:(?:USD|EUR|GBP|CAD|AUD)\W{0,3})?"
+
 
 def _beside(label: str) -> re.Pattern[str]:
     """The amount that follows a label or, as in some layouts, stands above it."""
     return re.compile(
         rf"(?:(?<![\w.,])(\d[\d.,]*)\W{{0,20}})?\b{label}\b"
-        r"(?:\W{0,20}(?:(?:USD|EUR|GBP|CAD|AUD)\W{0,3})?(\d[\d.,]*))?",
+        rf"(?:\W{{0,20}}{_CURRENCY}(\d[\d.,]*))?",
         re.IGNORECASE,
     )
 
@@ -30,7 +32,7 @@ _NET_LABEL = r"net\s+(?:amount|amt)\s+(?:due|payable)"
 # "Net amount due in 30 days" is a payment term, not the label of an amount.
 _TERM = r"\W{0,5}(?:(?:in|within|by|on|upon|before|after|date)\b|\d+ days?\b)"
 _NET_DUE_BEFORE_AMOUNT = re.compile(
-    rf"\b{_NET_LABEL}\b(?!{_TERM})\W{{0,20}}(?:(?:USD|EUR|GBP|CAD|AUD)\W{{0,3}})?(\d[\d.,]*)",
+    rf"\b{_NET_LABEL}\b(?!{_TERM})\W{{0,20}}{_CURRENCY}(\d[\d.,]*)",
     re.IGNORECASE,
 )
 # The amount and the label each stand alone on a line: "Subtotal $986.00" has its own label.
@@ -40,10 +42,11 @@ _NET_DUE_BELOW_AMOUNT = re.compile(
     re.IGNORECASE | re.MULTILINE,
 )
 _REDUCTION = _beside(r"(?:commission|discount)")
+_SUBTOTAL = re.compile(rf"\bsub[ -]?total\b\W{{0,20}}{_CURRENCY}(\d[\d.,]*)", re.IGNORECASE)
 _TAX = re.compile(
     r"\b(?:tax(?:es)?|vat|gst|hst|pst|qst|tva|iva|mwst|umsatzsteuer|v\.a\.t|t\.v\.a|i\.v\.a)\b"
     r"(?:\W{1,3}(?:amount|amt|total|due|payable|charges?|rate)\b){0,2}"
-    r"(?:\W{0,3}\d[\d.,]* ?%)?\W{0,20}(\d[\d.,]*)",
+    rf"(?:\W{{0,3}}\d[\d.,]* ?%)?\W{{0,20}}{_CURRENCY}(\d[\d.,]*)",
     re.IGNORECASE,
 )
 # A reduction that depends on when the invoice is paid: the full amount is still the total.
@@ -99,6 +102,9 @@ def _net_and_gross_swapped(data: dict[str, Any], text: str, lines: str) -> bool:
     if _OTHER_DUE.search(text) or any(_printed(_TAX, text)):
         return False
     if _IF_PAID_EARLY.search(text):
+        return False
+    # The model read the subtotal as it is printed, so it exchanged nothing.
+    if net in _printed(_SUBTOTAL, text):
         return False
     # The difference has to be printed as a reduction: tax or freight would be added to the net.
     if discount not in _printed(_REDUCTION, text):

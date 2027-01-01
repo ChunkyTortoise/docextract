@@ -217,6 +217,18 @@ def test_how_to_pay_does_not_stop_the_exchange():
     assert correct_amounts("invoice", SWAPPED, f"{NET_TEXT}\nPay by check")[1]
 
 
+@pytest.mark.parametrize("label", ["Subtotal", "SUB-TOTAL:", "Sub Total (USD)"])
+@pytest.mark.parametrize("below", ["Jan 30, 2020\nTotal\n$1,160.00", "Total\n$1,160.00"])
+def test_a_subtotal_named_one_line_up_is_not_the_net_amount_due(label, below):
+    text = f"Discount $174.00\n{label}\n$986.00\nNet Amount Due\n{below}"
+    assert unchanged("invoice", SWAPPED, text)
+
+
+@pytest.mark.parametrize("line", ["Tax: USD 38.49", "Tax (USD) 38.49", "VAT 20% EUR 38.49"])
+def test_tax_with_a_currency_code_stops_the_exchange(line):
+    assert unchanged("invoice", SWAPPED, f"{NET_TEXT}\n{line}")
+
+
 # --- Receipts: 40.000 read as 40 ---
 
 
