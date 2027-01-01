@@ -77,14 +77,14 @@ exact test gives p under 0.1. A smaller difference is reported as "no clear chan
 
 | What | Value |
 |---|---|
-| `main` commit | `MAIN_COMMIT` |
+| `main` commit | `8e5cd2feb037b468aae341f4250e052ecf79c92f` |
 | Holds, since the first run | pull requests 143, 146, 147, 149, 150, 151, 152, 153 |
 
 ## Stop rule
 
 - Hard cap of 3.00 USD for everything: first document, retries and restarts. Before each call its worst possible price
-  must still fit. The dry run expects 0.90 USD with one pass and 1.41 USD with a second pass on every
-  document. If every call were as long as allowed it would be 7.32 USD, so the cap could stop the run early, though that is
+  must still fit. The dry run expects 0.92 USD with one pass and 1.44 USD with a second pass on every
+  document. If every call were as long as allowed it would be 8.38 USD, so the cap could stop the run early, though that is
   unlikely.
 - Any rejected request, such as an empty balance or a refused key, stops the run. No other key, provider or account is
   tried, and nothing is topped up.
