@@ -74,13 +74,18 @@ def test_the_total_rule_fails_before_and_passes_after():
         "Net Amount Due: $986.00",
         "NET AMOUNT DUE USD 986.00",
         "| Net Amount Due | $986.00 |",
-        "Net  Payable\n986.00",
+        "Net  Amount Payable\n986.00",
         "Net Amt Due\u00a0$986.00",
     ],
 )
 def test_ways_to_print_the_net_amount_due(line):
     text = f"Gross Total $1,160.00\nCommission $174.00\n{line}"
     assert correct_amounts("invoice", SWAPPED, text)[0]["total_amount"] == 986.0
+
+
+@pytest.mark.parametrize("line", ["Sales Tax $0.00", "Tax ID 12-3456789", "Send a copy of form W-9"])
+def test_lines_without_a_tax_amount_do_not_stop_the_exchange(line):
+    assert correct_amounts("invoice", SWAPPED, f"{NET_TEXT}\n{line}")[0]["total_amount"] == 986.0
 
 
 @pytest.mark.parametrize(
@@ -119,6 +124,16 @@ def test_invoice_amounts_that_do_not_show_the_swap_stay(change):
         NET_TEXT + "\n$38.49\n\n$1,024.49\nAmount Due",  # tax comes on top
         NET_TEXT + "\nTotal Due $1,160.00",
         NET_TEXT + "\nBalance payable $1,160.00",
+        NET_TEXT + "\nSales Tax $38.49",
+        NET_TEXT + "\nVAT 20% $197.20",
+        # Payment terms, not labels of an amount
+        "Discount $174.00\nSubtotal $986.00\nNet Due in 30 days\nTotal $1,160.00",
+        "Discount $174.00\nSubtotal $986.00\nNet Amount Due within 30 days\nTotal $1,160.00",
+        "Discount $174.00\nSubtotal $986.00\nNet Amount Due 30 days\nTotal $1,160.00",
+        # The difference is a charge, and the model stored it as a discount
+        "$986.00\nNet Amount Due\nFreight $174.00\nTotal $1,160.00",
+        "$986.00\nNet Amount Due\nVAT $174.00\nTotal $1,160.00",
+        "Discount $10.00\nFreight $174.00\n$986.00\nNet Amount Due\nTotal $1,160.00",
     ],
 )
 def test_invoice_text_that_does_not_prove_the_swap_changes_nothing(text):
@@ -177,6 +192,28 @@ def test_receipt_is_scaled_all_together_or_not_at_all(change):
 )
 def test_receipt_text_that_does_not_prove_thousands_changes_nothing(text):
     assert unchanged("receipt", SMALL, text)
+
+
+@pytest.mark.parametrize("currency", ["KWD", "BHD", "OMR", "USD"])
+def test_receipt_in_another_currency_than_rupiah_stays(currency):
+    assert unchanged("receipt", SMALL | {"currency": currency}, RUPIAH_TEXT)
+
+
+def test_receipt_the_model_read_as_rupiah_is_corrected():
+    assert correct_amounts("receipt", SMALL | {"currency": "IDR"}, RUPIAH_TEXT)[1]
+
+
+@pytest.mark.parametrize("mark", ["K.D.", "kd", "B.D.", "R.O.", "J.D.", "د.ك", "ر.ع."])
+def test_other_ways_to_print_a_currency_with_three_decimals(mark):
+    text = f"Cashier: RP\nTea {mark} 20.000\nTOTAL {mark} 40.000\nPoints 20,000"
+    assert unchanged("receipt", SMALL, text)
+
+
+@pytest.mark.parametrize("total", ["500", "Rp 500", "Rp500", "500.", "500.00", "500,-"])
+def test_a_total_printed_as_it_was_read_stays(total):
+    data = {"items": [{"quantity": 1.0, "unit_price": 500.0, "total": 500.0}], "total": 500.0}
+    text = f"Candy Rp {total}\nTOTAL {total}\nCASH Rp 500.000\nCHANGE Rp 499.500"
+    assert unchanged("receipt", data, text)
 
 
 def test_three_decimals_of_a_fuel_price_stay():

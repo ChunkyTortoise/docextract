@@ -16,12 +16,23 @@ from typing import Any
 
 from app.text_match import parse_number
 
-# The amount stands after the label or, in some layouts, above it.
-_NET_DUE = re.compile(
-    r"(?:(?<![\w.,])(?P<before>\d[\d.,]*)\W{0,20})?"
-    r"\bnet (?:(?:amount|amt) )?(?:due|payable)\b"
-    r"(?:\W{0,20}(?:(?:USD|EUR|GBP|CAD|AUD)\W{0,3})?(?P<after>\d[\d.,]*))?",
-    re.IGNORECASE,
+
+def _beside(label: str) -> re.Pattern[str]:
+    """The amount that follows a label or, as in some layouts, stands above it."""
+    return re.compile(
+        rf"(?:(?<![\w.,])(\d[\d.,]*)\W{{0,20}})?\b{label}\b"
+        r"(?:\W{0,20}(?:(?:USD|EUR|GBP|CAD|AUD)\W{0,3})?(\d[\d.,]*))?",
+        re.IGNORECASE,
+    )
+
+
+# "Net amount due in 30 days" is a payment term, not the label of an amount.
+_NET_DUE = _beside(
+    r"net (?:amount|amt) (?:due|payable)(?! (?:in|within|by|on|upon)\b| \d+ days?\b)"
+)
+_REDUCTION = _beside(r"(?:commission|discount)")
+_TAX = re.compile(
+    r"\b(?:tax|vat|gst|hst)\b(?:\W{0,3}\d[\d.,]* ?%)?\W{0,20}(\d[\d.,]*)", re.IGNORECASE
 )
 # Another sum to pay: tax or an old balance can come on top of the net amount.
 _OTHER_DUE = re.compile(r"(?<!net )\b(?:amount|amt|total|balance) (?:due|payable)\b", re.IGNORECASE)
@@ -29,7 +40,11 @@ _OTHER_DUE = re.compile(r"(?<!net )\b(?:amount|amt|total|balance) (?:due|payable
 _AMOUNT = re.compile(r"(?:(?<![\w.,])|(?<=\bRp))\d[\d.,]*", re.IGNORECASE)
 _RUPIAH = re.compile(r"\b(?:Rp|IDR)(?![a-z])", re.IGNORECASE)
 # Currencies with three decimals, where "40.000" is forty.
-_THREE_DECIMALS = re.compile(r"\b(?:KWD|KD|BHD|BD|OMR|RO|JOD|JD|TND|DT|IQD|LYD|LD)(?![A-Za-z])")
+_THREE_DECIMALS = re.compile(
+    r"(?<![A-Za-z])(?:KWD|BHD|OMR|JOD|TND|IQD|LYD|DT|[KBJL]\.?D|R\.?O)(?![A-Za-z])"
+    r"|[در]\.\s?[كبأاتعل]",
+    re.IGNORECASE,
+)
 _RECEIPT_MONEY = ("subtotal", "tax_amount", "tip_amount", "total")
 _ITEM_MONEY = ("unit_price", "total")
 
@@ -60,20 +75,30 @@ def _net_and_gross_swapped(data: dict[str, Any], text: str) -> bool:
         return False
     if data.get("tax_amount") or round(net + discount - gross, 4) != 0:
         return False
-    if _OTHER_DUE.search(text):
+    if _OTHER_DUE.search(text) or any(_printed(_TAX, text)):
         return False
-    labelled = {
+    # The difference has to be printed as a reduction: tax or freight would be added to the net.
+    if discount not in _printed(_REDUCTION, text):
+        return False
+    labelled = _printed(_NET_DUE, text)
+    return net in labelled and gross not in labelled
+
+
+def _printed(pattern: re.Pattern[str], text: str) -> set[float]:
+    """Every reading of the numbers that *pattern* captures in *text*."""
+    return {
         reading
-        for match in _NET_DUE.finditer(text)
+        for match in pattern.finditer(text)
         for token in match.groups()
         if token
         for reading in parse_number(token)
     }
-    return net in labelled and gross not in labelled
 
 
 def _thousands_read_as_decimals(data: dict[str, Any], text: str) -> bool:
     """True when every amount is printed only as a group of thousands, and the dot is proven."""
+    if data.get("currency") not in (None, "", "IDR"):
+        return False
     money = _receipt_money(data)
     if not money or not data.get("total") or _THREE_DECIMALS.search(text):
         return False
@@ -83,7 +108,7 @@ def _thousands_read_as_decimals(data: dict[str, Any], text: str) -> bool:
         token = match[0].strip(".,")
         if group := re.fullmatch(r"\d{1,3}([.,])\d{3}", token):
             grouped[group[1]].add(int(token.replace(group[1], "")))
-        elif re.fullmatch(r"\d+[.,]\d{1,2}", token):
+        elif re.fullmatch(r"\d+(?:[.,]\d{1,2})?", token):
             plain.update(parse_number(token))
     # The same amount printed as 20.000 and as 20,000 can only be twenty thousand.
     if not (_RUPIAH.search(text) or grouped["."] & grouped[","]):
