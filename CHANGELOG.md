@@ -4,6 +4,12 @@
 
 ### Fixed
 
+- **Two amount mistakes from the live runs are put right where the document proves them.** An invoice
+  that prints a net amount due no longer keeps the gross amount as its total when the model exchanged
+  the two. A receipt amount printed as `40.000` in rupiah is stored as 40,000, not 40. Each change
+  sends the record to review with the rule `AMOUNT_CORRECTED`. Tested on saved answers only: 4 of the
+  60 recorded documents change, all four to the total in the answer key. The published results stay
+  as they were, and no new live run was made.
 - **Agent search tells an outage apart from nothing found.** A model that is down, refuses or replies
   with nothing gives `degraded` with reason `model_unavailable`, not the answer `{}`. A search that
   errors and leaves no passages gives `search_unavailable`, not "nothing found". Passages already

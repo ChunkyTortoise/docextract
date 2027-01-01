@@ -330,9 +330,12 @@ async def _process(
             validation_result.needs_review = True
     cut_notes = [*_page_cut_notes(extracted.metadata), *extraction_result.cut_notes]
     correction_notes = [
-        note for note in extraction_result.review_notes if note not in extraction_result.cut_notes
+        note
+        for note in extraction_result.review_notes
+        if note not in extraction_result.cut_notes and note not in extraction_result.amount_notes
     ]
-    if cut_notes or correction_notes:
+    amount_notes = extraction_result.amount_notes
+    if cut_notes or correction_notes or amount_notes:
         validation_result.needs_review = True
 
     # 7b. Guardrails — PII detection + hallucination grounding
@@ -392,6 +395,7 @@ async def _process(
             reasons.append("Extraction output failed schema validation")
         reasons.extend(cut_notes)
         reasons.extend(correction_notes)
+        reasons.extend(amount_notes)
         reasons.extend(
             e.message for e in validation_result.errors if e.severity == ErrorSeverity.ERROR
         )
@@ -482,6 +486,7 @@ async def _process(
         ),
         ("DOCUMENT_CUT", cut_notes),
         ("CORRECTION_NOT_APPLIED", correction_notes),
+        ("AMOUNT_CORRECTED", amount_notes),
     ):
         for message in messages:
             db.add(

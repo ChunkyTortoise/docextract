@@ -1,0 +1,121 @@
+"""Put right two ways a model misreads amounts, where the document itself proves the mistake.
+
+* Invoices: the net amount due stored as the subtotal and the gross amount as the total.
+* Receipts: "40.000" stored as 40 where the dot marks thousands, as in rupiah.
+
+Both were seen in live runs on public documents (``docs/evidence``). Without proof in the
+text nothing changes. Every change comes with a note, so that a person looks at it. Notes
+hold no value from the document, because they are stored without redaction.
+"""
+
+from __future__ import annotations
+
+import math
+import re
+from typing import Any
+
+from app.text_match import parse_number
+
+# The amount stands after the label or, in some layouts, above it.
+_NET_DUE = re.compile(
+    r"(?:(?<![\w.,])(?P<before>\d[\d.,]*)\W{0,20})?"
+    r"\bnet (?:(?:amount|amt) )?(?:due|payable)\b"
+    r"(?:\W{0,20}(?:(?:USD|EUR|GBP|CAD|AUD)\W{0,3})?(?P<after>\d[\d.,]*))?",
+    re.IGNORECASE,
+)
+# Another sum to pay: tax or an old balance can come on top of the net amount.
+_OTHER_DUE = re.compile(r"(?<!net )\b(?:amount|amt|total|balance) (?:due|payable)\b", re.IGNORECASE)
+
+_AMOUNT = re.compile(r"(?:(?<![\w.,])|(?<=\bRp))\d[\d.,]*", re.IGNORECASE)
+_RUPIAH = re.compile(r"\b(?:Rp|IDR)(?![a-z])", re.IGNORECASE)
+# Currencies with three decimals, where "40.000" is forty.
+_THREE_DECIMALS = re.compile(r"\b(?:KWD|KD|BHD|BD|OMR|RO|JOD|JD|TND|DT|IQD|LYD|LD)(?![A-Za-z])")
+_RECEIPT_MONEY = ("subtotal", "tax_amount", "tip_amount", "total")
+_ITEM_MONEY = ("unit_price", "total")
+
+
+def correct_amounts(
+    doc_type: str, data: dict[str, Any], text: str | None
+) -> tuple[dict[str, Any], list[str]]:
+    """Return *data* with proven mistakes put right, and a note for each. *data* is not changed."""
+    text = " ".join((text or "").split())
+    if doc_type == "invoice" and _net_and_gross_swapped(data, text):
+        swapped = {"subtotal": data["total_amount"], "total_amount": data["subtotal"]}
+        return data | swapped, [
+            "subtotal and total_amount were exchanged: the document prints the lower one as the "
+            "net amount due"
+        ]
+    if doc_type == "receipt" and _thousands_read_as_decimals(data, text):
+        return _times_1000(data), [
+            "All amounts were multiplied by 1,000: the document prints them with a dot before "
+            "the thousands"
+        ]
+    return data, []
+
+
+def _net_and_gross_swapped(data: dict[str, Any], text: str) -> bool:
+    net, gross = _number(data.get("subtotal")), _number(data.get("total_amount"))
+    discount = _number(data.get("discount_amount"))
+    if net is None or gross is None or discount is None or discount <= 0 or net <= 0:
+        return False
+    if data.get("tax_amount") or round(net + discount - gross, 4) != 0:
+        return False
+    if _OTHER_DUE.search(text):
+        return False
+    labelled = {
+        reading
+        for match in _NET_DUE.finditer(text)
+        for token in match.groups()
+        if token
+        for reading in parse_number(token)
+    }
+    return net in labelled and gross not in labelled
+
+
+def _thousands_read_as_decimals(data: dict[str, Any], text: str) -> bool:
+    """True when every amount is printed only as a group of thousands, and the dot is proven."""
+    money = _receipt_money(data)
+    if not money or not data.get("total") or _THREE_DECIMALS.search(text):
+        return False
+    grouped: dict[str, set[int]] = {".": set(), ",": set()}
+    plain: set[float] = set()
+    for match in _AMOUNT.finditer(text):
+        token = match[0].strip(".,")
+        if group := re.fullmatch(r"\d{1,3}([.,])\d{3}", token):
+            grouped[group[1]].add(int(token.replace(group[1], "")))
+        elif re.fullmatch(r"\d+[.,]\d{1,2}", token):
+            plain.update(parse_number(token))
+    # The same amount printed as 20.000 and as 20,000 can only be twenty thousand.
+    if not (_RUPIAH.search(text) or grouped["."] & grouped[","]):
+        return False
+    printed = grouped["."] | grouped[","]
+    return all(
+        amount is not None and amount not in plain and round(amount * 1000, 4) in printed
+        for amount in money
+    )
+
+
+def _receipt_money(data: dict[str, Any]) -> list[float | None]:
+    """Every amount on the receipt that is not empty or zero. None stands for an unreadable one."""
+    values = [data.get(name) for name in _RECEIPT_MONEY]
+    items = data.get("items") or []
+    if not isinstance(items, list) or not all(isinstance(item, dict) for item in items):
+        return [None]
+    values += [item.get(name) for item in items for name in _ITEM_MONEY]
+    return [_number(value) for value in values if value is not None and value != 0]
+
+
+def _times_1000(data: dict[str, Any]) -> dict[str, Any]:
+    def scaled(row: dict[str, Any], names: tuple[str, ...]) -> dict[str, Any]:
+        return row | {name: round(row[name] * 1000, 4) for name in names if row.get(name)}
+
+    fixed = scaled(data, _RECEIPT_MONEY)
+    if data.get("items"):
+        fixed["items"] = [scaled(item, _ITEM_MONEY) for item in data["items"]]
+    return fixed
+
+
+def _number(value: Any) -> float | None:
+    if isinstance(value, bool) or not isinstance(value, int | float) or not math.isfinite(value):
+        return None
+    return float(value)

@@ -150,6 +150,31 @@ async def test_number_corrected_as_text_is_stored_as_a_number(
     assert errors == []
 
 
+async def test_total_changed_to_the_net_amount_due_goes_to_review(
+    client, inline_worker, db_session, monkeypatch
+):
+    first = {
+        "invoice_number": "INV-2024-00842",
+        "subtotal": 986.0,
+        "discount_amount": 174.0,
+        "total_amount": 1160.0,
+        "extraction_confidence": 0.95,
+    }
+    text = (
+        "INVOICE\nInvoice Number: INV-2024-00842\nAgency Commission\n$174.00\n\n$986.00\n"
+        "Net Amount Due\n\nGross Total\n$1,160.00\n"
+    )
+    job, record, errors = await _process_upload(
+        client, db_session, monkeypatch, "invoice", _client_class(first), text
+    )
+    assert record.extracted_data["total_amount"] == 986.0
+    assert record.extracted_data["subtotal"] == 1160.0
+    assert job.status == "needs_review"
+    assert record.validation_status == "pending_review"
+    assert "net amount due" in record.review_reason
+    assert [e.rule_name for e in errors] == ["AMOUNT_CORRECTED"]
+
+
 async def test_output_that_never_validates_is_stored_for_review(
     client, inline_worker, db_session, monkeypatch
 ):
