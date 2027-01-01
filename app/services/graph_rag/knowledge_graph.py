@@ -115,6 +115,26 @@ class KnowledgeGraph:
                         source_chunks=[f"{doc_id}:{sc}" for sc in rel.source_chunks],
                     )
 
+    def remove_documents(self, doc_ids: set[str]) -> bool:
+        """Drop these documents. Returns False if none of them is in the graph.
+
+        The graph is rebuilt from the chunks that remain, because entity names, mention
+        counts and edge weights are sums over every document.
+        """
+        remaining: dict[str, list[ChunkRecord]] = {}
+        for chunk in self._chunks.values():
+            if chunk.doc_id not in doc_ids:
+                remaining.setdefault(chunk.doc_id, []).append(chunk)
+        if sum(map(len, remaining.values())) == len(self._chunks):
+            return False
+
+        self._graph = nx.DiGraph()
+        self._chunks = {}
+        for doc_id, chunks in remaining.items():
+            texts = [c.text for c in sorted(chunks, key=lambda c: c.chunk_id)]
+            self.add_document(doc_id, " ".join(texts), texts)
+        return True
+
     def get_entity_neighbors(self, entity_id: str, hops: int = 2) -> list[str]:
         if entity_id not in self._graph:
             return []
