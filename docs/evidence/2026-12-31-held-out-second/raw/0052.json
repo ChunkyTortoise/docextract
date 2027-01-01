@@ -1,0 +1,64 @@
+{
+ "call": 52,
+ "case_id": "cord-v2-test-048",
+ "sent_at": "2027-01-01T06:15:19.149126+00:00",
+ "request_body": {
+  "max_tokens": 256,
+  "messages": [
+   {
+    "role": "user",
+    "content": "Analyze this document and classify it into one of these types:\n- invoice: A bill from a vendor requesting payment\n- purchase_order: A buyer's order requesting goods/services\n- receipt: Proof of purchase/payment\n- bank_statement: Bank account transaction history\n- identity_document: Passport, driver's license, national ID\n- medical_record: Patient health record, visit notes, prescriptions\n- unknown: Cannot determine type\n\nDocument text (first 2000 chars):\nise heesiad KOI Cafe @25,000 25,000\nLess Ice\nPBI: 2,212\nSubtotal: 22,128\nTotal: 25,000\nCash: 100,000\nCHANGE: 75,000\nwae? 1G\n\nRespond with JSON matching the schema.\n"
+   }
+  ],
+  "model": "claude-haiku-4-5-20251001",
+  "tool_choice": {
+   "type": "tool",
+   "name": "classify_document"
+  },
+  "tools": [
+   {
+    "name": "classify_document",
+    "description": "Classify a document into one of the supported types",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "document_type": {
+       "type": "string",
+       "enum": [
+        "invoice",
+        "purchase_order",
+        "receipt",
+        "bank_statement",
+        "identity_document",
+        "medical_record",
+        "unknown"
+       ],
+       "description": "The type of document"
+      },
+      "confidence": {
+       "type": "number",
+       "minimum": 0.0,
+       "maximum": 1.0,
+       "description": "Confidence score 0-1"
+      },
+      "reasoning": {
+       "type": "string",
+       "description": "Brief reasoning for the classification"
+      }
+     },
+     "required": [
+      "document_type",
+      "confidence",
+      "reasoning"
+     ]
+    }
+   }
+  ]
+ },
+ "counted_usd": "0.001695",
+ "measured_usd": "0.001695",
+ "status": 200,
+ "request_id": "req_011CibCvMf8ntE7P2pNbFwWz",
+ "response_body": "{\"model\":\"claude-haiku-4-5-20251001\",\"id\":\"msg_011CibCvMyyy7MxhVz4iyyL7\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01LdKRau5XVFQKfa8QxNYyMT\",\"name\":\"classify_document\",\"input\":{\"document_type\":\"receipt\",\"confidence\":0.85,\"reasoning\":\"This document shows a transaction from KOI Cafe with itemized amounts (subtotal of 22,128, total of 25,000), payment method (cash of 100,000), and change amount (75,000). The structure and content are consistent with a point-of-sale receipt showing proof of purchase and payment. The informal formatting and café context support this classification.\"},\"caller\":{\"type\":\"direct\"}}],\"container\":null,\"stop_reason\":\"tool_use\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":950,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":149,\"service_tier\":\"standard\",\"inference_geo\":\"not_available\",\"speed\":\"standard\"},\"diagnostics\":null}",
+ "received_at": "2027-01-01T06:15:20.765707+00:00"
+}

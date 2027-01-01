@@ -1,0 +1,64 @@
+{
+ "call": 9,
+ "case_id": "vrdu-c0aae421-020d-0251-6d9f-772823594e3d",
+ "sent_at": "2027-01-01T06:07:04.895289+00:00",
+ "request_body": {
+  "max_tokens": 256,
+  "messages": [
+   {
+    "role": "user",
+    "content": "Analyze this document and classify it into one of these types:\n- invoice: A bill from a vendor requesting payment\n- purchase_order: A buyer's order requesting goods/services\n- receipt: Proof of purchase/payment\n- bank_statement: Bank account transaction history\n- identity_document: Passport, driver's license, national ID\n- medical_record: Patient health record, visit notes, prescriptions\n- unknown: Cannot determine type\n\nDocument text (first 2000 chars):\nDUPLICATE\n\nAdvertiser\nProduct\nEstimate Number\n2287\nIssue\n\nOrder Flight\n\nOrder #\n2393144\n\n02/24/20 - 03/01/20\n\nPOL/Kitchen Table Conversations PAC\n\nHulsen Media Services\n\nProperty\n\nSales Region\nSales Office\nAccount Executive\nKatz/Washington\nNational\n\nKatz Washington\n\nBilling Calendar\nBilling Type\nBroadcast\nCash\n2400 Laramie Trail\nAustin, TX  78745\n\nBilling Address:\n\nWBTW\n\nInvoice #\nInvoice Date\nInvoice Month\nMarch 2020\n03/15/20\n2393144-1\n\nInvoice Period\n02/24/20 - 03/05/20\n\nPO Box 743299\nAtlanta, GA  30384\nMain:   (843) 293-1301\nBilling: (317) 682-9983\n\nRemit Address:\n\nWBTW\n\nINVOICE\n\nAlt Order #\n26807222\n\nSpecial Handling\n\nAttention: Accounts Payable\n\nAgency Code\nAdvertiser Code\n285\n9915247\n\nProduct 1/2\n274\n\n1\nPage\n4\nof\n\nAgency Ref\nAdvertiser Ref\n\nDeal #\n\nTime\nDescription\nChannel\nLine \nReconciliation\nRef #\nAd-ID\nRate\nDay\nDate\nAir Time\nLength\n1\nM-F News @ 6a\nM-F News @ 6a\nWBTW\n\n02/24/20\n03/01/20\n--W----\n1x\nto\n:30\n$500.00\n02/26/20\n6:08 AM\nKTCSC202001H\nW\n1\nWBTW\n2\nM-F News @ 6a\nM-F News @ 6a\nWBTW\n\n02/24/20\n03/01/20\n---T---\n1x\nto\n:30\n$500.00\n02/27/20\n6:07 AM\nKTCSC202001H\nTh\n1\nWBTW\n3\nM-F News @ 6a\nM-F News @ 6a\nWBTW\n\n02/24/20\n03/01/20\n----F--\n1x\nto\n:30\n$500.00\n02/28/20\n6:51 AM\nKTCSC202001H\nF\n1\nWBTW\n4\nM-F CBS This Morning @ 7a\n7a-8a\nWBTW\n\n02/24/20\n03/01/20\n--W----\n1x\nto\n:30\n$500.00\n02/26/20\n7:56 AM\nKTCSC202001H\nW\n1\nWBTW\n5\nM-F CBS This Morning @ 7a\n7a-8a\nWBTW\n\n02/24/20\n03/01/20\n---T---\n1x\nto\n:30\n$500.00\n02/27/20\n7:38 AM\nKTCSC202001H\nTh\n1\nWBTW\n6\nM-F CBS This Morning @ 7a\n7a-8a\nWBTW\n\n02/24/20\n03/01/20\n----F--\n1x\nto\n:30\n$500.00\n02/28/20\n7:26 AM\nKTCSC202001H\nF\n1\nWBTW\n7\nM-F CBS This Morning @ 8a\n8a-9a\nWBTW\n\n02/24/20\n03/01/20\n--W----\n1x\nto\n:30\n$350.00\n02/26/20\n8:56 AM\nKTCSC202001H\nW\n1\nWBTW\n8\nM-F CBS This Morning @ 8a\n8a-9a\nWBTW\n\n02/24/20\n03/01/20\n---T---\n1x\nto\n:30\n$350.00\n02/27/20\n8:51 AM\nKTCSC202001H\nTh\n1\nWBTW\n9\nM-F CBS This Morning @ 8a\n8a-9a\nWBTW\n\n02/24/20\n03/01/20\n----F--\n1x\nto\n:30\n$350.00\n02/28/20\n8:39 AM\nKTCSC202001H\nF\n1\nWBTW\n10\nM-F Noon News\nM-F 12p-1230p\nWBTW\n\nWe warrant t\n\nRespond with JSON matching the schema.\n"
+   }
+  ],
+  "model": "claude-haiku-4-5-20251001",
+  "tool_choice": {
+   "type": "tool",
+   "name": "classify_document"
+  },
+  "tools": [
+   {
+    "name": "classify_document",
+    "description": "Classify a document into one of the supported types",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "document_type": {
+       "type": "string",
+       "enum": [
+        "invoice",
+        "purchase_order",
+        "receipt",
+        "bank_statement",
+        "identity_document",
+        "medical_record",
+        "unknown"
+       ],
+       "description": "The type of document"
+      },
+      "confidence": {
+       "type": "number",
+       "minimum": 0.0,
+       "maximum": 1.0,
+       "description": "Confidence score 0-1"
+      },
+      "reasoning": {
+       "type": "string",
+       "description": "Brief reasoning for the classification"
+      }
+     },
+     "required": [
+      "document_type",
+      "confidence",
+      "reasoning"
+     ]
+    }
+   }
+  ]
+ },
+ "counted_usd": "0.002802",
+ "measured_usd": "0.002802",
+ "status": 200,
+ "request_id": "req_011CibCHvX3CMMTZ48n8AQo3",
+ "response_body": "{\"model\":\"claude-haiku-4-5-20251001\",\"id\":\"msg_011CibCHvrdTqtrSa7pMrfHt\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01VQgeLLsosdWQLHEuLs7jy7\",\"name\":\"classify_document\",\"input\":{\"document_type\":\"invoice\",\"confidence\":0.95,\"reasoning\":\"This document is clearly labeled \\\"INVOICE\\\" and contains all characteristic elements of an invoice: invoice number (2393144-1), invoice date (03/15/20), billing address, remit address, line items with descriptions (TV ad placements), rates ($500.00, $350.00), dates, and addresses for payment. It's a bill from a media vendor (Hulsen Media Services/WBTW) requesting payment for broadcast advertising services.\"},\"caller\":{\"type\":\"direct\"}}],\"container\":null,\"stop_reason\":\"tool_use\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":1967,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":167,\"service_tier\":\"standard\",\"inference_geo\":\"not_available\",\"speed\":\"standard\"},\"diagnostics\":null}",
+ "received_at": "2027-01-01T06:07:06.997575+00:00"
+}

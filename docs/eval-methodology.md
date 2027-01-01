@@ -16,7 +16,7 @@ DocExtract separates a deterministic, merge-safe offline replay from optional pa
 
 The 200-case authoring corpus (202 JSONL lines including two metadata rows) is separate from the 28-fixture replay. The published 86.2% result uses only the replay fixtures as its denominator and must not be described as F1 or as a 200-case live-model result.
 
-Scoring formulas, missing-field rules, fixture provenance, and the 28-vs-202 denominator boundary: [eval-boundary.md](eval-boundary.md). Held-out live evaluation (protocol only, not run yet): [held-out-live-eval-protocol.md](held-out-live-eval-protocol.md). A separate [live run on 30 public documents](evidence/2026-12-29-held-out/README.md), outside that protocol, got 10 of 30 fully right.
+Scoring formulas, missing-field rules, fixture provenance, and the 28-vs-202 denominator boundary: [eval-boundary.md](eval-boundary.md). Held-out live evaluation (protocol only, not run yet): [held-out-live-eval-protocol.md](held-out-live-eval-protocol.md). Two separate live runs on public documents, outside that protocol, got [10 of 30](evidence/2026-12-29-held-out/README.md) and, on 30 other documents, [13 of 30](evidence/2026-12-31-held-out-second/README.md) fully right.
 
 ## Always-on gate
 

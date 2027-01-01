@@ -233,7 +233,7 @@ Limits:
 
 - **A 200-case score.** The authoring corpus is not the replay denominator. There is no published 200-case score here.
 - **Live model grade.** CI replay does not call Anthropic (or any other provider). A change to prompts or the extractor does not move the fixture score. The [recorded-answer replay](#recorded-answer-replay) is what stops an unmeasured prompt change.
-- **Held-out freshness.** The 28 fixture files are not a fresh sample drawn at eval time. Procedure for a funded live run on an untouched partition (not run yet): [held-out-live-eval-protocol.md](held-out-live-eval-protocol.md). A separate [live run on 30 public documents](evidence/2026-12-29-held-out/README.md), outside that protocol, got 10 of 30 fully right.
+- **Held-out freshness.** The 28 fixture files are not a fresh sample drawn at eval time. Procedure for a funded live run on an untouched partition (not run yet): [held-out-live-eval-protocol.md](held-out-live-eval-protocol.md). Two separate live runs on public documents, outside that protocol, got [10 of 30](evidence/2026-12-29-held-out/README.md) and, on 30 other documents, [13 of 30](evidence/2026-12-31-held-out-second/README.md) fully right.
 - **The 44 pending cases in `eval_dataset_72.json`.** No fixture means not scored, not failed.
 - **Generalization** to new vendors, layouts, languages, or document types outside these 28.
 - **Cost or latency.** Those remain modeled until a metered `scripts/benchmark.py` artifact is committed (`docs/cost-model.md`).

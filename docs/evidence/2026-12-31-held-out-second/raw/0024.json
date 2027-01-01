@@ -1,0 +1,64 @@
+{
+ "call": 24,
+ "case_id": "vrdu-1f1cc382-92b4-4499-31d9-92ea3bcaf6e8",
+ "sent_at": "2027-01-01T06:11:04.937038+00:00",
+ "request_body": {
+  "max_tokens": 256,
+  "messages": [
+   {
+    "role": "user",
+    "content": "Analyze this document and classify it into one of these types:\n- invoice: A bill from a vendor requesting payment\n- purchase_order: A buyer's order requesting goods/services\n- receipt: Proof of purchase/payment\n- bank_statement: Bank account transaction history\n- identity_document: Passport, driver's license, national ID\n- medical_record: Patient health record, visit notes, prescriptions\n- unknown: Cannot determine type\n\nDocument text (first 2000 chars):\nLine\nType\nScheduled Time\nSchedule Day to Run\nAir Date/Time\nLength\nAD-ID / ISCI\nAmount\nRemarks\nLine\nType\nScheduled Time\nSchedule Day to Run\nAir Date/Time\nLength\nAD-ID / ISCI\nAmount\nRemarks\n\nOFFICIAL BILLING INVOICE\n\nWVVA Television Inc\nPO BOX 1001\nQUINCY IL  62306-1001\n\nFP1 STRATEGIES, LLC\n3001 WASHINGTON BLVD FL 7\nARLINGTON, VA  22201-2247\n\n000075\n\nPage 1 of 1\n\nInv # 1465203\nInvoice Date: 04/26/2020\n\nAdvertiser:\nAgency:\nContract:\nAcct Type:\nTerms:\nBill Type:\nPeriod:\nCoop:\nBuyer:\nSalesperson:\nBrand:\nEstimate/HL:\nComments:\n\nCommittee to Re-Elect Jim Justice (34026)\n\nFP1 Strategies, LLC (5375)\n\n574639\n\nNational/Agency Political\n\nCash In Advance\n\nStandard\n\n03/30/2020 - 04/26/2020\n\nNo\n\nHoran, Holly\n\nWashington DC Millennium (111) 111-1111\n\n12/12/297 (197922)\n\n297/ECR26907576\n\nCandidate\nSeparation: 30\n\nFor Billing Inquires Call:  (888) 683-9882\n\nRev # 0\n\nWVVA NBC (WVVA)\n\n1.0\nSPOT  2606-TODAY SHOW\nDay,Th-1\n04/23/20 07:27 am  (Th)\n00:30\nJJWVG0410H\n$110.00\n\n5.0\nSPOT  2606-TODAY SHOW\nDay,F-1\n04/24/20 08:27 am  (Fr)\n00:30\nJJWVG0410H\n$85.00\n\n7.0\nSPOT  61130-WVVA News\nDay,Th-1\n04/23/20 12:23 pm  (Th)\n00:30\nJJWVG0410H\n$50.00\n\n8.0\nSPOT  61130-WVVA News\nDay,F-1\n04/24/20 12:12 pm  (Fr)\n00:30\nJJWVG0410H\n$50.00\n\n11.0\nSPOT  26153-Inside Edition\nDay,Th-1\n04/23/20 05:47 pm  (Th)\n00:30\nJJWVG0410H\n$85.00\n\n12.0\nSPOT  26153-Inside Edition\nDay,F-1\n04/24/20 05:45 pm  (Fr)\n00:30\nJJWVG0410H\n$85.00\n\n15.0\nSPOT  61135-WVVA News\nDay,F-1\n04/24/20 05:20 pm  (Fr)\n00:30\nJJWVG0410H\n$110.00\n\n18.0\nSPOT  61137-WVVA News\nDay,Th-1\n04/23/20 06:15 pm  (Th)\n00:30\nJJWVG0410H\n$275.00\n\n21.0\nSPOT  65733-NIGHTLY NE\nDay,Th-1\n04/23/20 06:53 pm  (Th)\n00:30\nJJWVG0410H\n$350.00\n\n24.0\nSPOT  71868-Entertainment\nDay,Th-1\n04/23/20 07:26 pm  (Th)\n00:30\nJJWVG0410H\n$90.00\n\n26.0\nSPOT  61139-WVVA News\nDay,Th-1\n04/23/20 11:12 pm  (Th)\n00:30\nJJWVG0410H\n$175.00\n\n27.0\nSPOT  61139-WVVA News\nDay,F-1\n04/24/20 11:27 pm  (Fr)\n00:30\nJJWVG0410H\n$175.00\n\nWarranty of Performance\nI warrant that the actual broadcast spot information on this\ninvoi\n\nRespond with JSON matching the schema.\n"
+   }
+  ],
+  "model": "claude-haiku-4-5-20251001",
+  "tool_choice": {
+   "type": "tool",
+   "name": "classify_document"
+  },
+  "tools": [
+   {
+    "name": "classify_document",
+    "description": "Classify a document into one of the supported types",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "document_type": {
+       "type": "string",
+       "enum": [
+        "invoice",
+        "purchase_order",
+        "receipt",
+        "bank_statement",
+        "identity_document",
+        "medical_record",
+        "unknown"
+       ],
+       "description": "The type of document"
+      },
+      "confidence": {
+       "type": "number",
+       "minimum": 0.0,
+       "maximum": 1.0,
+       "description": "Confidence score 0-1"
+      },
+      "reasoning": {
+       "type": "string",
+       "description": "Brief reasoning for the classification"
+      }
+     },
+     "required": [
+      "document_type",
+      "confidence",
+      "reasoning"
+     ]
+    }
+   }
+  ]
+ },
+ "counted_usd": "0.002713",
+ "measured_usd": "0.002713",
+ "status": 200,
+ "request_id": "req_011CibCbcpg6TSnzohLcQ977",
+ "response_body": "{\"model\":\"claude-haiku-4-5-20251001\",\"id\":\"msg_011CibCbd6HmU5FikeQMMxCg\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01St3DjL7DmLZ72nnC5f7Ya6\",\"name\":\"classify_document\",\"input\":{\"document_type\":\"invoice\",\"confidence\":0.98,\"reasoning\":\"This is clearly marked as an \\\"OFFICIAL BILLING INVOICE\\\" from WVVA Television Inc to FP1 Strategies, LLC. It contains invoice number (1465203), invoice date (04/26/2020), itemized billing lines for television advertising spots with individual amounts, and payment terms. The document is requesting payment for broadcast services rendered, which is the defining characteristic of an invoice.\"},\"caller\":{\"type\":\"direct\"}}],\"container\":null,\"stop_reason\":\"tool_use\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":1943,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":154,\"service_tier\":\"standard\",\"inference_geo\":\"not_available\",\"speed\":\"standard\"},\"diagnostics\":null}",
+ "received_at": "2027-01-01T06:11:06.727996+00:00"
+}

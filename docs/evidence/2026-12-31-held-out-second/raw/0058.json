@@ -1,0 +1,64 @@
+{
+ "call": 58,
+ "case_id": "cord-v2-test-000",
+ "sent_at": "2027-01-01T06:15:58.820981+00:00",
+ "request_body": {
+  "max_tokens": 256,
+  "messages": [
+   {
+    "role": "user",
+    "content": "Analyze this document and classify it into one of these types:\n- invoice: A bill from a vendor requesting payment\n- purchase_order: A buyer's order requesting goods/services\n- receipt: Proof of purchase/payment\n- bank_statement: Bank account transaction history\n- identity_document: Passport, driver's license, national ID\n- medical_record: Patient health record, visit notes, prescriptions\n- unknown: Cannot determine type\n\nDocument text (first 2000 chars):\n901016 -TICKET CP\n9 60,000 £0,000\nTOTAL DIS? $ -hd,000\nTAX 5,455\nSubtotal 10.000\nTOTAL (Qty 2.00 60.000\now 4\n- EDC CIMB NIAGA No: xx7730 60.000\nee\nee\nCiUSTOHER THEA\n\nRespond with JSON matching the schema.\n"
+   }
+  ],
+  "model": "claude-haiku-4-5-20251001",
+  "tool_choice": {
+   "type": "tool",
+   "name": "classify_document"
+  },
+  "tools": [
+   {
+    "name": "classify_document",
+    "description": "Classify a document into one of the supported types",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "document_type": {
+       "type": "string",
+       "enum": [
+        "invoice",
+        "purchase_order",
+        "receipt",
+        "bank_statement",
+        "identity_document",
+        "medical_record",
+        "unknown"
+       ],
+       "description": "The type of document"
+      },
+      "confidence": {
+       "type": "number",
+       "minimum": 0.0,
+       "maximum": 1.0,
+       "description": "Confidence score 0-1"
+      },
+      "reasoning": {
+       "type": "string",
+       "description": "Brief reasoning for the classification"
+      }
+     },
+     "required": [
+      "document_type",
+      "confidence",
+      "reasoning"
+     ]
+    }
+   }
+  ]
+ },
+ "counted_usd": "0.001772",
+ "measured_usd": "0.001772",
+ "status": 200,
+ "request_id": "req_011CibCyHGYeJRKiZNWvX513",
+ "response_body": "{\"model\":\"claude-haiku-4-5-20251001\",\"id\":\"msg_011CibCyHiqCYXYTgNFp7Bg4\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_018B1RbrCYynUoyFsBywRCZT\",\"name\":\"classify_document\",\"input\":{\"document_type\":\"receipt\",\"confidence\":0.75,\"reasoning\":\"The document contains transaction details including quantities, subtotal, tax, and total amount. The presence of \\\"TICKET\\\" at the top, payment method information (EDC CIMB NIAGA), customer reference, and itemized amounts with tax calculation are characteristic of a receipt showing proof of purchase/payment. The formatting and structure align with a point-of-sale or transaction receipt, though the image quality makes some details unclear.\"},\"caller\":{\"type\":\"direct\"}}],\"container\":null,\"stop_reason\":\"tool_use\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":982,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":158,\"service_tier\":\"standard\",\"inference_geo\":\"not_available\",\"speed\":\"standard\"},\"diagnostics\":null}",
+ "received_at": "2027-01-01T06:16:00.934007+00:00"
+}

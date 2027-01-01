@@ -1,0 +1,64 @@
+{
+ "call": 19,
+ "case_id": "vrdu-03b1539b-681c-7223-6f4f-307e6e08d4e3",
+ "sent_at": "2027-01-01T06:09:32.476801+00:00",
+ "request_body": {
+  "max_tokens": 256,
+  "messages": [
+   {
+    "role": "user",
+    "content": "Analyze this document and classify it into one of these types:\n- invoice: A bill from a vendor requesting payment\n- purchase_order: A buyer's order requesting goods/services\n- receipt: Proof of purchase/payment\n- bank_statement: Bank account transaction history\n- identity_document: Passport, driver's license, national ID\n- medical_record: Patient health record, visit notes, prescriptions\n- unknown: Cannot determine type\n\nDocument text (first 2000 chars):\nDUPLICATE\nAdvertiser\n\nProduct\nEstimate Number\n1267\nest 1267 :60\n\nOrder Flight\n\nOrder #\n2479130\n\n04/14/20 - 04/20/20\n\nPOL/Jaime Harrison/US Senate/SC/Dem\n\nAL Media\n\nProperty\n\nSales Region\nSales Office\nAccount Executive\nKatz/Chicago\nNational\n\nKatz Chicago\n\nBilling Calendar\nBilling Type\nBroadcast\nCash\n222 West Ontario\nSuite 600\nChicago, IL  60610\n\nBilling Address:\n\nWBTW\n\nInvoice #\nInvoice Date\nInvoice Month\nApril 2020\n\n04/26/20\n2479130-1\n\nInvoice Period\n03/30/20 - 04/20/20\n\nPO Box 743299\nAtlanta, GA  30384\nMain:   (843) 293-1301\nBilling: (317) 682-9983\n\nRemit Address:\n\nWBTW\n\nINVOICE\n\nAlt Order #\n26902144\n\nSpecial Handling\n\nAttention: AL Media Email\n\nAgency Code\nAdvertiser Code\nProduct 1/2\n\n1\nPage\n3\nof\n\nAgency Ref\nAdvertiser Ref\n\nDeal #\n\nOrder Brand\n\nTime\nDescription\nChannel\nLine \nReconciliation\nRef #\nAd-ID\nRate\nDay\nDate\nAir Time\nLength\n1\nM-F 4a-430a\nM-F 4a-430a\nWBTW\n\n04/13/20\n04/19/20\n-TWTF--\n1x\nto\n1:00\n$150.00\n04/16/20\n4:29 AM\nHARR0160H\nTh\n1\nWBTW\n2\nM-F News @ 6a\nM-F News @ 6a\nWBTW\n\n04/13/20\n04/19/20\n-TWTF--\n1x\nto\n1:00\n$500.00\n04/15/20\n6:09 AM\nHARR0160H\nW\n1\nWBTW\n3\nM-F CBS This Morning @ 7a\n7a-8a\nWBTW\n\n04/13/20\n04/19/20\n-TWTF--\n2x\nto\n1:00\n$400.00\n04/14/20\n7:56 AM\nHARR0160H\nTu\n2\nWBTW\n1:00\n$400.00\n04/15/20\n7:29 AM\nHARR0160H\nW\n1\nWBTW\n4\nM-F CBS This Morning @ 8a\n8a-9a\nWBTW\n\n04/13/20\n04/19/20\n-TWTF--\n2x\nto\n1:00\n$400.00\n04/15/20\n8:48 AM\nHARR0160H\nW\n1\nWBTW\n1:00\n$400.00\n04/17/20\n8:47 AM\nHARR0160H\nF\n2\nWBTW\n5\nM-F Price Is Right\nM-F 1058a-12p\nWBTW\n\n04/13/20\n04/19/20\n-TWTF--\n2x\nto\n1:00\n$600.00\n04/14/20\n11:29 AM\nHARR0160H\nTu\n2\nWBTW\n1:00\n$600.00\n04/15/20\n10:59 AM\nHARR0160H\nW\n1\nWBTW\n6\nM-F 6P News 6p-630p\nM-F 6P News 6p-630p\nWBTW\n\n04/13/20\n04/19/20\n-TWTF--\n1x\nto\n:00\n$1,500.00\n04/16/20\nTh\n1\nCredited\nWBTW\n7\nM-F PA 7p-730p\nM-F PA 7p-730p\nWBTW\n\n04/13/20\n04/19/20\n-TWTF--\n1x\nto\n1:00\n$1,600.00\n04/14/20\n7:17 PM\nHARR0160H\nTu\n1\nWBTW\n8\nM-F PA 730p-8p\nM-F PA 730p-8p\nWBTW\n\n04/13/20\n04/19/20\n-TWTF--\n2x\nto\n1:00\n$1,600.00\n04/14/20\n7:54 PM\nHARR0160H\nTu\n1\nWBTW\n1:00\n$1,600.00\n04/15/20\n7:35 PM\nHARR0160H\nW\n\nRespond with JSON matching the schema.\n"
+   }
+  ],
+  "model": "claude-haiku-4-5-20251001",
+  "tool_choice": {
+   "type": "tool",
+   "name": "classify_document"
+  },
+  "tools": [
+   {
+    "name": "classify_document",
+    "description": "Classify a document into one of the supported types",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "document_type": {
+       "type": "string",
+       "enum": [
+        "invoice",
+        "purchase_order",
+        "receipt",
+        "bank_statement",
+        "identity_document",
+        "medical_record",
+        "unknown"
+       ],
+       "description": "The type of document"
+      },
+      "confidence": {
+       "type": "number",
+       "minimum": 0.0,
+       "maximum": 1.0,
+       "description": "Confidence score 0-1"
+      },
+      "reasoning": {
+       "type": "string",
+       "description": "Brief reasoning for the classification"
+      }
+     },
+     "required": [
+      "document_type",
+      "confidence",
+      "reasoning"
+     ]
+    }
+   }
+  ]
+ },
+ "counted_usd": "0.002907",
+ "measured_usd": "0.002907",
+ "status": 200,
+ "request_id": "req_011CibCUofLbvNJDtA3wvaCd",
+ "response_body": "{\"model\":\"claude-haiku-4-5-20251001\",\"id\":\"msg_011CibCUoxwqm5PSe42xWWnq\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01M3szi1s3Pt3rPxZr52NPsk\",\"name\":\"classify_document\",\"input\":{\"document_type\":\"invoice\",\"confidence\":0.95,\"reasoning\":\"This document is clearly labeled as \\\"INVOICE\\\" and contains typical invoice elements: Invoice Number (2479130-1), Invoice Date (04/26/20), billing address, remit address, line items with rates and descriptions for broadcast advertising services on WBTW television, and is requesting payment from AL Media (the advertiser/agency). The document shows detailed broadcast ad placements with costs, making it a bill from the vendor (WBTW) to the advertiser for services rendered.\"},\"caller\":{\"type\":\"direct\"}}],\"container\":null,\"stop_reason\":\"tool_use\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":2042,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":173,\"service_tier\":\"standard\",\"inference_geo\":\"not_available\",\"speed\":\"standard\"},\"diagnostics\":null}",
+ "received_at": "2027-01-01T06:09:34.880733+00:00"
+}
