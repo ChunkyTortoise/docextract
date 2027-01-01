@@ -112,7 +112,7 @@ async def test_no_transaction_is_open_while_a_model_call_runs(
     """One stage can make two calls, extract and correct. The first one's trace is committed."""
     extract, deliver = pipeline
 
-    async def two_calls(content, doc_type, schema_class, db=None):
+    async def two_calls(content, doc_type, schema_class, db=None, deadline=None):
         async with trace_llm_call(db, "test-model", "extract"):
             pass
         return await extract()
