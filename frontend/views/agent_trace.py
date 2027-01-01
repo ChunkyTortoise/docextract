@@ -158,7 +158,9 @@ def _render_trace(result: dict) -> None:
     st.divider()
     st.subheader("Answer")
     answer = result.get("answer", "")
-    if answer:
+    if answer and result.get("degraded"):
+        st.warning(answer)
+    elif answer:
         st.success(answer)
     else:
         st.warning("No answer generated")
