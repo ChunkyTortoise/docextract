@@ -533,6 +533,32 @@ async def test_a_server_error_is_not_waited_for_past_the_job_time_limit(
     assert job.status == "failed" and "503 UNAVAILABLE" in job.error_message
 
 
+@pytest.mark.parametrize(("seconds_per_answer", "sent_again"), [(1, True), (60, False)])
+async def test_a_request_is_sent_again_only_with_time_for_one_as_slow(
+    provider, sleeps, monkeypatch, seconds_per_answer, sent_again
+):
+    """The next answer may take as long, and a job cut off by its timeout is paid for again."""
+    now = 1000.0
+    monkeypatch.setattr(embedder, "time", SimpleNamespace(monotonic=lambda: now))
+    answer = provider.embed_content
+
+    async def slow_answer(**request):
+        nonlocal now
+        now += seconds_per_answer
+        return await answer(**request)
+
+    provider.aio.models.embed_content = slow_answer
+    provider.errors = [answered(504, "DEADLINE_EXCEEDED")]
+
+    if sent_again:
+        assert len(await embedder.embed_batch(["one"], deadline=now + 70)) == 1
+    else:
+        with pytest.raises(Exception, match="DEADLINE_EXCEEDED"):
+            await embedder.embed_batch(["one"], deadline=now + 70)
+
+    assert len(sleeps) == int(sent_again) and len(provider.calls) == 1 + int(sent_again)
+
+
 @pytest.mark.parametrize(
     ("code", "status"),
     [

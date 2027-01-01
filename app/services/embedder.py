@@ -76,7 +76,8 @@ async def _embed_content(
     """Send one request. Wait and send it again after a rate limit or a server error.
 
     Returns the vectors and the seconds waited. Raises the error when the next wait would
-    take the total past *max_wait*, or end after *deadline* (a time.monotonic() value).
+    take the total past *max_wait*, or when that wait and a request as slow as the failed one
+    would end after *deadline* (a time.monotonic() value).
     """
     from app.services.llm_tracer import trace_llm_call
 
@@ -84,6 +85,7 @@ async def _embed_content(
     waited = 0.0
     attempt = 0
     while True:
+        sent = time.monotonic()
         try:
             async with trace_llm_call(db, EMBEDDING_MODEL, "embed"):
                 result = await client.aio.models.embed_content(
@@ -98,7 +100,9 @@ async def _embed_content(
             delay = _retry_delay(error, attempt)
             if delay is None or waited + delay > max_wait:
                 raise
-            if deadline is not None and time.monotonic() + delay > deadline:
+            # The next answer may take as long as this one did.
+            now = time.monotonic()
+            if deadline is not None and now + delay + (now - sent) > deadline:
                 raise
             logger.warning(
                 "Embedding request failed with %s, trying again in %.0f s",
