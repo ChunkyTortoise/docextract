@@ -481,6 +481,114 @@ async def test_a_search_does_not_wait_for_the_rate_limit(provider, sleeps):
     assert sleeps == [] and len(provider.calls) == 1
 
 
+def answered(code: int | None, status: str) -> Exception:
+    """An error answer from Gemini, as the SDK's own class for that status code."""
+    from google.genai import errors
+
+    cls = errors.ServerError if code is None or code >= 500 else errors.ClientError
+    error = cls.__new__(cls)
+    error.code = code
+    Exception.__init__(error, f"{code} {status}. {{}}")
+    return error
+
+
+@pytest.mark.parametrize(
+    ("code", "status"), [(500, "INTERNAL"), (502, "BAD_GATEWAY"), (503, "UNAVAILABLE")]
+)
+async def test_a_server_error_is_sent_again_without_a_second_extraction(
+    run_job, provider, sleeps, code, status
+):
+    provider.errors = [None, answered(code, status)]
+
+    # A Retry, which would pay for the extraction again, would be raised out of run_job.
+    job, record, rows = await run_job(words(30_000))
+
+    assert job.status == "completed", job.error_message
+    assert record is not None and len(rows) > 100
+    assert len(provider.calls) == 3
+    assert provider.calls[1] == provider.calls[2] != provider.calls[0]
+    assert len(sleeps) == 1
+
+
+async def test_a_server_error_that_stays_fails_the_job_after_a_few_tries(run_job, provider, sleeps):
+    provider.errors = [answered(503, "UNAVAILABLE")] * 20
+
+    job, record, rows = await run_job("short text")
+
+    assert job.status == "failed" and "503 UNAVAILABLE" in job.error_message
+    assert record is None and rows == []
+    assert len(provider.calls) == 5
+    assert sleeps == sorted(sleeps) and sum(sleeps) <= embedder.MAX_WAIT_SECONDS
+
+
+async def test_a_server_error_is_not_waited_for_past_the_job_time_limit(
+    run_job, provider, sleeps, monkeypatch
+):
+    monkeypatch.setattr(settings, "job_timeout_seconds", 31)
+    provider.errors = [answered(503, "UNAVAILABLE")]
+
+    job, _, _ = await run_job("short text")
+
+    assert sleeps == [] and len(provider.calls) == 1
+    assert job.status == "failed" and "503 UNAVAILABLE" in job.error_message
+
+
+@pytest.mark.parametrize(("seconds_per_answer", "sent_again"), [(1, True), (60, False)])
+async def test_a_request_is_sent_again_only_with_time_for_one_as_slow(
+    provider, sleeps, monkeypatch, seconds_per_answer, sent_again
+):
+    """The next answer may take as long, and a job cut off by its timeout is paid for again."""
+    now = 1000.0
+    monkeypatch.setattr(embedder, "time", SimpleNamespace(monotonic=lambda: now))
+    answer = provider.embed_content
+
+    async def slow_answer(**request):
+        nonlocal now
+        now += seconds_per_answer
+        return await answer(**request)
+
+    provider.aio.models.embed_content = slow_answer
+    provider.errors = [answered(504, "DEADLINE_EXCEEDED")]
+
+    if sent_again:
+        assert len(await embedder.embed_batch(["one"], deadline=now + 70)) == 1
+    else:
+        with pytest.raises(Exception, match="DEADLINE_EXCEEDED"):
+            await embedder.embed_batch(["one"], deadline=now + 70)
+
+    assert len(sleeps) == int(sent_again) and len(provider.calls) == 1 + int(sent_again)
+
+
+@pytest.mark.parametrize(
+    ("code", "status"),
+    [
+        (400, "INVALID_ARGUMENT"),
+        (401, "UNAUTHENTICATED"),
+        (403, "PERMISSION_DENIED"),
+        (None, "NO_CODE"),
+    ],
+)
+async def test_a_permanent_or_unnumbered_error_fails_the_job_at_once(
+    run_job, provider, sleeps, code, status
+):
+    provider.errors = [answered(code, status)]
+
+    job, record, _ = await run_job("short text")
+
+    assert sleeps == [] and len(provider.calls) == 1
+    assert job.status == "failed" and status in job.error_message
+    assert record is None
+
+
+async def test_a_search_does_not_wait_for_a_server_error(provider, sleeps):
+    provider.errors = [answered(503, "UNAVAILABLE")]
+
+    with pytest.raises(Exception, match="UNAVAILABLE"):
+        await embedder.embed("a question")
+
+    assert sleeps == [] and len(provider.calls) == 1
+
+
 # ---------------------------------------------------------------------------
 # From the search to the answer
 # ---------------------------------------------------------------------------
