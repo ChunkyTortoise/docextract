@@ -25,7 +25,7 @@ import subprocess
 import sys
 import tempfile
 import time
-from collections.abc import AsyncIterator, Callable, Iterator
+from collections.abc import AsyncIterator, Callable, Iterator, Sequence
 from datetime import UTC, datetime
 from decimal import Decimal
 from importlib.metadata import version
@@ -571,17 +571,42 @@ def redact(value: Any, rules: list[list[str]]) -> Any:
     return value
 
 
-def publish(work: Path, out: Path, rules: list[list[str]], secret: str | None) -> None:
-    """Copy the run to the evidence folder with a private person's name and address taken out."""
-    (out / "raw").mkdir(parents=True, exist_ok=True)
-    stopped = work / "stopped.json"
+def publish(
+    work: Path,
+    out: Path,
+    rules: list[list[str]],
+    secret: str | None,
+    expected: Sequence[str] = (),
+) -> None:
+    """Copy the run to the evidence folder with a private person's name and address taken out.
+
+    A run with no finished document, or without the replay of those it finished, is refused
+    before anything is written. A run short of the expected documents is called partial.
+    """
+
+    def saved(name: str) -> Any:
+        path = work / name
+        return json.loads(path.read_text()) if path.exists() else None
+
+    stopped, two, one = saved("stopped.json"), saved("two_pass.json"), saved("one_pass.json")
+    why = f" (stopped at {stopped['at']}: {stopped['reason']})" if stopped else ""
+    if not two:
+        raise SystemExit(f"no document finished{why}: nothing was published")
+    finished = [row["id"] for row in two]
+    if one is None or [row["id"] for row in one] != finished:
+        raise SystemExit(
+            f"one_pass.json does not hold the {len(finished)} finished documents{why}: "
+            f"`run --limit {len(finished)}` replays them without a new call, "
+            "nothing was published"
+        )
     run = {
-        "manifest": json.loads((work / "manifest.json").read_text()),
-        "ledger": json.loads((work / "ledger.json").read_text()),
-        "stopped": json.loads(stopped.read_text()) if stopped.exists() else None,
-        "two_pass": json.loads((work / "two_pass.json").read_text()),
-        "one_pass": json.loads((work / "one_pass.json").read_text()),
+        "manifest": saved("manifest.json"),
+        "ledger": saved("ledger.json"),
+        "stopped": stopped,
+        "two_pass": two,
+        "one_pass": one,
     }
+    (out / "raw").mkdir(parents=True, exist_ok=True)
     files = {out / "run.json": run}
     for path in sorted((work / "raw").glob("*.json")):
         files[out / "raw" / path.name] = json.loads(path.read_text())
@@ -591,6 +616,9 @@ def publish(work: Path, out: Path, rules: list[list[str]], secret: str | None) -
             raise SystemExit(f"{target.name} holds the API key: nothing more was written")
         _write(target, clean)
     print(f"{len(files)} files in {out}")
+    missing = [doc_id for doc_id in expected if doc_id not in finished]
+    if missing:
+        print(f"PARTIAL run: {len(finished)} of {len(expected)} documents finished{why}")
 
 
 def score(out: Path, key: dict[str, Any]) -> dict[str, Any]:
@@ -654,7 +682,7 @@ def main(argv: list[str] | None = None) -> int:
             asyncio.run(replay_one_pass(docs, WORK))
         return code
     rules = json.loads((HERE / "data" / "redactions.json").read_text())
-    publish(WORK, EVIDENCE, rules, settings.anthropic_api_key)
+    publish(WORK, EVIDENCE, rules, settings.anthropic_api_key, [d["id"] for d in docs])
     return 0
 
 
