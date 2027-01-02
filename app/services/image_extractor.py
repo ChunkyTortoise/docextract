@@ -26,7 +26,12 @@ except ImportError:
     HAS_PADDLE = False
 
 from app.services.pdf_extractor import ExtractedContent
-from app.services.preprocessor import decode_image, flatten_photo, preprocess_image
+from app.services.preprocessor import (
+    decode_image,
+    flatten_photo,
+    local_contrast,
+    preprocess_image,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -37,6 +42,13 @@ _SURE_WORD = 60
 # the light cannot be stopped half way. It took 0.6 s for 40 megapixels, so this leaves room
 # for a busy machine.
 _SECOND_READING_NEEDS = 10.0
+# A photo with fewer confident letters and digits than this after two readings is read a third
+# time, and the third reading is kept only if it reaches this number. Any number from 24 to 38
+# gave the same result on the 30 receipt photos it was set on.
+_HARDLY_READ = 30
+# Tesseract's page layout that looks for words anywhere, not for blocks of text.
+_WORDS_ANYWHERE = "--psm 11"
+_HARD_TO_READ = "the photo was hard to read, so its text may be wrong or incomplete"
 
 # Lazy-initialized PaddleOCR instance (heavy model load). The lock keeps the
 # singleton init race-free: DX3 moved extract_image into asyncio.to_thread, so
@@ -83,30 +95,60 @@ def read_photo_again(
 ) -> ExtractedContent:
     """Read a picture with uneven light again with the light evened out.
 
-    Returns the reading with more letters and digits in confident words. *first* is already
-    a result, so no error leaves this function, and it stops one second before *deadline*
+    Returns the reading with more letters and digits in confident words. If that is still
+    hardly any, the picture is read a third time, see _read_hard_photo. *first* is already a
+    result, so no error leaves this function, and it stops one second before *deadline*
     (time.monotonic).
     """
     if first.metadata["engine"] != "tesseract":
         return first
     if deadline is not None and deadline - time.monotonic() < _SECOND_READING_NEEDS:
         return first
+    best = first
     try:
         flat = flatten_photo(decode_image(image_bytes, max_pixels))
         if flat is None:
             return first
-        left = 0.0 if deadline is None else deadline - time.monotonic() - 1
-        if deadline is not None and left <= 0:
-            return first
-        second = extract_image(flat, engine="tesseract", timeout=left)
+        for read in (_read_flat_photo, _read_hard_photo):
+            left = 0.0 if deadline is None else deadline - time.monotonic() - 1
+            if deadline is not None and left <= 0:
+                break
+            reading = read(flat, left)
+            # A picture without print gives a few stray letters to a search for single words.
+            if read is _read_flat_photo or _sure_letters(reading) >= _HARDLY_READ:
+                best = max(best, reading, key=_sure_letters)
+            if _sure_letters(best) >= _HARDLY_READ:
+                break
     except Exception:
-        logger.warning("Second reading of the photo failed, keeping the first", exc_info=True)
-        return first
-    return max(first, second, key=lambda reading: reading.metadata.get("sure_letters", 0))
+        logger.warning("Reading the photo again failed, keeping what was read", exc_info=True)
+    return best
+
+
+def _sure_letters(reading: ExtractedContent) -> int:
+    return int(reading.metadata.get("sure_letters", 0))
+
+
+def _read_flat_photo(flat: np.ndarray, timeout: float) -> ExtractedContent:
+    return extract_image(flat, engine="tesseract", timeout=timeout)
+
+
+def _read_hard_photo(flat: np.ndarray, timeout: float) -> ExtractedContent:
+    """Read a photo in which almost no text was found.
+
+    Two things hide all the print at once. Print lighter than the one brightness at which
+    Tesseract splits ink from paper is erased, which local contrast prevents. A patterned
+    background is taken for blocks of text, so this reading looks for single words instead.
+    Words found this way are less reliable, so the note sends the record to review.
+    """
+    reading = extract_image(
+        local_contrast(flat), engine="tesseract", timeout=timeout, config=_WORDS_ANYWHERE
+    )
+    reading.metadata["unread_notes"] = [_HARD_TO_READ]
+    return reading
 
 
 def extract_image(
-    image: np.ndarray, engine: str = "tesseract", timeout: float = 0
+    image: np.ndarray, engine: str = "tesseract", timeout: float = 0, config: str = ""
 ) -> ExtractedContent:
     """Extract text from a preprocessed image using OCR.
 
@@ -115,6 +157,7 @@ def extract_image(
         engine: OCR engine — "tesseract" (default) or "paddle"
         timeout: Seconds after which Tesseract is stopped; 0 means no limit.
             PaddleOCR runs in this process and cannot be stopped.
+        config: Extra options for Tesseract
 
     Returns:
         ExtractedContent with extracted text and engine metadata
@@ -128,9 +171,9 @@ def extract_image(
         text = _extract_with_paddle(image)
     elif engine == "paddle" and not HAS_PADDLE:
         logger.warning("PaddleOCR not installed, falling back to tesseract")
-        text, sure_letters = _extract_with_tesseract(image, timeout)
+        text, sure_letters = _extract_with_tesseract(image, timeout, config)
     elif HAS_TESSERACT:
-        text, sure_letters = _extract_with_tesseract(image, timeout)
+        text, sure_letters = _extract_with_tesseract(image, timeout, config)
     else:
         raise RuntimeError("No OCR engine available. Install pytesseract or paddleocr.")
 
@@ -146,10 +189,14 @@ def extract_image(
     )
 
 
-def _extract_with_tesseract(image: np.ndarray, timeout: float = 0) -> tuple[str, int]:
+def _extract_with_tesseract(
+    image: np.ndarray, timeout: float = 0, config: str = ""
+) -> tuple[str, int]:
     """Text with one printed line per line, and its letters and digits in confident words."""
     try:
-        data = pytesseract.image_to_data(image, output_type=Output.DICT, timeout=timeout)
+        data = pytesseract.image_to_data(
+            image, config=config, output_type=Output.DICT, timeout=timeout
+        )
     except OSError:
         # Catches TesseractNotFoundError (subclass of EnvironmentError/OSError),
         # FileNotFoundError, and other OS-level failures

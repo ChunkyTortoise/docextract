@@ -150,7 +150,7 @@ def test_photo_keeps_the_reading_with_more_confident_words() -> None:
     weak["conf"] = [90, 12]
     good = _reply([("Total", 1, 10, 10, 12), ("43,500", 1, 60, 10, 12)])
 
-    for replies in ([weak, good], [good, weak]):
+    for replies in ([weak, good, weak], [good, weak, weak]):
         _mock_pytesseract.image_to_data.side_effect = replies
         assert extract_photo(_shadowed_photo()).text == "Total 43,500"
 
@@ -193,6 +193,61 @@ def test_an_error_while_the_light_is_evened_out_keeps_the_first_reading(error) -
     _mock_pytesseract.image_to_data.side_effect = [_reply([("Total", 1, 10, 10, 12)])]
     with patch("app.services.image_extractor.flatten_photo", side_effect=error):
         assert extract_photo(_shadowed_photo()).text == "Total"
+
+
+_LONG = _reply([("Subtotal", 1, 10, 10, 12), ("Groceries", 1, 60, 10, 12)] * 2)
+
+
+def test_photo_with_enough_sure_text_gets_no_third_reading() -> None:
+    from app.services.image_extractor import extract_photo
+
+    _mock_pytesseract.image_to_data.side_effect = [_LONG, _reply([("Total", 1, 10, 10, 12)])]
+    result = extract_photo(_shadowed_photo())
+
+    assert _mock_pytesseract.image_to_data.call_count == 2
+    assert "unread_notes" not in result.metadata
+
+
+def test_third_reading_is_kept_only_with_enough_sure_text_and_then_carries_a_note() -> None:
+    from app.services.image_extractor import extract_photo
+
+    weak = _reply([("Total", 1, 10, 10, 12)])
+    _mock_pytesseract.image_to_data.side_effect = [weak, weak, _LONG]
+    result = extract_photo(_shadowed_photo())
+    assert "Groceries" in result.text
+    assert len(result.metadata["unread_notes"]) == 1
+    # Only the third reading looks for single words instead of blocks of text.
+    layouts = [call.kwargs["config"] for call in _mock_pytesseract.image_to_data.call_args_list]
+    assert layouts == ["", "", "--psm 11"]
+
+    # A few stray letters, as in a picture without print, are no reason for a review.
+    _mock_pytesseract.image_to_data.side_effect = [weak, weak, _reply([("Tablecloth", 1, 10, 10, 12)])]
+    result = extract_photo(_shadowed_photo())
+    assert result.text == "Total"
+    assert "unread_notes" not in result.metadata
+
+
+@pytest.mark.parametrize("error", [RuntimeError("Tesseract process timeout"), ValueError("bad")])
+def test_an_error_in_the_third_reading_keeps_the_better_of_the_first_two(error) -> None:
+    from app.services.image_extractor import extract_photo
+
+    _mock_pytesseract.image_to_data.side_effect = [
+        _reply([("T", 1, 10, 10, 12)]),
+        _reply([("Total", 1, 10, 10, 12)]),
+        error,
+    ]
+    assert extract_photo(_shadowed_photo(), deadline=time.monotonic() + 60).text == "Total"
+
+
+def test_third_reading_is_not_started_without_time() -> None:
+    from app.services.image_extractor import extract_photo
+
+    weak = _reply([("Total", 1, 10, 10, 12)])
+    _mock_pytesseract.image_to_data.side_effect = [weak, weak]
+    clock = iter([100.0, 101.0, 119.5])
+    with patch("app.services.image_extractor.time.monotonic", side_effect=lambda: next(clock)):
+        assert extract_photo(_shadowed_photo(), deadline=120.0).text == "Total"
+    assert _mock_pytesseract.image_to_data.call_count == 2
 
 
 def test_picture_with_even_light_is_read_once() -> None:

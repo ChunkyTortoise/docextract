@@ -4,6 +4,14 @@
 
 ### Fixed
 
+- **A photo that gave almost no text is read a third time.** Faint print was erased when dark things
+  around the paper moved the point at which Tesseract splits ink from paper, and a patterned table
+  was taken for text. The third reading uses local contrast and looks for single words. It
+  is kept only if it finds at least 30 confident letters, and the record then always goes to review.
+  Checked with local OCR only, no model call: 2 of the 30 recorded receipt photos change, and right
+  words on them go from 11 to 20 of 41. Both were filed as "unknown" in the second live run. The
+  third such receipt prints zeros with a slash, which Tesseract reads as 6 or 8, and is not fixed.
+  The published results stay as they were.
 - **Two amount mistakes from the live runs are put right where the document proves them.** An invoice
   that prints a net amount due no longer keeps the gross amount as its total when the model exchanged
   the two. A receipt amount printed as `40.000` in rupiah is stored as 40,000, not 40. Each change

@@ -193,6 +193,10 @@ _EVEN_LIGHT = 0.9
 _PHOTO_SIDE = 2000
 # Darker than this share of the brightest paper is the table, not a shadow on the paper.
 _TABLE = 0.15
+# For local_contrast: about the height of a line of print on a page of _PHOTO_SIDE pixels, and
+# how many times a difference in brightness is made stronger.
+_SURROUNDINGS = 25
+_CONTRAST = 3
 
 
 def _resize(gray: np.ndarray, scale: float) -> np.ndarray:
@@ -237,6 +241,15 @@ def flatten_photo(image: np.ndarray) -> np.ndarray | None:
     # then drops whole columns of the paper beside it.
     flat[paper < _TABLE * np.percentile(paper, 90)] = 255
     return flat
+
+
+def local_contrast(flat: np.ndarray) -> np.ndarray:
+    """Show each part of an evened-out photo by how much darker it is than its surroundings.
+
+    Faint print on paper then comes out dark, however dark the things around the paper are.
+    """
+    around = cv2.GaussianBlur(flat, (0, 0), _SURROUNDINGS).astype(np.float32)
+    return np.clip(255 - (around - flat) * _CONTRAST, 0, 255).astype(np.uint8)
 
 
 def preprocess_bytes(image_bytes: bytes, max_pixels: int | None = None) -> np.ndarray:

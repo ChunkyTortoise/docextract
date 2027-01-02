@@ -103,7 +103,7 @@ def extract_eml(data: bytes, deadline: float | None = None) -> ExtractedContent:
     # Process attachments under a shared decoded-resource budget (lane B B8):
     # attachment-heavy inputs must fail within explicit budgets.
     attachment_texts: list[tuple[str, str]] = []
-    photos: list[tuple[int, _Photo]] = []
+    photos: list[tuple[int, int, _Photo]] = []
     typed_scans: list[tuple[int, str, TypedScans]] = []
     attachment_count = 0
     budget_used = 0
@@ -145,13 +145,13 @@ def extract_eml(data: bytes, deadline: float | None = None) -> ExtractedContent:
             photos=pictures,
         )
         typed_scans.extend((attachment_count, filename, scan) for scan in scans)
-        photos.extend((len(attachment_texts), photo) for photo in pictures)
+        photos.extend((attachment_count, len(attachment_texts), photo) for photo in pictures)
         attachment_texts.append((filename, extracted or ""))
 
     # Combine
     parts = [body]
     ocr_texts, unread_notes = _read_attached_typed_scans(typed_scans, deadline)
-    _read_attached_photos_again(attachment_texts, photos, deadline)
+    unread_notes += _read_attached_photos_again(attachment_texts, photos, deadline)
     parts.extend(f"\n--- ATTACHMENT: {name} ---\n{text}" for name, text in attachment_texts if text)
     parts.extend(ocr_texts)
     full_text = "\n".join(parts)
@@ -206,7 +206,7 @@ def extract_msg_file(data: bytes, deadline: float | None = None) -> ExtractedCon
 
         # Process attachments
         attachment_texts: list[tuple[str, str]] = []
-        photos: list[tuple[int, _Photo]] = []
+        photos: list[tuple[int, int, _Photo]] = []
         typed_scans: list[tuple[int, str, TypedScans]] = []
         attachment_count = len(msg.attachments) if msg.attachments else 0
 
@@ -240,7 +240,7 @@ def extract_msg_file(data: bytes, deadline: float | None = None) -> ExtractedCon
                         photos=pictures,
                     )
                     typed_scans.extend((number, str(att_name), scan) for scan in scans)
-                    photos.extend((len(attachment_texts), photo) for photo in pictures)
+                    photos.extend((number, len(attachment_texts), photo) for photo in pictures)
                     attachment_texts.append((str(att_name), extracted or ""))
 
         msg.close()
@@ -249,7 +249,7 @@ def extract_msg_file(data: bytes, deadline: float | None = None) -> ExtractedCon
 
     parts = [body]
     ocr_texts, unread_notes = _read_attached_typed_scans(typed_scans, deadline)
-    _read_attached_photos_again(attachment_texts, photos, deadline)
+    unread_notes += _read_attached_photos_again(attachment_texts, photos, deadline)
     parts.extend(f"\n--- ATTACHMENT: {name} ---\n{text}" for name, text in attachment_texts if text)
     parts.extend(ocr_texts)
     full_text = "\n".join(parts)
@@ -291,16 +291,19 @@ def _read_attached_typed_scans(
 
 def _read_attached_photos_again(
     attachment_texts: list[tuple[str, str]],
-    photos: list[tuple[int, _Photo]],
+    photos: list[tuple[int, int, _Photo]],
     deadline: float | None,
-) -> None:
+) -> list[str]:
     """Put the better reading of each photo with uneven light in its place in the texts.
+
+    Returns a note for each photo that was hard to read.
 
     Call it after everything else is read, so this optional OCR takes no time from the rest.
     """
     from app.services.image_extractor import read_photo_again
 
-    for place, photo in photos:
+    notes: list[str] = []
+    for number, place, photo in photos:
         better = read_photo_again(
             photo.first,
             photo.payload,
@@ -308,6 +311,10 @@ def _read_attached_photos_again(
             deadline=deadline,
         )
         attachment_texts[place] = (attachment_texts[place][0], better.text)
+        notes.extend(
+            f"Attachment {number}: {note}" for note in better.metadata.get("unread_notes", [])
+        )
+    return notes
 
 
 def _process_attachment(

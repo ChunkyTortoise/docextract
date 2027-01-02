@@ -8,6 +8,7 @@ import numpy as np
 import pytest
 
 from app.services.ingestion import ingest
+from app.services.pdf_extractor import ExtractedContent
 
 needs_tesseract = pytest.mark.skipif(shutil.which("tesseract") is None, reason="needs tesseract")
 
@@ -57,3 +58,41 @@ def test_shadowed_photo_on_a_dark_table_is_read(seed):
     text = read(np.clip(table + noise, 0, 255).astype(np.uint8))
     for _, amount in ROWS[1:]:
         assert amount in text
+
+
+def faint_photo(seed: int, rows: bool = True) -> np.ndarray:
+    """Print lighter than the dark clutter around the paper, on a table with camera noise."""
+    random = np.random.default_rng(seed)
+    photo = np.full((1300, 900), 150, np.float32)
+    for _ in range(500):
+        x = int(random.integers(0, 900))
+        y = int(random.choice([random.integers(0, 230), random.integers(1070, 1300)]))
+        size, shade = int(random.integers(6, 16)), float(random.integers(30, 70))
+        cv2.circle(photo, (x, y), size, shade, -1)
+    photo[250:1050, 100:800] = draw(paper=205, ink=155 if rows else 205)[50:850]
+    photo += random.normal(0, 3, photo.shape)
+    return np.clip(photo, 0, 255).astype(np.uint8)
+
+
+def read_all(page: np.ndarray) -> ExtractedContent:
+    png = cv2.imencode(".png", page)[1].tobytes()
+    return asyncio.run(ingest(png, "image/png", "photo.png"))
+
+
+@needs_tesseract
+@pytest.mark.parametrize("seed", range(4))
+def test_print_lighter_than_the_things_around_the_paper_is_read(seed):
+    """One cut-off for the whole picture counts such print as paper, and all of it is lost."""
+    result = read_all(faint_photo(seed))
+    found = [word for word in ("Harbor", "Widget", "cups", "Subtotal") if word in result.text]
+    assert len(found) >= 3, result.text
+    # The reading is less reliable than the others, so a person has to check it.
+    assert result.metadata["unread_notes"]
+
+
+@needs_tesseract
+@pytest.mark.parametrize("seed", range(4))
+def test_picture_without_print_gives_no_sure_text_and_no_note(seed):
+    result = read_all(faint_photo(seed, rows=False))
+    assert result.metadata["sure_letters"] < 10 or result.metadata.get("unread_notes")
+    assert "unread_notes" not in result.metadata
